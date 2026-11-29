@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { User } from '@supabase/supabase-js';
-import { FINAL_YEAR } from '../constants';
-import { isFinalRaceDay, buildFinalStandings } from '../services/multiplayer';
+import { AVAILABLE_CARS, FINAL_YEAR, LAST_RACE_YEAR, LAST_RACE_TRACKS, getLastRaceRewards } from '../constants';
+import { isFinalRaceDay, buildFinalStandings, getScheduleDay } from '../services/multiplayer';
+import { checkRequirement } from '../components/RaceCenter';
 import { getUserTrophies, awardTrophy } from '../services/auth';
 import { supabase } from '../services/supabase';
 import type { RoomPlayer } from '../types';
@@ -21,24 +22,63 @@ const makePlayer = (id: string, username: string, points: number, money: number,
   auth_uid,
 });
 
-describe('isFinalRaceDay', () => {
-  it('returns true on Saturday (WORLD, dayNum 9) of FINAL_YEAR', () => {
+describe('Last Race schedule & isFinalRaceDay', () => {
+  it('sets Sunday of LAST_RACE_YEAR to TUNING (no dealer) and Monday to LAST_RACE', () => {
     expect(FINAL_YEAR).toBe(2022);
-    expect(isFinalRaceDay(9, FINAL_YEAR)).toBe(true);
-    expect(isFinalRaceDay(16, FINAL_YEAR)).toBe(true); // 9 + 7
+    expect(LAST_RACE_YEAR).toBe(2024);
+
+    const sun = getScheduleDay(10, LAST_RACE_YEAR);
+    expect(sun.dayNum).toBe(10);
+    expect(sun.activity).toBe('TUNING');
+    expect(sun.raceType).toBeNull();
+
+    const mon = getScheduleDay(11, LAST_RACE_YEAR); // cycleDay = 4
+    expect(mon.dayNum).toBe(4);
+    expect(mon.activity).toBe('RACE');
+    expect(mon.raceType).toBe('LAST_RACE');
   });
 
-  it('returns false on earlier years even on WORLD Saturday', () => {
-    expect(isFinalRaceDay(9, FINAL_YEAR - 2)).toBe(false);
-    expect(isFinalRaceDay(9, 1960)).toBe(false);
+  it('returns true for isFinalRaceDay only on Monday of LAST_RACE_YEAR', () => {
+    expect(isFinalRaceDay(4, LAST_RACE_YEAR)).toBe(true);
+    expect(isFinalRaceDay(11, LAST_RACE_YEAR)).toBe(true);
+    // Saturday 2022 is now followed by Last Race, not the Finale itself
+    expect(isFinalRaceDay(9, FINAL_YEAR)).toBe(false);
+    // Sunday of Last Race is tuning, not race day
+    expect(isFinalRaceDay(10, LAST_RACE_YEAR)).toBe(false);
+    // Regular Mondays in earlier years are TUNING
+    expect(isFinalRaceDay(4, 1960)).toBe(false);
+    expect(isFinalRaceDay(0, LAST_RACE_YEAR)).toBe(false);
   });
 
-  it('returns false on non-WORLD days of FINAL_YEAR', () => {
-    expect(isFinalRaceDay(5, FINAL_YEAR)).toBe(false); // Tuesday CITY
-    expect(isFinalRaceDay(7, FINAL_YEAR)).toBe(false); // Thursday NATIONAL
-    expect(isFinalRaceDay(8, FINAL_YEAR)).toBe(false); // Friday TUNING
-    expect(isFinalRaceDay(10, FINAL_YEAR)).toBe(false); // Sunday DEALER
-    expect(isFinalRaceDay(0, FINAL_YEAR)).toBe(false);
+  it('defines 14 Last Race tracks with all-1 weights and valid car-matching requirements', () => {
+    expect(LAST_RACE_TRACKS).toHaveLength(14);
+    for (const track of LAST_RACE_TRACKS) {
+      expect(track.weights).toEqual({
+        power: 1,
+        torque: 1,
+        topSpeed: 1,
+        acceleration: 1,
+        handling: 1,
+        offroad: 1,
+      });
+      const matching = AVAILABLE_CARS.filter((c) => checkRequirement(c, track.requirement));
+      expect(matching.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('returns correct Last Race point-only reward tables for 3..8 players', () => {
+    expect(getLastRaceRewards(3).map((r) => r.points)).toEqual([10, 5, 2]);
+    expect(getLastRaceRewards(4).map((r) => r.points)).toEqual([10, 6, 4, 2]);
+    expect(getLastRaceRewards(5).map((r) => r.points)).toEqual([10, 7, 5, 3, 1]);
+    expect(getLastRaceRewards(6).map((r) => r.points)).toEqual([10, 8, 6, 4, 2, 1]);
+    expect(getLastRaceRewards(7).map((r) => r.points)).toEqual([10, 8, 6, 5, 3, 2, 1]);
+    expect(getLastRaceRewards(8).map((r) => r.points)).toEqual([10, 8, 7, 5, 4, 3, 2, 1]);
+    for (let n = 3; n <= 8; n++) {
+      for (const r of getLastRaceRewards(n)) {
+        expect(r.money).toBe(0);
+        expect(r.prizes).toBe(0);
+      }
+    }
   });
 });
 

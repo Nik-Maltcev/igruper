@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { Room, RoomPlayer, RoomPhase, ChatMessage, Car, Part, RaceEntry, PrizeDiscount, PendingRewards, FinalStanding } from '../types';
-import { AVAILABLE_CARS, FINAL_YEAR } from '../constants';
+import { AVAILABLE_CARS, FINAL_YEAR, LAST_RACE_YEAR } from '../constants';
 import { getPartBaseName } from './prizeService';
 
 // --- Генерация кода комнаты ---
@@ -568,12 +568,22 @@ export function getPowerCategoryIndex(power: number): number {
   return POWER_CATEGORIES.length - 1;
 }
 
-// Получить текущий день расписания по номеру дня
-export function getScheduleDay(dayNum: number) {
+// Получить текущий день расписания по номеру дня (и текущему году для «Последнего заезда»)
+export function getScheduleDay(dayNum: number, currentYear?: number) {
   // Первая неделя: дни 1-3 (пт-вс, квалификация)
   if (dayNum <= 3) return WEEK_SCHEDULE[dayNum - 1];
   // Последующие недели: цикл дней 4-10
   const cycleDay = ((dayNum - 4) % 7) + 4;
+  // Особый этап «Последний заезд» (после сезона 2022):
+  // в воскресенье — день закупок вместо автосалонов, в понедельник — финальные гонки
+  if (currentYear !== undefined && currentYear >= LAST_RACE_YEAR) {
+    if (cycleDay === 10) {
+      return { dayOfWeek: 'SUNDAY_2', dayNum: 10, label: 'Воскресенье (Последний заезд)', activity: 'TUNING', raceType: null } as const;
+    }
+    if (cycleDay === 4) {
+      return { dayOfWeek: 'MONDAY', dayNum: 4, label: 'Понедельник (Последний заезд)', activity: 'RACE', raceType: 'LAST_RACE' } as const;
+    }
+  }
   return WEEK_SCHEDULE.find(s => s.dayNum === cycleDay) || WEEK_SCHEDULE[3];
 }
 
@@ -589,10 +599,10 @@ export function shouldAutoAdvanceDay(dayStartedAt: string | null | undefined, no
   return new Date(dayStartedAt) < deadline;
 }
 
-// Финальный гоночный день чемпионата: суббота (Мировая Серия) последней эпохи (2022)
+// Финальный гоночный день чемпионата: понедельник этапа «Последний заезд» (после сезона 2022)
 export function isFinalRaceDay(currentDay: number, currentYear: number): boolean {
   if (!currentDay || currentDay <= 0) return false;
-  return currentYear >= FINAL_YEAR && getScheduleDay(currentDay).raceType === 'WORLD';
+  return currentYear >= LAST_RACE_YEAR && getScheduleDay(currentDay, currentYear).raceType === 'LAST_RACE';
 }
 
 // Итоговая таблица финала чемпионата: учитывает очки/деньги, заработанные в последний день

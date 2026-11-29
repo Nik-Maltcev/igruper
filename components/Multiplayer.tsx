@@ -10,7 +10,7 @@ import {
   isFinalRaceDay, buildFinalStandings
 } from '../services/multiplayer';
 import { simulateRace, getEffectiveStats } from '../services/gameEngine';
-import { RACES_DATA, TOURNAMENTS_DATA, getRewards } from '../constants';
+import { RACES_DATA, TOURNAMENTS_DATA, getRewards, FINAL_YEAR, LAST_RACE_YEAR, LAST_RACE_TRACKS, getLastRaceRewards } from '../constants';
 import { generatePrizesForRace } from '../services/prizeService';
 import { signIn, signUp, getUserName, getUserTrophies } from '../services/auth';
 import type { User } from '@supabase/supabase-js';
@@ -149,10 +149,12 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
         }
 
         // Для каждой гонки — симулируем и раздаём призы
-        // Определяем порядок гонок из races_data
-        const schedule = getScheduleDay(room.current_day);
+        // Определяем порядок гонок из races_data (или LAST_RACE_TRACKS для «Последнего заезда»)
+        const schedule = getScheduleDay(room.current_day, room.current_year);
         let raceOrder: string[] = [];
-        if (schedule.raceType === 'QUALIFICATION') {
+        if (schedule.raceType === 'LAST_RACE') {
+          raceOrder = LAST_RACE_TRACKS.map((r) => r.name);
+        } else if (schedule.raceType === 'QUALIFICATION') {
           const qualData = RACES_DATA.specials?.find((s: any) => s.name === 'квалификация');
           if (qualData) raceOrder = qualData.races.map((r: any) => r.name);
         } else {
@@ -188,9 +190,12 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
           let raceWeatherStr: 'SUNNY' | 'RAIN' | 'STORM' = 'SUNNY';
           if (room.race_weather?.isRaining) {
             // Найдем индекс гонки в раунде, чтобы проверить идет ли тут дождь
-            const schedule = getScheduleDay(room.current_day);
+            const schedule = getScheduleDay(room.current_day, room.current_year);
             
-            if (schedule.raceType === 'QUALIFICATION') {
+            if (schedule.raceType === 'LAST_RACE') {
+              const raceIdx = LAST_RACE_TRACKS.findIndex((r) => r.name === raceId);
+              if (raceIdx === room.race_weather.rainyTrackIdx) raceWeatherStr = 'RAIN';
+            } else if (schedule.raceType === 'QUALIFICATION') {
               const qualData = RACES_DATA.specials?.find((s: any) => s.name === 'квалификация');
               if (qualData) {
                 const raceIdx = qualData.races.findIndex((r: any) => r.name === raceId);
@@ -209,11 +214,14 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
             }
           }
 
-          // Настоящие веса трассы (берем из RACES_DATA)
+          // Настоящие веса трассы (берем из RACES_DATA или LAST_RACE_TRACKS)
           let raceWeights = { power: 2, torque: 2, topSpeed: 3, acceleration: 2, handling: 1, offroad: 0 };
-          const schedule = getScheduleDay(room.current_day);
+          const schedule = getScheduleDay(room.current_day, room.current_year);
 
-          if (schedule.raceType === 'QUALIFICATION') {
+          if (schedule.raceType === 'LAST_RACE') {
+            const trackDef = LAST_RACE_TRACKS.find((r) => r.name === raceId);
+            if (trackDef) raceWeights = trackDef.weights;
+          } else if (schedule.raceType === 'QUALIFICATION') {
             const numPlayers = Math.max(3, Math.min(8, players.length));
             // Ищем в specials
             const qualData = RACES_DATA.specials?.find((s: any) => s.name === 'квалификация');
@@ -235,7 +243,8 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
           const rewards = getRewards(players.length);
           let rewardTable = rewards.city; // дефолт
           let worldRaceIndex = -1; // -1 = not world series
-          if (schedule.raceType === 'QUALIFICATION') rewardTable = rewards.qualification || rewards.city;
+          if (schedule.raceType === 'LAST_RACE') rewardTable = getLastRaceRewards(players.length);
+          else if (schedule.raceType === 'QUALIFICATION') rewardTable = rewards.qualification || rewards.city;
           else if (schedule.raceType === 'CITY') rewardTable = rewards.city;
           else if (schedule.raceType === 'NATIONAL') rewardTable = rewards.national;
           else if (schedule.raceType === 'WORLD') {
@@ -603,9 +612,19 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
     }
 
     const nextDay = room.current_day + 1;
-    const schedule = getScheduleDay(nextDay);
+    const rawSchedule = getScheduleDay(nextDay);
+    // После окончания сезона 2022 начинается «Последний заезд»:
+    // в воскресенье вместо автосалонов — день закупок и открыто Расписание,
+    // в понедельник — 14 финальных гонок.
+    const enteringLastRace =
+      room.current_year >= FINAL_YEAR &&
+      room.current_year < LAST_RACE_YEAR &&
+      nextDay > 3 &&
+      rawSchedule.dayNum === 10;
+    const effectiveNextYear = enteringLastRace ? LAST_RACE_YEAR : room.current_year;
+    const schedule = getScheduleDay(nextDay, effectiveNextYear);
     let nextPhase: RoomPhase = 'TUNING';
-    let nextYear = room.current_year;
+    let nextYear = effectiveNextYear;
     let newLeaderId = room.leader_id || null;
     let newLeaderStreak = room.leader_streak || 0;
 
@@ -615,11 +634,16 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
       nextPhase = 'RACE_SETUP';
       // 25% шанс дождя
       const isRaining = Math.random() < 0.25;
+      const trackCount = schedule.raceType === 'LAST_RACE' ? LAST_RACE_TRACKS.length : 3;
       nextWeather = {
         isRaining,
-        // Если дождь, выбираем случайную трассу из 3-х возможных в этот день (0, 1 или 2)
-        rainyTrackIdx: isRaining ? Math.floor(Math.random() * 3) : null
+        rainyTrackIdx: isRaining ? Math.floor(Math.random() * trackCount) : null
       };
+    } else if (enteringLastRace) {
+      // Воскресенье «Последнего заезда»: день закупок запчастей + открыто Расписание
+      nextPhase = 'TUNING';
+      await updateRoomState(room.id, { tournament_state: null });
+      await sendSystemMessage(room.id, `🔥 ПОСЛЕДНИЙ ЗАЕЗД! Сезон ${FINAL_YEAR} завершён. В воскресенье — день закупок и открыто Расписание, в понедельник пройдут финальные гонки!`);
     } else if (schedule.activity === 'DEALER') {
       nextPhase = 'DEALER';
       if (nextDay > 3 && schedule.dayNum === 10) {
@@ -830,7 +854,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
     }
   };
 
-  const currentSchedule = room ? getScheduleDay(room.current_day) : null;
+  const currentSchedule = room ? getScheduleDay(room.current_day, room.current_year) : null;
   const isFinaleResults = !!(room && room.phase === 'RESULTS' && isFinalRaceDay(room.current_day, room.current_year));
   const me = player;
   const displayName = authUser ? getUserName(authUser) : '';
@@ -947,7 +971,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
               <>
                 <div className="pixel-card p-2 bg-[#101026]">
                   <div>День: <b>{room.current_day}</b></div>
-                  <div>Эпоха: <b>{room.current_year}</b></div>
+                  <div>Эпоха: <b>{room.current_year >= LAST_RACE_YEAR ? 'ПОСЛЕДНИЙ ЗАЕЗД' : room.current_year}</b></div>
                   <div>Фаза: <b>{room.phase}</b></div>
                   {currentSchedule && <div>Сегодня: <b>{currentSchedule.label}</b> ({currentSchedule.activity})</div>}
                   <div className="flex items-center gap-2">

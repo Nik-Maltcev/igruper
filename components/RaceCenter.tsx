@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Car, RaceResult, RaceEntry } from '../types';
-import { RACES_DATA, TOURNAMENTS_DATA, getRewards } from '../constants';
+import { RACES_DATA, TOURNAMENTS_DATA, getRewards, LAST_RACE_YEAR, LAST_RACE_TRACKS, getLastRaceRewards } from '../constants';
 import type { RewardEntry } from '../constants';
 import { submitRaceEntry, fetchRaceEntries, fetchPlayers, POWER_CATEGORIES, joinTournament, getScheduleDay } from '../services/multiplayer';
 import { getEffectiveStats } from '../services/gameEngine';
@@ -38,7 +38,7 @@ interface RaceRewardInfo {
 // Отдельные слова "или" и "и" — ИЛИ: перечисление допустимых вариантов
 // (напр. "седан или хэтчбек", "США и Франция", "эпоха 60-ых или 70-ых").
 // ИЛИ связывает слабее И: "купе + эпоха 80ых или 90-ых" = купе И (80 ИЛИ 90)
-function checkRequirement(car, req) {
+export function checkRequirement(car, req) {
   if (!req || req.trim() === '') return true;
 
   const andTerms = req.toLowerCase().split(/\s*\+\s*/).map(s => s.trim()).filter(Boolean);
@@ -175,9 +175,9 @@ function checkSingleRequirement(car, r0) {
   // Немецкий = Германия
   req(r.includes('нем ') || r.includes('немецк'), hasTag('германия'));
 
-  // Голая эпоха после ИЛИ: "эпоха 80ых или 90-ых" → альтернатива "90-ых"
+  // Голая эпоха после ИЛИ или +: "эпоха 80ых или 90-ых", "купе + 60ые", "комфорт + 00-ые"
   const bareEpoch = r.match(/^(\d{2})\s*[-–]?\s*(?:ые|ых|е|х)(?!\d)/);
-  req(!!bareEpoch, bareEpoch ? car.epoch === parseInt(bareEpoch[1]) : false);
+  req(!!bareEpoch, bareEpoch ? car.epoch === parseInt(bareEpoch[1], 10) : false);
 
   if (!matched) return true;
   return ok;
@@ -228,11 +228,13 @@ const RaceCenter: React.FC<RaceCenterProps> = ({
   }, [roomId]);
 
   // Определяем предстоящую гонку
+  const isLastRace = gameYear >= LAST_RACE_YEAR;
   const cycleDay = currentDay <= 3 ? currentDay : ((currentDay - 4) % 7) + 4;
-  const isCityRace = cycleDay >= 4 && cycleDay <= 5;
-  const isWorldSeries = cycleDay >= 8 && cycleDay <= 9;
+  const isCityRace = !isLastRace && cycleDay >= 4 && cycleDay <= 5;
+  const isWorldSeries = !isLastRace && cycleDay >= 8 && cycleDay <= 9;
 
   const raceRewardsInfo = (raceIndex: number): RaceRewardInfo | undefined => {
+    if (isLastRace) return { label: 'ПОСЛЕДНИЙ ЗАЕЗД — НАГРАДЫ', count: playerCount, table: getLastRaceRewards(allPlayers.length), note: 'Призовые — только победные баллы чемпионата' };
     if (cycleDay <= 2) return { label: 'КВАЛИФИКАЦИЯ — НАГРАДЫ', count: playerCount, table: rewards.qualification || rewards.city, note: 'Призовые — только деньгами, очки чемпионата не начисляются' };
     if (cycleDay >= 4 && cycleDay <= 5) return { label: 'ГОРОДСКИЕ СОРЕВНОВАНИЯ — НАГРАДЫ', count: playerCount, table: rewards.city };
     if (cycleDay >= 6 && cycleDay <= 7) return { label: 'НАЦИОНАЛЬНЫЕ СОРЕВНОВАНИЯ — НАГРАДЫ', count: playerCount, table: rewards.national };
@@ -243,7 +245,9 @@ const RaceCenter: React.FC<RaceCenterProps> = ({
   const epochData = availableEpochs.find((e: any) => e.year === gameYear);
   
   let targetRace: { title: string, titleColor: string, rounds: any[] } | null = null;
-  if (cycleDay <= 2) {
+  if (isLastRace) {
+    targetRace = { title: 'ПОСЛЕДНИЙ ЗАЕЗД', titleColor: '#ff4444', rounds: [{ round: 1, requirement: '', races: LAST_RACE_TRACKS }] };
+  } else if (cycleDay <= 2) {
     if (qualification) targetRace = { title: 'КВАЛИФИКАЦИЯ', titleColor: '#ffaa00', rounds: [{ round: 1, requirement: '', races: qualification.races }] };
   } else if (cycleDay >= 4 && cycleDay <= 5) {
     const round = epochData?.rounds.find((r: any) => r.round === 1);
@@ -739,8 +743,8 @@ const RaceCard: React.FC<{ race: any; entryButton?: React.ReactNode; rewards?: R
               <span key={`${rw.place}-${i}`} className="text-[7px] px-1.5 py-0.5 border border-[#333] bg-[#111] whitespace-nowrap">
                 <span className="text-[#ffdd00]">{rw.place}</span>
                 <span className="text-[#888]"> место:</span>
-                <span className="text-[#00ff00]"> ${rw.money.toLocaleString()}</span>
-                {rw.points > 0 && <span className="text-[#00aaff]"> · {rw.points} очк.</span>}
+                {rw.money > 0 && <span className="text-[#00ff00]"> ${rw.money.toLocaleString()}</span>}
+                {rw.points > 0 && <span className="text-[#00aaff]">{rw.money > 0 ? ' · ' : ' '}{rw.points} очк.</span>}
                 {rw.prizes > 0 && <span className="text-[#aa44ff]"> · 🎁×{rw.prizes}</span>}
               </span>
             ))}

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../services/supabase';
 import { fetchRaceDayResults, fetchPlayers, POWER_CATEGORIES, getScheduleDay, isFinalRaceDay, buildFinalStandings } from '../services/multiplayer';
-import { RACES_DATA, TOURNAMENTS_DATA } from '../constants';
+import { RACES_DATA, TOURNAMENTS_DATA, LAST_RACE_TRACKS } from '../constants';
 import { playEffect, stopLoop } from '../services/sound';
 import { Car, FinalStanding, RaceDayResult } from '../types';
 import FinaleAward from './FinaleAward';
@@ -61,9 +61,17 @@ function weightColor(v: number) {
     return '#333';
 }
 
-// Порядок показа заездов субботы (Мировая серия): платная → бонусная → главная по категориям мощности
+// Порядок показа заездов субботы (Мировая серия) и «Последнего заезда»
 function orderDayResults(races: any[], currentDay: number, gameYear: number): any[] {
-    const schedule = getScheduleDay(currentDay);
+    const schedule = getScheduleDay(currentDay, gameYear);
+    if (schedule.raceType === 'LAST_RACE') {
+        const order = LAST_RACE_TRACKS.map(r => r.name);
+        return [...races].sort((a, b) => {
+            const ia = order.indexOf(a.race_id || a.race_name || '');
+            const ib = order.indexOf(b.race_id || b.race_name || '');
+            return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        });
+    }
     if (schedule.raceType !== 'WORLD') return races;
     const epochData = (RACES_DATA.epochs || []).find((e: any) => e.year === gameYear);
     const roundData = epochData?.rounds?.find((r: any) => r.round === 3);
@@ -169,7 +177,11 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
         if (!currentRace) return null;
         const raceId = currentRace.race_id || '';
 
-        const schedule = getScheduleDay(currentDay);
+        const schedule = getScheduleDay(currentDay, gameYear);
+        if (schedule.raceType === 'LAST_RACE') {
+            const race = LAST_RACE_TRACKS.find(r => r.name === currentRace.race_name || r.name === raceId);
+            return (race?.requirement || '').trim();
+        }
         const roundNum = schedule.raceType === 'CITY' ? 1
             : schedule.raceType === 'NATIONAL' ? 2
             : schedule.raceType === 'WORLD' ? 3 : 0;
@@ -205,7 +217,12 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
     const raceWeights = useMemo<Record<string, number> | null>(() => {
         if (!currentRace) return null;
         const rid = currentRace.race_id || '';
-        const schedule = getScheduleDay(currentDay);
+        const schedule = getScheduleDay(currentDay, gameYear);
+
+        if (schedule.raceType === 'LAST_RACE') {
+            const race = LAST_RACE_TRACKS.find(r => r.name === currentRace.race_name || r.name === rid);
+            return race?.weights || null;
+        }
 
         if (rid.startsWith('tournament-section-')) {
             const tName = (currentRace.race_name || '').replace(/^🏆\s*/, '').split(':')[0].trim();

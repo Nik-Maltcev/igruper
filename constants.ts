@@ -73,11 +73,65 @@ export const getUnlockedBrands = (currentYear: number): Set<string> => {
 // Данные гонок
 export const RACES_DATA = racesDataRaw as any;
 
-// Последняя эпоха чемпионата (2022) — после субботней Мировой серии игра завершается финалом
+// Последняя эпоха чемпионата (2022) — после неё начинается «Последний заезд»
 export const FINAL_YEAR: number = Math.max(
   ...(RACES_DATA.epochs || []).map((e: any) => Number(e.year) || 0),
   2022,
 );
+
+// Условный год этапа «Последний заезд» (после окончания сезона 2022):
+// Воскресенье — день закупок и открыто расписание, Понедельник — 14 финальных гонок
+export const LAST_RACE_YEAR: number = FINAL_YEAR + 2;
+
+const LAST_RACE_WEIGHTS = {
+  power: 1,
+  torque: 1,
+  topSpeed: 1,
+  acceleration: 1,
+  handling: 1,
+  offroad: 1,
+};
+
+export interface LastRaceTrackDef {
+  name: string;
+  weights: typeof LAST_RACE_WEIGHTS;
+  requirement: string;
+}
+
+export const LAST_RACE_TRACKS: LastRaceTrackDef[] = [
+  { name: 'Последний заезд #1', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'купе + 60ые' },
+  { name: 'Последний заезд #2', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'внедорожник + 70-ые' },
+  { name: 'Последний заезд #3', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'хэтчбек + 80-ые' },
+  { name: 'Последний заезд #4', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'седан + 90-ые' },
+  { name: 'Последний заезд #5', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'комфорт + 00-ые' },
+  { name: 'Последний заезд #6', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'hot hatch + 10-ые' },
+  { name: 'Последний заезд #7', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'widow maker' },
+  { name: 'Последний заезд #8', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'muscle car + 60-ые' },
+  { name: 'Последний заезд #9', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'автоспорт + 70-ые' },
+  { name: 'Последний заезд #10', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'коллекция + 80-ые' },
+  { name: 'Последний заезд #11', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'Италия + 90-ые' },
+  { name: 'Последний заезд #12', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'Германия + 00-ые' },
+  { name: 'Последний заезд #13', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'Франция + 10-ые' },
+  { name: 'Последний заезд #14', weights: { ...LAST_RACE_WEIGHTS }, requirement: 'США + 20-ые' },
+];
+
+function ptsTable(points: number[]): RewardEntry[] {
+  return points.map((p, idx) => ({ place: idx + 1, money: 0, points: p, prizes: 0 }));
+}
+
+export const LAST_RACE_REWARDS: Record<string, RewardEntry[]> = {
+  '3': ptsTable([10, 5, 2]),
+  '4': ptsTable([10, 6, 4, 2]),
+  '5': ptsTable([10, 7, 5, 3, 1]),
+  '6': ptsTable([10, 8, 6, 4, 2, 1]),
+  '7': ptsTable([10, 8, 6, 5, 3, 2, 1]),
+  '8': ptsTable([10, 8, 7, 5, 4, 3, 2, 1]),
+};
+
+export function getLastRaceRewards(playerCount: number): RewardEntry[] {
+  const clamped = Math.max(3, Math.min(8, playerCount));
+  return LAST_RACE_REWARDS[String(clamped)] || LAST_RACE_REWARDS['3'];
+}
 
 // Данные наград по количеству игроков
 export interface RewardEntry {

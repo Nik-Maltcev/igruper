@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Room, RoomPlayer, Car, Part, RaceResult } from './types';
 import { supabase } from './services/supabase';
+import { LAST_RACE_YEAR } from './constants';
 import {
   fetchPlayer, fetchPurchaseCounts,
   buyPart, buyCar, removePart, removePartToStorage, installFromStorage,
@@ -235,7 +236,7 @@ const App = () => {
       {room && room.status === 'PLAYING' && currentView !== 'MULTIPLAYER' && (
         <div className="bg-[#0d0d20] p-2 text-[8px] flex justify-between items-center border-b-2 border-[#222]" style={{ boxShadow: '0 2px 0 #000' }}>
           <div className="flex items-center gap-3">
-            <span className="text-[#00aaff]">ЭПОХА: {gameYear}</span>
+            <span className="text-[#00aaff]">ЭПОХА: {gameYear >= LAST_RACE_YEAR ? 'ПОСЛЕДНИЙ ЗАЕЗД' : gameYear}</span>
             <span className="text-[#00ff00]">💰 ${money.toLocaleString()}</span>
             <span className="text-[#ffaa00]">🏆 {player?.points || 0} очков</span>
             <span className="text-[#888]">🚗 {cars.filter(c => !c.lockedForTournament).length} авто</span>
