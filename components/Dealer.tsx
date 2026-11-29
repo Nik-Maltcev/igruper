@@ -5,6 +5,7 @@ import { fetchPlayers, getAllowedDealersCount } from '../services/multiplayer';
 import { supabase } from '../services/supabase';
 import CarTags from './CarTags';
 import PowerBadge from './PowerBadge';
+import CarImage from './CarImage';
 
 interface DealerProps {
   money: number;
@@ -162,8 +163,7 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
 
               {/* Картинка */}
               <div className="w-[336px] min-w-[336px] bg-[#111] border-r border-[#222] relative overflow-hidden">
-                <img src={car.image} alt={car.name} className="w-full h-full object-cover"
-                  onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = `https://placehold.co/400x200/111/555?text=${encodeURIComponent(car.name.substring(0, 12))}`; }} />
+                <CarImage car={car} className="w-full h-full object-cover" />
                 {/* Количество */}
                 <div className="absolute bottom-0 right-0 bg-[#000]/80 px-2 py-0.5 text-[8px]" style={{color: soldOut ? '#ff4444' : '#ffaa00'}}>наличие {remaining}</div>
               </div>

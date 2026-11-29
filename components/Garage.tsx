@@ -5,6 +5,7 @@ import { getEffectiveStats } from '../services/gameEngine';
 import { getPartBaseName } from '../services/prizeService';
 import PowerBadge from './PowerBadge';
 import CarTags from './CarTags';
+import CarImage from './CarImage';
 
 
 function getCarClass(car) {
@@ -170,8 +171,7 @@ const Garage: React.FC<GarageProps> = ({ cars, storage, gameStage = 0, onBack, o
                       </div>
 
                       <div className="w-[336px] min-w-[336px] bg-[#111] border-r border-[#222] relative overflow-hidden">
-                        <img src={car.image} alt={car.name} className="w-full h-full object-cover"
-                          onError={(e) => { (e.target as HTMLImageElement).onerror = null; (e.target as HTMLImageElement).src = `https://placehold.co/400x200/111/555?text=${encodeURIComponent(car.name.substring(0, 12))}`; }} />
+                        <CarImage car={car} className="w-full h-full object-cover" />
                       </div>
 
                       <div className="flex-grow flex flex-col justify-center">

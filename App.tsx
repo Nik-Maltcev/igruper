@@ -9,6 +9,7 @@ import {
 } from './services/multiplayer';
 import { findActiveSession, signOut, getUserTrophies } from './services/auth';
 import { isSoundEnabled, setSoundEnabled, startMusic, pauseMusic, playEffect } from './services/sound';
+import { CarArtMode, getCarArtMode, setCarArtMode } from './services/carArt';
 import type { User } from '@supabase/supabase-js';
 import Garage from './components/Garage';
 import Dealer from './components/Dealer';
@@ -32,6 +33,7 @@ const App = () => {
   const [purchaseCounts, setPurchaseCounts] = useState<Record<string, number>>({});
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
+  const [artMode, setArtMode] = useState<CarArtMode>(() => getCarArtMode());
   // Минимальное время показа загрузочного экрана, чтобы не мигал
   const [minBootDone, setMinBootDone] = useState(false);
   useEffect(() => {
@@ -93,6 +95,12 @@ const App = () => {
     if (next && currentViewRef.current !== 'RACE_RESULTS') startMusic();
   };
 
+  const handleToggleArtMode = () => {
+    const next: CarArtMode = artMode === 'retro' ? 'photo' : 'retro';
+    setCarArtMode(next);
+    setArtMode(next);
+  };
+
   // Значок кубка чемпиона в аккаунте (виден сбоку всегда, в т.ч. в других комнатах и новых играх)
   const trophies = getUserTrophies(authUser);
   const topRightControls = (
@@ -115,6 +123,18 @@ const App = () => {
           <span className="font-bold">{trophies}</span>
         </div>
       )}
+      <button
+        onClick={handleToggleArtMode}
+        className="retro-btn text-[8px] py-1 px-2"
+        style={{
+          backgroundColor: '#1a1a2e',
+          border: `2px solid ${artMode === 'retro' ? '#00ffaa' : '#5555ff'}`,
+          color: artMode === 'retro' ? '#00ffaa' : '#aaaaff',
+        }}
+        title="Переключить стиль карточек авто: Ретро-пиксельарт / Оригинальные фото"
+      >
+        {artMode === 'retro' ? '🎨 РЕТРО' : '📷 ФОТО'}
+      </button>
       <button
         onClick={handleToggleSound}
         className="retro-btn text-[8px] py-1 px-2"

@@ -1,0 +1,126 @@
+import { Car } from '../types';
+
+export type CarArtMode = 'retro' | 'photo';
+
+export type CarArchetype =
+  | 'coupe_classic'
+  | 'coupe_80s90s'
+  | 'coupe_modern'
+  | 'supercar'
+  | 'muscle'
+  | 'motorsport_classic'
+  | 'motorsport_modern'
+  | 'hatch_classic'
+  | 'hot_hatch'
+  | 'sedan_classic'
+  | 'sedan_modern'
+  | 'offroad_classic'
+  | 'offroad_modern';
+
+const STORAGE_KEY = 'skm_car_art_mode';
+
+let currentMode: CarArtMode =
+  typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEY) === 'photo'
+    ? 'photo'
+    : 'retro';
+
+const listeners = new Set<(mode: CarArtMode) => void>();
+
+export function getCarArtMode(): CarArtMode {
+  return currentMode;
+}
+
+export function setCarArtMode(mode: CarArtMode): void {
+  currentMode = mode;
+  try {
+    localStorage.setItem(STORAGE_KEY, mode);
+  } catch {
+    /* приватный режим */
+  }
+  listeners.forEach((fn) => fn(mode));
+}
+
+export function subscribeCarArtMode(fn: (mode: CarArtMode) => void): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+function isClassicEra(car: Pick<Car, 'epoch' | 'year'>): boolean {
+  if (car.year !== undefined) return car.year < 1990;
+  if (car.epoch !== undefined) return car.epoch === 60 || car.epoch === 70 || car.epoch === 80;
+  return true;
+}
+
+export function getCarArchetype(
+  car: Pick<Car, 'tags' | 'epoch' | 'year' | 'carClass' | 'stats'>,
+): CarArchetype {
+  const tags = (car.tags || []).map((t) => t.toLowerCase());
+  const has = (needle: string) => tags.some((t) => t === needle || t.includes(needle));
+  const classic = isClassicEra(car);
+
+  if (has('автоспорт')) {
+    return classic ? 'motorsport_classic' : 'motorsport_modern';
+  }
+  if (has('внедорожник')) {
+    return classic ? 'offroad_classic' : 'offroad_modern';
+  }
+  if (has('muscle')) {
+    return 'muscle';
+  }
+
+  const isSedan = has('седан') || has('комфорт');
+  const isHatch = has('хэтчб') || has('hot hatch');
+  const power = car.stats?.power || 0;
+  const cls = (car.carClass || '').toUpperCase();
+
+  if (
+    cls === 'S' ||
+    cls === 'R' ||
+    (has('widow maker') && power >= 320) ||
+    (power >= 550 && !isSedan && !isHatch)
+  ) {
+    return 'supercar';
+  }
+
+  if (has('hot hatch')) {
+    return 'hot_hatch';
+  }
+  if (isHatch) {
+    return classic ? 'hatch_classic' : 'hot_hatch';
+  }
+  if (isSedan) {
+    return classic ? 'sedan_classic' : 'sedan_modern';
+  }
+
+  // Купе и прочие кузова — делим по эпохе
+  const year = car.year;
+  const epoch = car.epoch;
+  if ((year !== undefined && year < 1980) || epoch === 60 || epoch === 70) {
+    return 'coupe_classic';
+  }
+  if ((year !== undefined && year < 2000) || epoch === 80 || epoch === 90) {
+    return 'coupe_80s90s';
+  }
+  return 'coupe_modern';
+}
+
+export function getRetroCarImagePath(
+  car: Pick<Car, 'tags' | 'epoch' | 'year' | 'carClass' | 'stats'>,
+): string {
+  return `/retro_cars/${getCarArchetype(car)}.jpg`;
+}
+
+// Набор гармоничных сдвигов оттенка, чтобы соседние машины одного кузова
+// в автосалоне и гараже отличались цветом кузова
+const HUE_ANGLES = [0, 24, -24, 52, -52, 105, 160, 210, -110];
+
+export function getCarHueRotate(car: Pick<Car, 'id' | 'originalId' | 'name'>): number {
+  const key = car.originalId || car.name || car.id || '';
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) | 0;
+  }
+  return HUE_ANGLES[Math.abs(hash) % HUE_ANGLES.length];
+}

@@ -4,6 +4,7 @@ import { Car, CarStats, Part } from '../types';
 import { getEffectiveStats } from '../services/gameEngine';
 import { getPartBaseName } from '../services/prizeService';
 import { getPowerCategoryIndex, POWER_CATEGORY_ROMAN } from '../services/multiplayer';
+import CarImage from './CarImage';
 
 
 function getCarClass(car) {
@@ -54,8 +55,7 @@ const CarStatsPanel: React.FC<{ car: Car | null; previewStats: CarStats | null; 
     <aside className="w-[170px] flex-shrink-0">
       <div className="pixel-card p-2" style={{ borderWidth: '2px', borderColor: previewStats ? '#ffaa00' : '#333' }}>
         <div className="w-full h-14 bg-[#111] overflow-hidden mb-2">
-          <img src={car.image} alt={car.name} className="w-full h-full object-cover"
-            onError={(e) => { (e.target as HTMLImageElement).src = ''; }} />
+          <CarImage car={car} className="w-full h-full object-cover" />
         </div>
         <div className="text-[8px] text-white mb-1" style={{ textShadow: '1px 1px 0 #000' }}>{car.name}</div>
         <div className="text-[6px] text-[#555] mb-2">
@@ -215,8 +215,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
                 <button key={car.id} onClick={() => setSelectedCarId(car.id)}
                   className="pixel-card p-3 flex items-center gap-3 hover:border-[#5555ff] transition-colors text-left">
                   <div className="w-20 h-12 bg-[#111] overflow-hidden flex-shrink-0">
-                    <img src={car.image} alt={car.name} className="w-full h-full object-cover"
-                      onError={(e) => { (e.target as HTMLImageElement).src = ''; }} />
+                    <CarImage car={car} className="w-full h-full object-cover" />
                   </div>
                   <div className="min-w-[120px]">
                     <div className="text-[9px] text-white">{car.name}</div>
