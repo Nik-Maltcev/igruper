@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
-import { Room, RoomPlayer, RoomPhase, ChatMessage, Car, Part, RaceEntry, PrizeDiscount, PendingRewards } from '../types';
-import { AVAILABLE_CARS } from '../constants';
+import { Room, RoomPlayer, RoomPhase, ChatMessage, Car, Part, RaceEntry, PrizeDiscount, PendingRewards, FinalStanding } from '../types';
+import { AVAILABLE_CARS, FINAL_YEAR } from '../constants';
 import { getPartBaseName } from './prizeService';
 
 // --- Генерация кода комнаты ---
@@ -587,4 +587,42 @@ export function shouldAutoAdvanceDay(dayStartedAt: string | null | undefined, no
   const deadline = new Date(now);
   deadline.setHours(22, 0, 0, 0);
   return new Date(dayStartedAt) < deadline;
+}
+
+// Финальный гоночный день чемпионата: суббота (Мировая Серия) последней эпохи (2022)
+export function isFinalRaceDay(currentDay: number, currentYear: number): boolean {
+  if (!currentDay || currentDay <= 0) return false;
+  return currentYear >= FINAL_YEAR && getScheduleDay(currentDay).raceType === 'WORLD';
+}
+
+// Итоговая таблица финала чемпионата: учитывает очки/деньги, заработанные в последний день
+export function buildFinalStandings(
+  players: RoomPlayer[],
+  pointsAccum: Record<string, number> = {},
+  moneyAccum: Record<string, number> = {},
+): FinalStanding[] {
+  const rows = players.map((p) => ({
+    playerId: p.id,
+    authUid: p.auth_uid,
+    username: p.username,
+    points: (p.points || 0) + (pointsAccum[p.id] || 0),
+    money: (p.money || 0) + (moneyAccum[p.id] || 0),
+    place: 1,
+  }));
+
+  rows.sort((a, b) => {
+    if (b.points !== a.points) return b.points - a.points;
+    if (b.money !== a.money) return b.money - a.money;
+    return a.username.localeCompare(b.username);
+  });
+
+  for (let i = 0; i < rows.length; i++) {
+    if (i > 0 && rows[i].points === rows[i - 1].points && rows[i].money === rows[i - 1].money) {
+      rows[i].place = rows[i - 1].place;
+    } else {
+      rows[i].place = i + 1;
+    }
+  }
+
+  return rows;
 }

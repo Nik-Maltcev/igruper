@@ -6,12 +6,13 @@ import {
   updateRoomPhase, updateRoomState, sendSystemMessage,
   getScheduleDay, WEEK_SCHEDULE, resetShopVisits,
   fetchRaceEntries, updatePlayerState, saveRaceDayResults,
-  leaveRoom as apiLeaveRoom, POWER_CATEGORIES, shouldAutoAdvanceDay
+  leaveRoom as apiLeaveRoom, POWER_CATEGORIES, shouldAutoAdvanceDay,
+  isFinalRaceDay, buildFinalStandings
 } from '../services/multiplayer';
 import { simulateRace, getEffectiveStats } from '../services/gameEngine';
 import { RACES_DATA, TOURNAMENTS_DATA, getRewards } from '../constants';
 import { generatePrizesForRace } from '../services/prizeService';
-import { signIn, signUp, getUserName } from '../services/auth';
+import { signIn, signUp, getUserName, getUserTrophies } from '../services/auth';
 import type { User } from '@supabase/supabase-js';
 import Chat from './Chat';
 
@@ -548,6 +549,17 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
         await updatePlayerState(p.id, { pending_rewards: { day: room.current_day, money, points, prizes, notes } });
       }
 
+      // Финал чемпионата: суббота последней эпохи — сохраняем итоговый снимок
+      // таблицы (с учётом очков за последний день), чтобы пьедестал не зависел от того,
+      // кто уже успел выйти из комнаты
+      if (isFinalRaceDay(room.current_day, room.current_year)) {
+        const standings = buildFinalStandings(pendPlayers, pointsAccum, moneyAccum);
+        await saveRaceDayResults(room.id, room.current_day, 'game-finale', '🏆 ФИНАЛ ЧЕМПИОНАТА', standings, 'SUNNY');
+        await updateRoomPhase(room.id, 'RESULTS');
+        await sendSystemMessage(room.id, `🏆 ФИНАЛ! Чемпионат завершён! Смотрите результаты последних гонок и церемонию награждения!`);
+        return;
+      }
+
       // Переходим в фазу показа результатов
       await updateRoomPhase(room.id, 'RESULTS');
       await sendSystemMessage(room.id, `🏁 Гоночный день завершен. Смотрите результаты!`);
@@ -556,6 +568,10 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
 
     // Если фаза RESULTS — переходим к следующему дню
     if (room.phase === 'RESULTS') {
+      // После финального дня чемпионата дальше идти некуда — остаёмся на экране финала
+      if (isFinalRaceDay(room.current_day, room.current_year)) {
+        return;
+      }
       // Очищаем погоду перед следующим днем
       await supabase.from('rooms').update({ race_weather: null }).eq('id', room.id);
 
@@ -712,6 +728,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
 
   useEffect(() => {
     if (!room || room.status !== 'PLAYING') return;
+    if (room.phase === 'RESULTS' && isFinalRaceDay(room.current_day, room.current_year)) return;
     const me = players.find(p => p.id === playerId);
     if (!me?.is_host) return;
 
@@ -814,8 +831,10 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
   };
 
   const currentSchedule = room ? getScheduleDay(room.current_day) : null;
+  const isFinaleResults = !!(room && room.phase === 'RESULTS' && isFinalRaceDay(room.current_day, room.current_year));
   const me = player;
   const displayName = authUser ? getUserName(authUser) : '';
+  const userTrophies = getUserTrophies(authUser);
   return (
     <div className="p-3 max-w-4xl mx-auto text-[8px]">
       <div className="pixel-card p-4 mb-3">
@@ -864,7 +883,17 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
         {step === 'LOBBY_SELECT' && authUser && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <p className="text-[#aaa]">Привет, <span className="text-[#fff]">{getUserName(authUser)}</span></p>
+              <p className="text-[#aaa] flex items-center gap-2">
+                <span>Привет, <span className="text-[#fff]">{getUserName(authUser)}</span></span>
+                {userTrophies > 0 && (
+                  <span
+                    className="px-1.5 py-0.5 text-[8px] font-bold border border-[#ffdd00] text-[#ffdd00] bg-[#261a00]"
+                    title={`Кубки чемпиона: ${userTrophies}`}
+                  >
+                    🏆 {userTrophies}
+                  </span>
+                )}
+              </p>
               <button className="text-[#888] text-[7px] underline" onClick={onLogout}>ВЫЙТИ ИЗ АККАУНТА</button>
             </div>
             <div className="flex gap-2">
@@ -923,7 +952,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
                   {currentSchedule && <div>Сегодня: <b>{currentSchedule.label}</b> ({currentSchedule.activity})</div>}
                   <div className="flex items-center gap-2">
                     До 22:00: <b>{timeLeft || '—'}</b>
-                    {me?.is_host && (
+                    {me?.is_host && !isFinaleResults && (
                       <button onClick={advanceDay} className="text-[8px] px-2 py-0.5 retro-btn" style={{ backgroundColor: '#663300', border: '1px solid #ffaa00', color: '#ffaa00' }}>
                         +12 ЧАСОВ ⏩
                       </button>
@@ -950,16 +979,16 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
                   <button className="retro-btn" onClick={() => onNavigate('RULES')}>ПРАВИЛА</button>
                   {/* Кнопка результатов гонок — показываем пока игрок не посмотрит */}
                   {(room.phase === 'RESULTS' || !resultsSeen) && room.current_day > 1 && (
-                    <button className="retro-btn text-[#00ffaa]" style={{ border: '2px solid #00ffaa' }} onClick={() => {
+                    <button className="retro-btn text-[#00ffaa]" style={{ border: isFinaleResults ? '2px solid #ffdd00' : '2px solid #00ffaa', color: isFinaleResults ? '#ffdd00' : '#00ffaa' }} onClick={() => {
                       setResultsSeen(true);
                       localStorage.setItem(`results_seen_${playerId}`, String(room.current_day));
                       onNavigate('RACE_RESULTS');
                     }}>
-                      РЕЗУЛЬТАТЫ ГОНОК
+                      {isFinaleResults ? '🏆 РЕЗУЛЬТАТЫ И ФИНАЛ' : 'РЕЗУЛЬТАТЫ ГОНОК'}
                     </button>
                   )}
                   {/* Task 16: кнопка перемотки дня только для хоста */}
-                  {me?.is_host && (
+                  {me?.is_host && !isFinaleResults && (
                     <button className="retro-btn text-[#ffaa00]" style={{ border: '2px solid #ffaa00' }} onClick={advanceDay}>
                       {room.phase === 'RACE_SETUP' ? '▶ ЗАПУСТИТЬ ГОНКИ' : '⏩ СЛЕДУЮЩИЙ ДЕНЬ'}
                     </button>

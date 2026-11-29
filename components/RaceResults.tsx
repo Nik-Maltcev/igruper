@@ -1,15 +1,20 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { supabase } from '../services/supabase';
-import { fetchRaceDayResults, POWER_CATEGORIES, getScheduleDay } from '../services/multiplayer';
+import { fetchRaceDayResults, fetchPlayers, POWER_CATEGORIES, getScheduleDay, isFinalRaceDay, buildFinalStandings } from '../services/multiplayer';
 import { RACES_DATA, TOURNAMENTS_DATA } from '../constants';
 import { playEffect, stopLoop } from '../services/sound';
-import { Car, RaceDayResult } from '../types';
+import { Car, FinalStanding, RaceDayResult } from '../types';
+import FinaleAward from './FinaleAward';
 
 interface RaceResultsProps {
     roomId: string;
     currentDay: number;
     gameYear?: number;
     playerId?: string;
+    authUser?: User | null;
+    onTrophyAwarded?: (user: User) => void;
+    onExitFinishedGame?: () => Promise<void> | void;
     onBack: () => void;
 }
 
@@ -76,8 +81,10 @@ function orderDayResults(races: any[], currentDay: number, gameYear: number): an
     return [...races].sort((a, b) => orderKey(a) - orderKey(b));
 }
 
-export default function RaceResults({ roomId, currentDay, gameYear = 1960, playerId, onBack }: RaceResultsProps) {
+export default function RaceResults({ roomId, currentDay, gameYear = 1960, playerId, authUser, onTrophyAwarded, onExitFinishedGame, onBack }: RaceResultsProps) {
     const [results, setResults] = useState<RaceDayResult[]>([]);
+    const [finaleStandings, setFinaleStandings] = useState<FinalStanding[] | null>(null);
+    const [showFinale, setShowFinale] = useState(false);
     const [loading, setLoading] = useState(true);
     const [currentIdx, setCurrentIdx] = useState(0);
     const [viewStep, setViewStep] = useState<'GRID' | 'ANIMATION' | 'WINNERS'>('GRID');
@@ -86,8 +93,28 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
     useEffect(() => {
         async function load() {
             setLoading(true);
+            setShowFinale(false);
             const data = await fetchRaceDayResults(roomId, currentDay);
-            setResults(orderDayResults((data || []).filter((r: any) => (r.results?.length || 0) > 0), currentDay, gameYear));
+            const finaleRow = (data || []).find((r: any) => r.race_id === 'game-finale');
+            const raceRows = (data || []).filter((r: any) => r.race_id !== 'game-finale' && (r.results?.length || 0) > 0);
+            setResults(orderDayResults(raceRows, currentDay, gameYear));
+
+            if (finaleRow?.results?.length) {
+                setFinaleStandings(finaleRow.results as FinalStanding[]);
+            } else if (isFinalRaceDay(currentDay, gameYear)) {
+                const pls = await fetchPlayers(roomId);
+                const ptsAcc: Record<string, number> = {};
+                const monAcc: Record<string, number> = {};
+                for (const p of pls) {
+                    if (p.pending_rewards?.day === currentDay) {
+                        ptsAcc[p.id] = p.pending_rewards.points || 0;
+                        monAcc[p.id] = p.pending_rewards.money || 0;
+                    }
+                }
+                setFinaleStandings(buildFinalStandings(pls, ptsAcc, monAcc));
+            } else {
+                setFinaleStandings(null);
+            }
             setLoading(false);
         }
         load();
@@ -212,6 +239,19 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
         return <div className="p-4 text-center text-white">Загрузка результатов...</div>;
     }
 
+    if ((showFinale || results.length === 0) && finaleStandings) {
+        return (
+            <FinaleAward
+                roomId={roomId}
+                standings={finaleStandings}
+                playerId={playerId}
+                authUser={authUser}
+                onTrophyAwarded={onTrophyAwarded}
+                onExitGame={onExitFinishedGame || onBack}
+            />
+        );
+    }
+
     if (results.length === 0) {
         return (
             <div className="p-4 max-w-2xl mx-auto">
@@ -325,7 +365,11 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
                 setViewStep('GRID');
             } else {
                 await claimPendingRewards();
-                onBack();
+                if (finaleStandings) {
+                    setShowFinale(true);
+                } else {
+                    onBack();
+                }
             }
         }
     };
@@ -545,7 +589,7 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
                         )}
 
                         <button onClick={handleNext} className="mt-6 w-full retro-btn py-3 text-[14px]">
-                            {isLastRace ? 'ЗАВЕРШИТЬ ДЕНЬ 🏁' : 'СЛЕДУЮЩАЯ ГОНКА ▶'}
+                            {isLastRace ? (finaleStandings ? 'К НАГРАЖДЕНИЮ 🏆' : 'ЗАВЕРШИТЬ ДЕНЬ 🏁') : 'СЛЕДУЮЩАЯ ГОНКА ▶'}
                         </button>
                     </div>
                 )}

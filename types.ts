@@ -217,3 +217,12 @@ export interface RaceDayResult {
   results: RaceResult[];
   weather: 'SUNNY' | 'RAIN' | 'STORM';
 }
+
+export interface FinalStanding {
+  playerId: string;
+  authUid?: string;
+  username: string;
+  points: number;
+  money: number;
+  place: number;
+}

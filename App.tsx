@@ -4,9 +4,9 @@ import { supabase } from './services/supabase';
 import {
   fetchPlayer, fetchPurchaseCounts,
   buyPart, buyCar, removePart, removePartToStorage, installFromStorage,
-  getScheduleDay, fetchRaceDayResults, consumeDiscountsForPlayer,
+  getScheduleDay, fetchRaceDayResults, consumeDiscountsForPlayer, leaveRoom,
 } from './services/multiplayer';
-import { findActiveSession, signOut } from './services/auth';
+import { findActiveSession, signOut, getUserTrophies } from './services/auth';
 import { isSoundEnabled, setSoundEnabled, startMusic, pauseMusic, playEffect } from './services/sound';
 import type { User } from '@supabase/supabase-js';
 import Garage from './components/Garage';
@@ -92,14 +92,36 @@ const App = () => {
     if (next && currentViewRef.current !== 'RACE_RESULTS') startMusic();
   };
 
-  const soundToggle = (
-    <button
-      onClick={handleToggleSound}
-      className="retro-btn text-[8px] py-1 px-2"
-      style={{ position: 'fixed', top: 6, right: 8, zIndex: 50, backgroundColor: '#1a1a2e', border: '2px solid #ffaa00', color: soundOn ? '#00ff00' : '#888' }}
-      title="Звук вкл/выкл">
-      {soundOn ? '🔊 ЗВУК ВКЛ' : '🔇 ЗВУК ВЫКЛ'}
-    </button>
+  // Значок кубка чемпиона в аккаунте (виден сбоку всегда, в т.ч. в других комнатах и новых играх)
+  const trophies = getUserTrophies(authUser);
+  const topRightControls = (
+    <div
+      className="flex items-center gap-1.5"
+      style={{ position: 'fixed', top: 6, right: 8, zIndex: 50 }}
+    >
+      {authUser && trophies > 0 && (
+        <div
+          className="retro-btn text-[8px] py-1 px-2 flex items-center gap-1 select-none"
+          style={{
+            backgroundColor: '#261a00',
+            border: '2px solid #ffdd00',
+            color: '#ffdd00',
+            boxShadow: '0 0 8px rgba(255, 221, 0, 0.35)',
+          }}
+          title={`Кубки чемпиона: ${trophies}`}
+        >
+          <span>🏆</span>
+          <span className="font-bold">{trophies}</span>
+        </div>
+      )}
+      <button
+        onClick={handleToggleSound}
+        className="retro-btn text-[8px] py-1 px-2"
+        style={{ backgroundColor: '#1a1a2e', border: '2px solid #ffaa00', color: soundOn ? '#00ff00' : '#888' }}
+        title="Звук вкл/выкл">
+        {soundOn ? '🔊 ЗВУК ВКЛ' : '🔇 ЗВУК ВЫКЛ'}
+      </button>
+    </div>
   );
 
   useEffect(() => {
@@ -137,6 +159,14 @@ const App = () => {
 
   const handleRoomJoined = (r: Room, pid: string) => { setRoom(r); setPlayerId(pid); };
   const handleRoomLeft = () => { setRoom(null); setPlayer(null); setPlayerId(''); setCurrentView('MULTIPLAYER'); };
+  // Выход после финального награждения: удаляем запись игрока из завершённой комнаты
+  // и возвращаем его в аккаунт вне комнаты (LOBBY_SELECT)
+  const handleExitFinishedGame = async () => {
+    if (room && playerId) {
+      await leaveRoom(room.id, playerId);
+    }
+    handleRoomLeft();
+  };
   const handleLogout = async () => { await signOut(); handleRoomLeft(); setAuthUser(null); };
   const navigate = (view: View) => { if (view !== 'RACE_RESULTS') playEffect('menu'); setCurrentView(view); };
 
@@ -192,7 +222,7 @@ const App = () => {
 
   return (
     <div className="min-h-screen bg-[#0a0a1a] text-[#e0e0e0] flex flex-col">
-      {soundToggle}
+      {topRightControls}
       {catchupNotice && room && (
         <CatchupSupportNotice
           data={catchupNotice}
@@ -223,7 +253,7 @@ const App = () => {
         {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} />}
         {currentView === 'SCHEDULE' && (<RaceSchedule gameYear={gameYear} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'PLAYERS' && room && (<Players roomId={room.id} onBack={() => navigate('MULTIPLAYER')} />)}
-        {currentView === 'RACE_RESULTS' && room && (<RaceResults roomId={room.id} currentDay={room.current_day} gameYear={room.current_year} playerId={playerId} onBack={() => navigate('MULTIPLAYER')} />)}
+        {currentView === 'RACE_RESULTS' && room && (<RaceResults roomId={room.id} currentDay={room.current_day} gameYear={room.current_year} playerId={playerId} authUser={authUser} onTrophyAwarded={setAuthUser} onExitFinishedGame={handleExitFinishedGame} onBack={() => navigate('MULTIPLAYER')} />)}
       </main>
     </div>
   );

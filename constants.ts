@@ -73,6 +73,12 @@ export const getUnlockedBrands = (currentYear: number): Set<string> => {
 // Данные гонок
 export const RACES_DATA = racesDataRaw as any;
 
+// Последняя эпоха чемпионата (2022) — после субботней Мировой серии игра завершается финалом
+export const FINAL_YEAR: number = Math.max(
+  ...(RACES_DATA.epochs || []).map((e: any) => Number(e.year) || 0),
+  2022,
+);
+
 // Данные наград по количеству игроков
 export interface RewardEntry {
   place: number;

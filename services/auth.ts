@@ -32,6 +32,44 @@ export function getUserName(user: User): string {
   return user.user_metadata?.username || user.email?.split('@')[0] || 'Player';
 }
 
+export function getUserTrophies(user: User | null | undefined): number {
+  const n = Number(user?.user_metadata?.trophies);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+// Присуждение кубка за 1-е место в финале чемпионата.
+// Хранится в user_metadata аккаунта (сохраняется между комнатами и новыми играми).
+// Идемпотентно по roomId — повторный просмотр экрана финала не накрутит кубки.
+export async function awardTrophy(
+  user: User,
+  roomId: string,
+): Promise<{ user: User; awarded: boolean; trophies: number }> {
+  const current = getUserTrophies(user);
+  const existingIds: string[] = Array.isArray(user.user_metadata?.trophy_room_ids)
+    ? user.user_metadata.trophy_room_ids.filter((x: unknown): x is string => typeof x === 'string')
+    : [];
+
+  if (existingIds.includes(roomId)) {
+    return { user, awarded: false, trophies: current };
+  }
+
+  const nextTrophies = current + 1;
+  const nextIds = [...existingIds, roomId];
+
+  const { data, error } = await supabase.auth.updateUser({
+    data: {
+      trophies: nextTrophies,
+      trophy_room_ids: nextIds,
+    },
+  });
+
+  if (error || !data?.user) {
+    return { user, awarded: false, trophies: current };
+  }
+
+  return { user: data.user, awarded: true, trophies: nextTrophies };
+}
+
 export async function findActiveSession(authUid: string): Promise<{ playerId: string; roomId: string } | null> {
   try {
     const { data } = await supabase
