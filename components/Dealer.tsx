@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { AVAILABLE_CARS } from '../constants';
 import { Car, RoomPlayer, PrizeDiscount } from '../types';
-import { fetchPlayers } from '../services/multiplayer';
+import { fetchPlayers, getAllowedDealersCount } from '../services/multiplayer';
 import { supabase } from '../services/supabase';
 import CarTags from './CarTags';
 import PowerBadge from './PowerBadge';
@@ -45,57 +45,23 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
 
   useEffect(() => {
-    if (roomId) {
-      fetchPlayers(roomId).then(setPlayers);
-    }
+    if (!roomId) return;
+    const refresh = () => { fetchPlayers(roomId).then(setPlayers); };
+    refresh();
+    const ch = supabase
+      .channel(`dealer-players:${roomId}`)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'room_players',
+        filter: `room_id=eq.${roomId}`,
+      }, refresh)
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
   }, [roomId]);
 
-  const allowedDealersCount = useMemo(() => {
-    if (players.length < 3) return 4;
-    
-    // Сортировка по очкам (desc)
-    const sorted = [...players].sort((a,b) => b.points - a.points);
-    const myRank = sorted.findIndex(p => p.id === playerId) + 1;
-    const total = players.length;
-    
-    if (total === 3) {
-      if (myRank === 1) return 1;
-      if (myRank === 2) return 2;
-      return 3;
-    }
-    if (total === 4) {
-      if (myRank === 1) return 1;
-      if (myRank === 2) return 2;
-      if (myRank === 3) return 3;
-      return 4;
-    }
-    if (total === 5) {
-      if (myRank === 1) return 1;
-      if (myRank === 2) return 2;
-      if (myRank === 3) return 3;
-      return 4;
-    }
-    if (total === 6) {
-      if (myRank <= 2) return 1;
-      if (myRank === 3) return 2;
-      if (myRank === 4) return 3;
-      return 4;
-    }
-    if (total === 7) {
-      if (myRank <= 2) return 1;
-      if (myRank <= 4) return 2;
-      if (myRank === 5) return 3;
-      return 4;
-    }
-    if (total >= 8) {
-      if (myRank <= 2) return 1;
-      if (myRank <= 4) return 2;
-      if (myRank <= 6) return 3;
-      return 4;
-    }
-    
-    return 4;
-  }, [players, playerId]);
+  const allowedDealersCount = useMemo(
+    () => getAllowedDealersCount(players, playerId),
+    [players, playerId],
+  );
 
   const visitedDealers = useMemo(() => {
     return Object.keys(shopVisits).filter(k => k.startsWith('DEALER_') && shopVisits[k] === 'visited').map(k => k.replace('DEALER_', ''));

@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { Room, RoomPlayer, RoomPhase, ChatMessage, Car, Part, RaceEntry, PrizeDiscount, PendingRewards, FinalStanding } from '../types';
-import { AVAILABLE_CARS, FINAL_YEAR, LAST_RACE_YEAR } from '../constants';
+import { AVAILABLE_CARS, FINAL_YEAR, LAST_RACE_YEAR, getEffectivePlayerCount } from '../constants';
 import { getPartBaseName } from './prizeService';
 
 // --- Генерация кода комнаты ---
@@ -172,12 +172,65 @@ export async function fetchPlayers(roomId: string): Promise<RoomPlayer[]> {
 // --- Выход из комнаты ---
 export async function leaveRoom(roomId: string, playerId: string) {
   // 1. Отправляем сообщение в чат
-  const { data: player } = await supabase.from('room_players').select('username').eq('id', playerId).single();
+  const { data: player } = await supabase.from('room_players').select('username, is_host').eq('id', playerId).single();
   if (player) {
     await sendSystemMessage(roomId, `${player.username} покинул игру`);
   }
   // 2. Удаляем игрока
   await supabase.from('room_players').delete().eq('id', playerId);
+
+  // 3. Если вышел хост, а в комнате ещё остались игроки — передаём права хоста следующему
+  if (player?.is_host) {
+    const remaining = await fetchPlayers(roomId);
+    if (remaining.length > 0) {
+      const nextHost = remaining[0];
+      await supabase.from('room_players').update({ is_host: true }).eq('id', nextHost.id);
+      await supabase.from('rooms').update({ host_id: nextHost.id }).eq('id', roomId);
+      await sendSystemMessage(roomId, `👑 Новым хостом комнаты стал ${nextHost.username}`);
+    }
+  }
+}
+
+// Сколько автосалонов доступно игроку на текущем этапе по его рейтингу и актуальному числу игроков.
+// Если игроков стало меньше 3 (например, 3 → 2), действуют правила для 3 игроков.
+export function getAllowedDealersCount(
+  players: Pick<RoomPlayer, 'id' | 'points'>[],
+  playerId: string,
+): number {
+  if (players.length === 0) return 4;
+  const sorted = [...players].sort((a, b) => b.points - a.points);
+  const myRank = sorted.findIndex(p => p.id === playerId) + 1;
+  if (myRank === 0) return 4;
+  const total = getEffectivePlayerCount(players.length);
+
+  if (total === 3) {
+    if (myRank === 1) return 1;
+    if (myRank === 2) return 2;
+    return 3;
+  }
+  if (total === 4 || total === 5) {
+    if (myRank === 1) return 1;
+    if (myRank === 2) return 2;
+    if (myRank === 3) return 3;
+    return 4;
+  }
+  if (total === 6) {
+    if (myRank <= 2) return 1;
+    if (myRank === 3) return 2;
+    if (myRank === 4) return 3;
+    return 4;
+  }
+  if (total === 7) {
+    if (myRank <= 2) return 1;
+    if (myRank <= 4) return 2;
+    if (myRank === 5) return 3;
+    return 4;
+  }
+  // total >= 8
+  if (myRank <= 2) return 1;
+  if (myRank <= 4) return 2;
+  if (myRank <= 6) return 3;
+  return 4;
 }
 
 // --- Обновление гаража игрока ---

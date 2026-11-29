@@ -129,6 +129,9 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
     try {
     // --- Если сейчас фаза RACE_SETUP — запускаем гонки и раздаём призы ---
     if (room.phase === 'RACE_SETUP') {
+      // Берём актуальный список игроков из БД: если кто-то вышел до старта гонок,
+      // таблицы наград и призов считаются по текущему числу участников (минимум как для 3)
+      const activePlayers = await fetchPlayers(room.id);
       const entries = await fetchRaceEntries(room.id, room.current_day);
 
       // Аккумуляторы для суммирования денег/очков/призов за все гонки дня
@@ -177,7 +180,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
           const raceCars: Car[] = [];
           const playerMap: Record<string, string> = {}; // carId -> playerId
           for (const entry of raceEntries) {
-            const player = players.find(p => p.id === entry.player_id);
+            const player = activePlayers.find(p => p.id === entry.player_id);
             if (!player) continue;
             const car = player.garage.find((c: Car) => c.id === entry.car_id);
             if (!car) continue;
@@ -239,11 +242,11 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
             }
           }
 
-          // Определяем таблицу наград для этого типа гонки
-          const rewards = getRewards(players.length);
+          // Определяем таблицу наград для этого типа гонки по актуальному числу игроков (минимум 3)
+          const rewards = getRewards(activePlayers.length);
           let rewardTable = rewards.city; // дефолт
           let worldRaceIndex = -1; // -1 = not world series
-          if (schedule.raceType === 'LAST_RACE') rewardTable = getLastRaceRewards(players.length);
+          if (schedule.raceType === 'LAST_RACE') rewardTable = getLastRaceRewards(activePlayers.length);
           else if (schedule.raceType === 'QUALIFICATION') rewardTable = rewards.qualification || rewards.city;
           else if (schedule.raceType === 'CITY') rewardTable = rewards.city;
           else if (schedule.raceType === 'NATIONAL') rewardTable = rewards.national;
@@ -270,7 +273,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
           // Сохраняем результаты в БД для экрана результатов (добавляем имя игрока)
           const resultsWithPlayers = results.map(r => {
             const pid = playerMap[r.carId];
-            const pl = pid ? players.find(p => p.id === pid) : null;
+            const pl = pid ? activePlayers.find(p => p.id === pid) : null;
             const car = pl?.garage?.find(c => c.id === r.carId);
             const stats = car ? getEffectiveStats(car) : null;
             return { ...r, playerName: pl?.username || '', playerPoints: pl?.points || 0, carStats: stats };
@@ -279,7 +282,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
           // В чат НЕ сообщаем: призы войдут в pending_rewards и будут видны на экране результатов.
           // Денежный приз начисляется на баланс (moneyAccum), детали/скидки — на склад
           if (worldRaceIndex === 1) {
-            const prizeMap = generatePrizesForRace(results.filter(r => !r.didNotStart), players.length, room.current_year);
+            const prizeMap = generatePrizesForRace(results.filter(r => !r.didNotStart), activePlayers.length, room.current_year);
             for (const [carId, prizes] of prizeMap) {
               const pid = playerMap[carId];
               if (!pid) continue;
@@ -329,7 +332,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
             if (!catGroups[e.race_id]) catGroups[e.race_id] = [];
             catGroups[e.race_id].push(e);
           }
-          const rewards = getRewards(players.length);
+          const rewards = getRewards(activePlayers.length);
           const mainRewardTable = rewards.worldMain;
           // Get track weights from 3rd race in round 3
           const epochData = RACES_DATA.epochs.find((e) => e.year === room.current_year);
@@ -351,7 +354,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
             const catCars = [];
             const catPlayerMap = {};
             for (const entry of catEntries) {
-              const player = players.find(p => p.id === entry.player_id);
+              const player = activePlayers.find(p => p.id === entry.player_id);
               if (!player) continue;
               const car = player.garage.find(c => c.id === entry.car_id);
               if (!car) continue;
@@ -376,7 +379,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
             // Save results with player names
             const catResultsWithPlayers = catResults.map(r => {
               const pid = catPlayerMap[r.carId];
-              const pl = pid ? players.find(p => p.id === pid) : null;
+              const pl = pid ? activePlayers.find(p => p.id === pid) : null;
               const car = pl?.garage?.find(c => c.id === r.carId);
             const stats = car ? getEffectiveStats(car) : null;
             return { ...r, playerName: pl?.username || '', playerPoints: pl?.points || 0, carStats: stats };

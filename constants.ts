@@ -128,8 +128,18 @@ export const LAST_RACE_REWARDS: Record<string, RewardEntry[]> = {
   '8': ptsTable([10, 8, 7, 5, 4, 3, 2, 1]),
 };
 
+export const MIN_RULES_PLAYERS = 3;
+export const MAX_RULES_PLAYERS = 8;
+
+// Эффективное число игроков для расчёта таблиц наград, призов и автосалонов:
+// при выходе игроков правила пересчитываются под актуальное число (напр. 7 → 6),
+// но не ниже минимального порога 3 (если осталось 2 игрока — действуют правила для 3).
+export function getEffectivePlayerCount(actualPlayerCount: number): number {
+  return Math.max(MIN_RULES_PLAYERS, Math.min(MAX_RULES_PLAYERS, actualPlayerCount));
+}
+
 export function getLastRaceRewards(playerCount: number): RewardEntry[] {
-  const clamped = Math.max(3, Math.min(8, playerCount));
+  const clamped = getEffectivePlayerCount(playerCount);
   return LAST_RACE_REWARDS[String(clamped)] || LAST_RACE_REWARDS['3'];
 }
 
@@ -156,7 +166,7 @@ export const REWARDS_DATA: Record<string, RewardsForPlayerCount> = rewardsDataRa
 
 // Получить награды для конкретного количества игроков
 export function getRewards(playerCount: number): RewardsForPlayerCount {
-  const clamped = Math.max(3, Math.min(8, playerCount));
+  const clamped = getEffectivePlayerCount(playerCount);
   return REWARDS_DATA[String(clamped)] || REWARDS_DATA['3'];
 }
 

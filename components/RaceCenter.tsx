@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Car, RaceResult, RaceEntry } from '../types';
-import { RACES_DATA, TOURNAMENTS_DATA, getRewards, LAST_RACE_YEAR, LAST_RACE_TRACKS, getLastRaceRewards } from '../constants';
+import { RACES_DATA, TOURNAMENTS_DATA, getRewards, LAST_RACE_YEAR, LAST_RACE_TRACKS, getLastRaceRewards, getEffectivePlayerCount } from '../constants';
 import type { RewardEntry } from '../constants';
 import { submitRaceEntry, fetchRaceEntries, fetchPlayers, POWER_CATEGORIES, joinTournament, getScheduleDay } from '../services/multiplayer';
 import { getEffectiveStats } from '../services/gameEngine';
@@ -206,7 +206,7 @@ const RaceCenter: React.FC<RaceCenterProps> = ({
     return (RACES_DATA.epochs || []).filter((e: any) => e.year <= gameYear);
   }, [gameYear]);
 
-  const playerCount = Math.max(3, Math.min(8, allPlayers.length));
+  const playerCount = getEffectivePlayerCount(allPlayers.length);
   const rewards = useMemo(() => getRewards(allPlayers.length), [allPlayers.length]);
 
   const specials = RACES_DATA.specials || [];
@@ -221,10 +221,19 @@ const RaceCenter: React.FC<RaceCenterProps> = ({
 
   useEffect(() => { loadEntries(); }, [loadEntries]);
 
-  // Загружаем список игроков для отображения имён на стартовой решётке
+  // Загружаем список игроков и подписываемся на изменения (при выходе игрока пересчитываем призы)
   useEffect(() => {
     if (!roomId) return;
-    fetchPlayers(roomId).then(setAllPlayers);
+    const refresh = () => { fetchPlayers(roomId).then(setAllPlayers); };
+    refresh();
+    const ch = supabase
+      .channel(`rc-players:${roomId}`)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'room_players',
+        filter: `room_id=eq.${roomId}`,
+      }, refresh)
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
   }, [roomId]);
 
   // Определяем предстоящую гонку
