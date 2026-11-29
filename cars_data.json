@@ -2,7 +2,7 @@
   {
     "id": "renault_4",
     "name": "Renault 4 #1",
-    "image": "/cars_sm/Renault%204_296.jpg",
+    "image": "/cars_sm/Renault%204_3.jpg",
     "price": 4800,
     "stats": {
       "power": 30,
@@ -139,7 +139,7 @@
   {
     "id": "ford_thunderbird",
     "name": "Ford Thunderbird #1",
-    "image": "/cars_sm/Ford%20Thunderbird_135.jpg",
+    "image": "/cars_sm/Ford%20Thunderbird_35.jpg",
     "price": 26000,
     "stats": {
       "power": 304,
@@ -246,7 +246,7 @@
   {
     "id": "ford_capri",
     "name": "Ford Capri #1",
-    "image": "/cars_sm/Ford%20Capri_107.jpg",
+    "image": "/cars_sm/Ford%20Capri_54.jpg",
     "price": 5000,
     "stats": {
       "power": 59,
@@ -315,7 +315,7 @@
   {
     "id": "chevrolet_biscayne",
     "name": "Chevrolet Biscayne #1",
-    "image": "/cars_sm/Chevrolet%20Biscayne_196.jpg",
+    "image": "/cars_sm/Chevrolet%20Biscayne_21.jpg",
     "price": 15000,
     "stats": {
       "power": 185,
@@ -351,7 +351,7 @@
   {
     "id": "chevrolet_corvette",
     "name": "Chevrolet Corvette #1",
-    "image": "/cars_sm/Chevrolet%20Corvette_133.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette_31.jpg",
     "price": 21500,
     "stats": {
       "power": 150,
@@ -456,7 +456,7 @@
   {
     "id": "citroen_2_cv_4x4_sahara",
     "name": "Citroen 2 CV 4x4 Sahara #1",
-    "image": "/cars_sm/Citroen%202%20CV%204x4%20Sahara_160.jpg",
+    "image": "/cars_sm/Citroen%202%20CV%204x4%20Sahara_56.jpg",
     "price": 6800,
     "stats": {
       "power": 14,
@@ -907,7 +907,7 @@
   {
     "id": "renault_alpine_a108_sport_2",
     "name": "Renault Alpine A108 Sport #2",
-    "image": "/cars_sm/Renault%20Alpine%20A108%20Sport_13.jpg",
+    "image": "/cars_sm/Renault%20Alpine%20A108%20Sport_68.jpg",
     "price": 9000,
     "stats": {
       "power": 60,
@@ -941,7 +941,7 @@
   {
     "id": "renault_alpine_a_110",
     "name": "Renault Alpine A 110 #1",
-    "image": "/cars_sm/Renault%20Alpine%20A%20110_125.jpg",
+    "image": "/cars_sm/Renault%20Alpine%20A%20110_70.jpg",
     "price": 10600,
     "stats": {
       "power": 73,
@@ -1010,7 +1010,7 @@
   {
     "id": "chevrolet_impala_2",
     "name": "Chevrolet Impala #2",
-    "image": "/cars_sm/Chevrolet%20Impala_27.jpg",
+    "image": "/cars_sm/Chevrolet%20Impala_86.jpg",
     "price": 22000,
     "stats": {
       "power": 260,
@@ -1428,7 +1428,7 @@
   {
     "id": "ford_f_100_pickup",
     "name": "Ford F-100 Pickup #1",
-    "image": "/cars_sm/Ford%20F-100%20Pickup_604.jpg",
+    "image": "/cars_sm/Ford%20F-100%20Pickup_80.jpg",
     "price": 16000,
     "stats": {
       "power": 137,
@@ -1637,7 +1637,7 @@
   {
     "id": "citroen_ds_21",
     "name": "Citroen DS 21 #1",
-    "image": "/cars_sm/Citroen%20DS%2021_178.jpg",
+    "image": "/cars_sm/Citroen%20DS%2021_76.jpg",
     "price": 13800,
     "stats": {
       "power": 109,
@@ -1707,7 +1707,7 @@
   {
     "id": "ford_galaxie_club",
     "name": "Ford Galaxie Club",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Galaxie%20Club",
+    "image": "/cars_sm/Ford%20Galaxie%20Club%20Sedan_92.jpg",
     "price": 29700,
     "stats": {
       "power": 375,
@@ -1778,7 +1778,7 @@
   {
     "id": "ford_capri_3",
     "name": "Ford Capri #3",
-    "image": "/cars_sm/Ford%20Capri_107.jpg",
+    "image": "/cars_sm/Ford%20Capri_162.jpg",
     "price": 5500,
     "stats": {
       "power": 72,
@@ -1812,7 +1812,7 @@
   {
     "id": "ford_mustang",
     "name": "Ford Mustang #1",
-    "image": "/cars_sm/Ford%20Mustang_1033.jpg",
+    "image": "/cars_sm/Ford%20Mustang_121.jpg",
     "price": 9900,
     "stats": {
       "power": 122,
@@ -1917,7 +1917,7 @@
   {
     "id": "ferrari_330_gt_2_2",
     "name": "Ferrari 330 GT 2+2",
-    "image": "https://placehold.co/600x300/111/555?text=Ferrari%20330%20GT%202%2B2",
+    "image": "/cars_sm/Ferrari%20330%20GT%2022_139.jpg",
     "price": 30000,
     "stats": {
       "power": 304,
@@ -2441,7 +2441,7 @@
   {
     "id": "ford_falcon_2",
     "name": "Ford Falcon #2",
-    "image": "/cars_sm/Ford%20Falcon_11.jpg",
+    "image": "/cars_sm/Ford%20Falcon_113.jpg",
     "price": 7600,
     "stats": {
       "power": 102,
@@ -2546,7 +2546,7 @@
   {
     "id": "porsche_911_2_0",
     "name": "Porsche 911 2.0 #1",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%202.0",
+    "image": "/cars_sm/Porsche%20911%2020_131.jpg",
     "price": 18700,
     "stats": {
       "power": 110,
@@ -2686,7 +2686,7 @@
   {
     "id": "citroen_2_cv_4x4_sahara_3",
     "name": "Citroen 2 CV 4x4 Sahara #3",
-    "image": "/cars_sm/Citroen%202%20CV%204x4%20Sahara_160.jpg",
+    "image": "/cars_sm/Citroen%202%20CV%204x4%20Sahara_225.jpg",
     "price": 5000,
     "stats": {
       "power": 16,
@@ -2826,7 +2826,7 @@
   {
     "id": "chevrolet_caprice",
     "name": "Chevrolet Caprice #1",
-    "image": "/cars_sm/Chevrolet%20Caprice_1037.jpg",
+    "image": "/cars_sm/Chevrolet%20Caprice_192.jpg",
     "price": 27400,
     "stats": {
       "power": 325,
@@ -2968,7 +2968,7 @@
   {
     "id": "ford_capri_4",
     "name": "Ford Capri #4",
-    "image": "/cars_sm/Ford%20Capri_107.jpg",
+    "image": "/cars_sm/Ford%20Capri_227.jpg",
     "price": 5500,
     "stats": {
       "power": 88,
@@ -3002,7 +3002,7 @@
   {
     "id": "renault_alpine_a_110_3",
     "name": "Renault Alpine A 110 #3",
-    "image": "/cars_sm/Renault%20Alpine%20A%20110_125.jpg",
+    "image": "/cars_sm/Renault%20Alpine%20A%20110_172.jpg",
     "price": 11400,
     "stats": {
       "power": 103,
@@ -3181,7 +3181,7 @@
   {
     "id": "chevrolet_corvette_sting_ray_2",
     "name": "Chevrolet Corvette Sting Ray #2",
-    "image": "/cars_sm/Chevrolet%20Corvette%20Sting%20Ray_141.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette%20Sting%20Ray_210.jpg",
     "price": 35000,
     "stats": {
       "power": 435,
@@ -3288,7 +3288,7 @@
   {
     "id": "bmw_1800_ti_sa",
     "name": "BMW 1800 TI/SA",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%201800%20TI%2FSA",
+    "image": "/cars_sm/BMW%201800%20TISA_170.jpg",
     "price": 10500,
     "stats": {
       "power": 110,
@@ -3430,7 +3430,7 @@
   {
     "id": "ford_shelby_gt350",
     "name": "Ford Shelby GT350 #1",
-    "image": "/cars_sm/Ford%20Shelby%20GT350_1719.jpg",
+    "image": "/cars_sm/Ford%20Shelby%20GT350_202.jpg",
     "price": 30000,
     "stats": {
       "power": 310,
@@ -3538,7 +3538,7 @@
   {
     "id": "ford_falcon_3",
     "name": "Ford Falcon #3",
-    "image": "/cars_sm/Ford%20Falcon_11.jpg",
+    "image": "/cars_sm/Ford%20Falcon_166.jpg",
     "price": 7900,
     "stats": {
       "power": 106,
@@ -3608,7 +3608,7 @@
   {
     "id": "porsche_911_2_0_2",
     "name": "Porsche 911 2.0 #2",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%202.0",
+    "image": "/cars_sm/Porsche%20911%2020_182.jpg",
     "price": 19300,
     "stats": {
       "power": 130,
@@ -3712,7 +3712,7 @@
   {
     "id": "porsche_911_2_0_coupe_monte",
     "name": "Porsche 911 2.0 Coupe Monte",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%202.0%20Coup",
+    "image": "/cars_sm/Porsche%20911%2020%20Coupe%20Monte_200.jpg",
     "price": 30000,
     "stats": {
       "power": 130,
@@ -3782,7 +3782,7 @@
   {
     "id": "porsche_910_6_coup",
     "name": "Porsche 910/6 Coupé",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20910%2F6%20Coup%C3%A9",
+    "image": "/cars_sm/",
     "price": 42000,
     "stats": {
       "power": 220,
@@ -3817,7 +3817,7 @@
   {
     "id": "citroen_2_cv_4x4_sahara_4",
     "name": "Citroen 2 CV 4x4 Sahara #4",
-    "image": "/cars_sm/Citroen%202%20CV%204x4%20Sahara_160.jpg",
+    "image": "/cars_sm/Citroen%202%20CV%204x4%20Sahara_7.jpg",
     "price": 5500,
     "stats": {
       "power": 28,
@@ -4027,7 +4027,7 @@
   {
     "id": "ferrari_365_gtb_4_daytona",
     "name": "Ferrari 365 GTB/4 Daytona #1",
-    "image": "https://placehold.co/600x300/111/555?text=Ferrari%20365%20GTB%2F4%20Da",
+    "image": "/cars_sm/Ferrari%20365%20GTB4%20Daytona_273.jpg",
     "price": 35000,
     "stats": {
       "power": 320,
@@ -4132,7 +4132,7 @@
   {
     "id": "ford_capri_5",
     "name": "Ford Capri #5",
-    "image": "/cars_sm/Ford%20Capri_107.jpg",
+    "image": "/cars_sm/Ford%20Capri_365.jpg",
     "price": 6000,
     "stats": {
       "power": 93,
@@ -4167,7 +4167,7 @@
   {
     "id": "chevrolet_camaro_rs",
     "name": "Chevrolet Camaro RS #1",
-    "image": "/cars_sm/Chevrolet%20Camaro%20RS_1171.jpg",
+    "image": "/cars_sm/Chevrolet%20Camaro%20RS_237.jpg",
     "price": 13500,
     "stats": {
       "power": 275,
@@ -4238,7 +4238,7 @@
   {
     "id": "porsche_911_s_2_0_coupe",
     "name": "Porsche 911 S 2.0 Coupe",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%20S%202.0%20Co",
+    "image": "/cars_sm/Porsche%20911%20S%2020%20Coupe_253.jpg",
     "price": 21100,
     "stats": {
       "power": 170,
@@ -4344,7 +4344,7 @@
   {
     "id": "chevrolet_corvette_sting_ray_3",
     "name": "Chevrolet Corvette Sting Ray #3",
-    "image": "/cars_sm/Chevrolet%20Corvette%20Sting%20Ray_141.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette%20Sting%20Ray_275.jpg",
     "price": 35000,
     "stats": {
       "power": 396,
@@ -4415,7 +4415,7 @@
   {
     "id": "chevrolet_camaro",
     "name": "Chevrolet Camaro #1",
-    "image": "/cars_sm/Chevrolet%20Camaro_1163.jpg",
+    "image": "/cars_sm/Chevrolet%20Camaro_229.jpg",
     "price": 9300,
     "stats": {
       "power": 140,
@@ -4450,7 +4450,7 @@
   {
     "id": "ford_mustang_gt",
     "name": "Ford Mustang GT #1",
-    "image": "/cars_sm/Ford%20Mustang%20GT_1041.jpg",
+    "image": "/cars_sm/Ford%20Mustang%20GT_235.jpg",
     "price": 12000,
     "stats": {
       "power": 228,
@@ -4521,7 +4521,7 @@
   {
     "id": "chevrolet_corvette_3",
     "name": "Chevrolet Corvette #3",
-    "image": "/cars_sm/Chevrolet%20Corvette_133.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette_251.jpg",
     "price": 18800,
     "stats": {
       "power": 213,
@@ -4734,7 +4734,7 @@
   {
     "id": "bmw_1800_2",
     "name": "BMW 1800 #2",
-    "image": "/cars_sm/BMW%201800_117.jpg",
+    "image": "/cars_sm/BMW%201800_231.jpg",
     "price": 10000,
     "stats": {
       "power": 110,
@@ -4838,7 +4838,7 @@
   {
     "id": "porsche_911_2_0_3",
     "name": "Porsche 911 2.0 #3",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%202.0",
+    "image": "/cars_sm/Porsche%20911%2020_249.jpg",
     "price": 18000,
     "stats": {
       "power": 140,
@@ -4873,7 +4873,7 @@
   {
     "id": "porsche_911_gt_s_2_0_coupe",
     "name": "Porsche 911 GT-S 2.0 Coupe",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%20GT-S%202.0",
+    "image": "/cars_sm/Porsche%20911%20GT-S%2020%20Coupe_263.jpg",
     "price": 28000,
     "stats": {
       "power": 180,
@@ -5014,7 +5014,7 @@
   {
     "id": "ford_shelby_gt500_super_snake",
     "name": "Ford Shelby GT500 Super Snake #1",
-    "image": "/cars_sm/Ford%20Shelby%20GT500%20Super%20Snake_1846.jpg",
+    "image": "/cars_sm/Ford%20Shelby%20GT500%20Super%20Snake_293.jpg",
     "price": 50000,
     "stats": {
       "power": 520,
@@ -5085,7 +5085,7 @@
   {
     "id": "porsche_914_6",
     "name": "Porsche 914/6",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20914%2F6",
+    "image": "/cars_sm/Porsche%209146_310.jpg",
     "price": 14000,
     "stats": {
       "power": 110,
@@ -5119,7 +5119,7 @@
   {
     "id": "ford_bronco_2_8",
     "name": "Ford Bronco 2.8",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Bronco%202.8",
+    "image": "/cars_sm/Ford%20Bronco%2028_312.jpg",
     "price": 16000,
     "stats": {
       "power": 90,
@@ -5153,7 +5153,7 @@
   {
     "id": "porsche_911_s_2_0_coupe_rallye",
     "name": "Porsche 911 S 2.0 Coupe Rallye",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%20S%202.0%20Co",
+    "image": "/cars_sm/Porsche%20911%20S%2020%20Coupe%20Rallye_326.jpg",
     "price": 21700,
     "stats": {
       "power": 148,
@@ -5189,7 +5189,7 @@
   {
     "id": "chevrolet_corvette_stingray",
     "name": "Chevrolet Corvette Stingray #1",
-    "image": "/cars_sm/Chevrolet%20Corvette%20Sting%20Ray_141.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette%20Stingray_328.jpg",
     "price": 22900,
     "stats": {
       "power": 300,
@@ -5679,7 +5679,7 @@
   {
     "id": "chevrolet_corvette_4",
     "name": "Chevrolet Corvette #4",
-    "image": "/cars_sm/Chevrolet%20Corvette_133.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette_316.jpg",
     "price": 18800,
     "stats": {
       "power": 223,
@@ -5714,7 +5714,7 @@
   {
     "id": "bmw_e9_2",
     "name": "BMW E9 #2",
-    "image": "/cars_sm/BMW%20E9_255.jpg",
+    "image": "/cars_sm/BMW%20E9_322.jpg",
     "price": 20200,
     "stats": {
       "power": 180,
@@ -5818,7 +5818,7 @@
   {
     "id": "chevrolet_camaro_zl_1_copo_garnet_red",
     "name": "Chevrolet Camaro ZL-1 COPO ''Garnet Red''",
-    "image": "https://placehold.co/600x300/111/555?text=Chevrolet%20Camaro%20ZL-",
+    "image": "/cars_sm/Chevrolet%20Camaro%20ZL-1%20COPO%20Garnet%20Red_348.jpg",
     "price": 44000,
     "stats": {
       "power": 450,
@@ -5923,7 +5923,7 @@
   {
     "id": "porsche_911_2_2",
     "name": "Porsche 911 2.2",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%202.2",
+    "image": "/cars_sm/Porsche%20911%2022_318.jpg",
     "price": 19900,
     "stats": {
       "power": 155,
@@ -6098,7 +6098,7 @@
   {
     "id": "renault_5",
     "name": "Renault 5 #1",
-    "image": "/cars_sm/Renault%205_357.jpg",
+    "image": "/cars_sm/Renault%205_420.jpg",
     "price": 5200,
     "stats": {
       "power": 41,
@@ -6132,7 +6132,7 @@
   {
     "id": "ford_mustang_mach_1",
     "name": "Ford Mustang Mach 1 #1",
-    "image": "/cars_sm/Ford%20Mustang%20Mach%201_2146.jpg",
+    "image": "/cars_sm/Ford%20Mustang%20Mach%201_371.jpg",
     "price": 13100,
     "stats": {
       "power": 157,
@@ -6202,7 +6202,7 @@
   {
     "id": "porsche_911_2_3",
     "name": "Porsche 911 2.3",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%202.3",
+    "image": "/cars_sm/Porsche%20911%2023_387.jpg",
     "price": 21200,
     "stats": {
       "power": 184,
@@ -6270,7 +6270,7 @@
   {
     "id": "ferrari_365_gtc_4",
     "name": "Ferrari 365 GTC/4",
-    "image": "https://placehold.co/600x300/111/555?text=Ferrari%20365%20GTC%2F4",
+    "image": "/cars_sm/Ferrari%20365%20GTC4_403.jpg",
     "price": 32000,
     "stats": {
       "power": 340,
@@ -6305,7 +6305,7 @@
   {
     "id": "lamborghini_espada_2",
     "name": "Lamborghini Espada #2",
-    "image": "/cars_sm/LamborghiniEspada_271.jpg",
+    "image": "/cars_sm/LamborghiniEspada_405.jpg",
     "price": 32000,
     "stats": {
       "power": 325,
@@ -6443,7 +6443,7 @@
   {
     "id": "bmw_3_0_cs",
     "name": "BMW 3.0 CS #1",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%203.0%20CS",
+    "image": "/cars_sm/BMW%2030%20CS_385.jpg",
     "price": 20300,
     "stats": {
       "power": 203,
@@ -6547,7 +6547,7 @@
   {
     "id": "ferrari_365_gtb_4_daytona_2",
     "name": "Ferrari 365 GTB/4 Daytona #2",
-    "image": "https://placehold.co/600x300/111/555?text=Ferrari%20365%20GTB%2F4%20Da",
+    "image": "/cars_sm/Ferrari%20365%20GTB4%20Daytona_407.jpg",
     "price": 34000,
     "stats": {
       "power": 352,
@@ -6582,7 +6582,7 @@
   {
     "id": "porsche_917_20_lh",
     "name": "Porsche 917/20 LH",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20917%2F20%20LH",
+    "image": "/cars_sm/Porsche%2091720%20LH_415.jpg",
     "price": 48000,
     "stats": {
       "power": 520,
@@ -6722,7 +6722,7 @@
   {
     "id": "chevrolet_impala_3",
     "name": "Chevrolet Impala #3",
-    "image": "/cars_sm/Chevrolet%20Impala_27.jpg",
+    "image": "/cars_sm/Chevrolet%20Impala_383.jpg",
     "price": 19500,
     "stats": {
       "power": 274,
@@ -6757,7 +6757,7 @@
   {
     "id": "porsche_911_carrera_rs",
     "name": "Porsche 911 Carrera RS #1",
-    "image": "/cars_sm/Porsche%20911%20Carrera%20RS_1051.jpg",
+    "image": "/cars_sm/Porsche%20911%20Carrera%20RS_393.jpg",
     "price": 24000,
     "stats": {
       "power": 210,
@@ -6791,7 +6791,7 @@
   {
     "id": "porsche_911_carrera_rs_2_7_sport",
     "name": "Porsche 911 Carrera RS 2.7 Sport",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%20Carrera%20",
+    "image": "/cars_sm/Porsche%20911%20Carrera%20RS%2027%20Sport_399.jpg",
     "price": 27000,
     "stats": {
       "power": 210,
@@ -6932,7 +6932,7 @@
   {
     "id": "ford_capri_6",
     "name": "Ford Capri #6",
-    "image": "/cars_sm/Ford%20Capri_107.jpg",
+    "image": "/cars_sm/Ford%20Capri_428.jpg",
     "price": 7500,
     "stats": {
       "power": 108,
@@ -7143,7 +7143,7 @@
   {
     "id": "renault_4_pickup",
     "name": "Renault 4 PickUp #1",
-    "image": "/cars_sm/Renault%204%20PickUp_418.jpg",
+    "image": "/cars_sm/Renault%204%20PickUp_489.jpg",
     "price": 5000,
     "stats": {
       "power": 34,
@@ -7178,7 +7178,7 @@
   {
     "id": "porsche_914_2",
     "name": "Porsche 914 #2",
-    "image": "/cars_sm/Porsche%20914_304.jpg",
+    "image": "/cars_sm/Porsche%20914_432.jpg",
     "price": 10000,
     "stats": {
       "power": 85,
@@ -7213,7 +7213,7 @@
   {
     "id": "bmw_520i",
     "name": "BMW 520i #1",
-    "image": "/cars_sm/BMW%20520i_1962.jpg",
+    "image": "/cars_sm/BMW%20520i_434.jpg",
     "price": 10400,
     "stats": {
       "power": 125,
@@ -7247,7 +7247,7 @@
   {
     "id": "ford_bronco_4_9",
     "name": "Ford Bronco 4.9",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Bronco%204.9",
+    "image": "/cars_sm/Ford%20Bronco%2049_448.jpg",
     "price": 18000,
     "stats": {
       "power": 127,
@@ -7316,7 +7316,7 @@
   {
     "id": "chevrolet_corvette_5",
     "name": "Chevrolet Corvette #5",
-    "image": "/cars_sm/Chevrolet%20Corvette_133.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette_464.jpg",
     "price": 24600,
     "stats": {
       "power": 304,
@@ -7458,7 +7458,7 @@
   {
     "id": "renault_5_2",
     "name": "Renault 5 #2",
-    "image": "/cars_sm/Renault%205_357.jpg",
+    "image": "/cars_sm/Renault%205_491.jpg",
     "price": 5200,
     "stats": {
       "power": 42,
@@ -7562,7 +7562,7 @@
   {
     "id": "bmw_e9_3",
     "name": "BMW E9 #3",
-    "image": "/cars_sm/BMW%20E9_255.jpg",
+    "image": "/cars_sm/BMW%20E9_446.jpg",
     "price": 17200,
     "stats": {
       "power": 200,
@@ -7597,7 +7597,7 @@
   {
     "id": "chevrolet_c30_2",
     "name": "Chevrolet C30 #2",
-    "image": "/cars_sm/Chevrolet%20C30_247.jpg",
+    "image": "/cars_sm/Chevrolet%20C30_452.jpg",
     "price": 18900,
     "stats": {
       "power": 240,
@@ -7632,7 +7632,7 @@
   {
     "id": "ford_f_250_4_4_styleside_pickup_custom_pkg",
     "name": "Ford F-250 4×4 Styleside Pickup Custom Pkg",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20F-250%204%C3%974%20Style",
+    "image": "/cars_sm/",
     "price": 23700,
     "stats": {
       "power": 210,
@@ -7666,7 +7666,7 @@
   {
     "id": "porsche_911_turbo",
     "name": "Porsche 911 Turbo #1",
-    "image": "/cars_sm/Porsche%20911%20Turbo_1063.jpg",
+    "image": "/cars_sm/Porsche%20911%20Turbo_468.jpg",
     "price": 27000,
     "stats": {
       "power": 260,
@@ -7736,7 +7736,7 @@
   {
     "id": "ferrari_365_gtb_4_daytona_competizione",
     "name": "Ferrari 365 GTB/4 Daytona Competizione",
-    "image": "https://placehold.co/600x300/111/555?text=Ferrari%20365%20GTB%2F4%20Da",
+    "image": "/cars_sm/Ferrari%20365%20GTB4%20Daytona%20Competizione_484.jpg",
     "price": 50000,
     "stats": {
       "power": 430,
@@ -7808,7 +7808,7 @@
   {
     "id": "ford_capri_7",
     "name": "Ford Capri #7",
-    "image": "/cars_sm/Ford%20Capri_107.jpg",
+    "image": "/cars_sm/Ford%20Capri_584.jpg",
     "price": 9000,
     "stats": {
       "power": 125,
@@ -7911,7 +7911,7 @@
   {
     "id": "chevrolet_camaro_z28",
     "name": "Chevrolet Camaro Z28 #1",
-    "image": "/cars_sm/Chevrolet%20Camaro%20Z28_1800.jpg",
+    "image": "/cars_sm/Chevrolet%20Camaro%20Z28_454.jpg",
     "price": 19000,
     "stats": {
       "power": 245,
@@ -7946,7 +7946,7 @@
   {
     "id": "porsche_911",
     "name": "Porsche 911 #1",
-    "image": "/cars_sm/Porsche%20911_1122.jpg",
+    "image": "/cars_sm/Porsche%20911_460.jpg",
     "price": 20000,
     "stats": {
       "power": 165,
@@ -8227,7 +8227,7 @@
   {
     "id": "bmw_3_0_cs_2",
     "name": "BMW 3.0 CS #2",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%203.0%20CS",
+    "image": "/cars_sm/BMW%2030%20CS_456.jpg",
     "price": 19100,
     "stats": {
       "power": 200,
@@ -8470,7 +8470,7 @@
   {
     "id": "bmw_530",
     "name": "BMW 530",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20530",
+    "image": "/cars_sm/BMW%20530i%20Sedan_519.jpg",
     "price": 13800,
     "stats": {
       "power": 165,
@@ -8539,7 +8539,7 @@
   {
     "id": "ford_bronco_4_7",
     "name": "Ford Bronco 4.7",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Bronco%204.7",
+    "image": "/cars_sm/Ford%20Bronco%2047_535.jpg",
     "price": 19900,
     "stats": {
       "power": 152,
@@ -8574,7 +8574,7 @@
   {
     "id": "porsche_911_2",
     "name": "Porsche 911 #2",
-    "image": "/cars_sm/Porsche%20911_1122.jpg",
+    "image": "/cars_sm/Porsche%20911_537.jpg",
     "price": 20000,
     "stats": {
       "power": 175,
@@ -8680,7 +8680,7 @@
   {
     "id": "porsche_911_carrera_rsr_turbo_2_1",
     "name": "Porsche 911 Carrera RSR Turbo 2.1",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%20Carrera%20",
+    "image": "/cars_sm/Porsche%20911%20Carrera%20RSR%20Turbo%2021_567.jpg",
     "price": 48600,
     "stats": {
       "power": 480,
@@ -8754,7 +8754,7 @@
   {
     "id": "renault_5_3",
     "name": "Renault 5 #3",
-    "image": "/cars_sm/Renault%205_357.jpg",
+    "image": "/cars_sm/Renault%205_641.jpg",
     "price": 5200,
     "stats": {
       "power": 45,
@@ -8961,7 +8961,7 @@
   {
     "id": "porsche_911_carrera_2_7",
     "name": "Porsche 911 Carrera 2.7",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%20Carrera%20",
+    "image": "/cars_sm/Porsche%20911%20Carrera%2027_539.jpg",
     "price": 22400,
     "stats": {
       "power": 200,
@@ -9100,7 +9100,7 @@
   {
     "id": "ford_fiesta",
     "name": "Ford Fiesta #1",
-    "image": "/cars_sm/Ford%20Fiesta_1153.jpg",
+    "image": "/cars_sm/Ford%20Fiesta_574.jpg",
     "price": 5200,
     "stats": {
       "power": 40,
@@ -9134,7 +9134,7 @@
   {
     "id": "renault_17_2",
     "name": "Renault 17 #2",
-    "image": "/cars_sm/Renault%2017_361.jpg",
+    "image": "/cars_sm/Renault%2017_499.jpg",
     "price": 7500,
     "stats": {
       "power": 109,
@@ -9169,7 +9169,7 @@
   {
     "id": "bmw_2500_2",
     "name": "BMW 2500 #2",
-    "image": "/cars_sm/BMW%202500_239.jpg",
+    "image": "/cars_sm/BMW%202500_509.jpg",
     "price": 11800,
     "stats": {
       "power": 150,
@@ -9204,7 +9204,7 @@
   {
     "id": "porsche_914_3",
     "name": "Porsche 914 #3",
-    "image": "/cars_sm/Porsche%20914_304.jpg",
+    "image": "/cars_sm/Porsche%20914_515.jpg",
     "price": 13000,
     "stats": {
       "power": 100,
@@ -9549,7 +9549,7 @@
   {
     "id": "renault_alpine_a_310_2",
     "name": "Renault Alpine A 310 #2",
-    "image": "/cars_sm/Renault%20Alpine%20A%20310_367.jpg",
+    "image": "/cars_sm/Renault%20Alpine%20A%20310_513.jpg",
     "price": 13000,
     "stats": {
       "power": 150,
@@ -9618,7 +9618,7 @@
   {
     "id": "bmw_3_3_li",
     "name": "BMW 3.3 Li",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%203.3%20Li",
+    "image": "/cars_sm/BMW%2033%20Li_529.jpg",
     "price": 19000,
     "stats": {
       "power": 200,
@@ -9724,7 +9724,7 @@
   {
     "id": "bmw_3_0_csl_race_car",
     "name": "BMW 3.0 CSL Race Car",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%203.0%20CSL%20Race%20Car",
+    "image": "/cars_sm/BMW%2030%20CSL%20Race%20Car_559.jpg",
     "price": 40200,
     "stats": {
       "power": 324,
@@ -9829,7 +9829,7 @@
   {
     "id": "ford_fiesta_2",
     "name": "Ford Fiesta #2",
-    "image": "/cars_sm/Ford%20Fiesta_1153.jpg",
+    "image": "/cars_sm/Ford%20Fiesta_643.jpg",
     "price": 5500,
     "stats": {
       "power": 55,
@@ -9967,7 +9967,7 @@
   {
     "id": "chevrolet_suburban",
     "name": "Chevrolet Suburban #1",
-    "image": "/cars_sm/Chevrolet%20Suburban_2057.jpg",
+    "image": "/cars_sm/Chevrolet%20Suburban_606.jpg",
     "price": 22000,
     "stats": {
       "power": 190,
@@ -10071,7 +10071,7 @@
   {
     "id": "porsche_935_78_moby_dick",
     "name": "Porsche 935/78 Moby Dick",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20935%2F78%20Moby%20",
+    "image": "/cars_sm/Porsche%2093578%20Moby%20Dick_636.jpg",
     "price": 50000,
     "stats": {
       "power": 750,
@@ -10141,7 +10141,7 @@
   {
     "id": "ford_escort_rs2000_2",
     "name": "Ford Escort RS2000 #2",
-    "image": "/cars_sm/Ford%20Escort%20RS2000_426.jpg",
+    "image": "/cars_sm/Ford%20Escort%20RS2000_586.jpg",
     "price": 8200,
     "stats": {
       "power": 112,
@@ -10175,7 +10175,7 @@
   {
     "id": "ford_thunderbird_3",
     "name": "Ford Thunderbird #3",
-    "image": "/cars_sm/Ford%20Thunderbird_135.jpg",
+    "image": "/cars_sm/Ford%20Thunderbird_592.jpg",
     "price": 14000,
     "stats": {
       "power": 166,
@@ -10454,7 +10454,7 @@
   {
     "id": "ford_capri_8",
     "name": "Ford Capri #8",
-    "image": "/cars_sm/Ford%20Capri_107.jpg",
+    "image": "/cars_sm/Ford%20Capri_917.jpg",
     "price": 8000,
     "stats": {
       "power": 100,
@@ -10522,7 +10522,7 @@
   {
     "id": "porsche_911_3",
     "name": "Porsche 911 #3",
-    "image": "/cars_sm/Porsche%20911_1122.jpg",
+    "image": "/cars_sm/Porsche%20911_600.jpg",
     "price": 20000,
     "stats": {
       "power": 188,
@@ -10591,7 +10591,7 @@
   {
     "id": "chevrolet_corvette_stingray_roadster_corvette_summer",
     "name": "Chevrolet Corvette Stingray Roadster ''Corvette Summer''",
-    "image": "https://placehold.co/600x300/111/555?text=Chevrolet%20Corvette%20S",
+    "image": "/cars_sm/Chevrolet%20Corvette%20Stingray%20Roadster%20Corvette%20Summer_616.jpg",
     "price": 33000,
     "stats": {
       "power": 355,
@@ -10627,7 +10627,7 @@
   {
     "id": "porsche_911_carrera_rsr_3_0_coupe",
     "name": "Porsche 911 Carrera RSR 3.0 Coupe",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%20Carrera%20",
+    "image": "/cars_sm/Porsche%20911%20Carrera%20RSR%2030%20Coupe_626.jpg",
     "price": 40000,
     "stats": {
       "power": 330,
@@ -10732,7 +10732,7 @@
   {
     "id": "citroen_mehari_2",
     "name": "Citroen Mehari #2",
-    "image": "/cars_sm/Citroen%20Mehari_363.jpg",
+    "image": "/cars_sm/Citroen%20Mehari_582.jpg",
     "price": 8000,
     "stats": {
       "power": 29,
@@ -10978,7 +10978,7 @@
   {
     "id": "renault_5_4",
     "name": "Renault 5 #4",
-    "image": "/cars_sm/Renault%205_357.jpg",
+    "image": "/cars_sm/Renault%205_714.jpg",
     "price": 5000,
     "stats": {
       "power": 58,
@@ -11012,7 +11012,7 @@
   {
     "id": "renault_30_tx_2",
     "name": "Renault 30 TX #2",
-    "image": "/cars_sm/Renault%2030%20TX_588.jpg",
+    "image": "/cars_sm/Renault%2030%20TX_655.jpg",
     "price": 9300,
     "stats": {
       "power": 125,
@@ -11188,7 +11188,7 @@
   {
     "id": "porsche_911_turbo_2",
     "name": "Porsche 911 Turbo #2",
-    "image": "/cars_sm/Porsche%20911%20Turbo_1063.jpg",
+    "image": "/cars_sm/Porsche%20911%20Turbo_691.jpg",
     "price": 29900,
     "stats": {
       "power": 300,
@@ -11260,7 +11260,7 @@
   {
     "id": "ford_fiesta_3",
     "name": "Ford Fiesta #3",
-    "image": "/cars_sm/Ford%20Fiesta_1153.jpg",
+    "image": "/cars_sm/Ford%20Fiesta_493.jpg",
     "price": 6000,
     "stats": {
       "power": 66,
@@ -11294,7 +11294,7 @@
   {
     "id": "renault_rodeo_6_2",
     "name": "Renault Rodeo 6 #2",
-    "image": "/cars_sm/Renault%20Rodeo%206_430.jpg",
+    "image": "/cars_sm/Renault%20Rodeo%206_653.jpg",
     "price": 9200,
     "stats": {
       "power": 48,
@@ -11577,7 +11577,7 @@
   {
     "id": "ford_mustang_2",
     "name": "Ford Mustang #2",
-    "image": "/cars_sm/Ford%20Mustang_1033.jpg",
+    "image": "/cars_sm/Ford%20Mustang_651.jpg",
     "price": 9000,
     "stats": {
       "power": 88,
@@ -11612,7 +11612,7 @@
   {
     "id": "citroen_cx_2200_2",
     "name": "Citroen CX 2200 #2",
-    "image": "/cars_sm/Citroen%20CX%202200_440.jpg",
+    "image": "/cars_sm/Citroen%20CX%202200_661.jpg",
     "price": 11500,
     "stats": {
       "power": 128,
@@ -11648,7 +11648,7 @@
   {
     "id": "porsche_924_2",
     "name": "Porsche 924 #2",
-    "image": "/cars_sm/Porsche%20924_525.jpg",
+    "image": "/cars_sm/Porsche%20924_667.jpg",
     "price": 15500,
     "stats": {
       "power": 150,
@@ -11822,7 +11822,7 @@
   {
     "id": "ford_fiesta_rs_1_6_series_x",
     "name": "Ford Fiesta RS 1.6 Series X",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Fiesta%20RS%201.6%20S",
+    "image": "/cars_sm/Ford%20Fiesta%20RS%2016%20Series%20X_647.jpg",
     "price": 7300,
     "stats": {
       "power": 90,
@@ -12169,7 +12169,7 @@
   {
     "id": "renault_18_2",
     "name": "Renault 18 #2",
-    "image": "/cars_sm/Renault%2018_578.jpg",
+    "image": "/cars_sm/Renault%2018_724.jpg",
     "price": 8500,
     "stats": {
       "power": 105,
@@ -12343,7 +12343,7 @@
   {
     "id": "chevrolet_corvette_6",
     "name": "Chevrolet Corvette #6",
-    "image": "/cars_sm/Chevrolet%20Corvette_133.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette_758.jpg",
     "price": 24600,
     "stats": {
       "power": 355,
@@ -12552,7 +12552,7 @@
   {
     "id": "ford_ranger",
     "name": "Ford Ranger #1",
-    "image": "/cars_sm/Ford%20Ranger_1108.jpg",
+    "image": "/cars_sm/Ford%20Ranger_738.jpg",
     "price": 15800,
     "stats": {
       "power": 115,
@@ -12587,7 +12587,7 @@
   {
     "id": "chevrolet_camaro_z28_2",
     "name": "Chevrolet Camaro Z28 #2",
-    "image": "/cars_sm/Chevrolet%20Camaro%20Z28_1800.jpg",
+    "image": "/cars_sm/Chevrolet%20Camaro%20Z28_744.jpg",
     "price": 17700,
     "stats": {
       "power": 192,
@@ -12622,7 +12622,7 @@
   {
     "id": "bmw_alpina_b9_3_5_coupe_1",
     "name": "BMW Alpina B9 3.5 Coupe/1",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20Alpina%20B9%203.5%20Co",
+    "image": "/cars_sm/BMW%20Alpina%20B9%2035%20Coupe1_754.jpg",
     "price": 22300,
     "stats": {
       "power": 245,
@@ -12761,7 +12761,7 @@
   {
     "id": "renault_5_5",
     "name": "Renault 5 #5",
-    "image": "/cars_sm/Renault%205_357.jpg",
+    "image": "/cars_sm/Renault%205_787.jpg",
     "price": 5500,
     "stats": {
       "power": 60,
@@ -12832,7 +12832,7 @@
   {
     "id": "renault_18_turbo_mt_2",
     "name": "Renault 18 Turbo MT #2",
-    "image": "/cars_sm/Renault%2018%20Turbo%20MT_657.jpg",
+    "image": "/cars_sm/Renault%2018%20Turbo%20MT_730.jpg",
     "price": 9100,
     "stats": {
       "power": 119,
@@ -12900,7 +12900,7 @@
   {
     "id": "porsche_944",
     "name": "Porsche 944 #1",
-    "image": "/cars_sm/Porsche%20944_1002.jpg",
+    "image": "/cars_sm/Porsche%20944_746.jpg",
     "price": 18000,
     "stats": {
       "power": 163,
@@ -12971,7 +12971,7 @@
   {
     "id": "porsche_911_turbo_3",
     "name": "Porsche 911 Turbo #3",
-    "image": "/cars_sm/Porsche%20911%20Turbo_1063.jpg",
+    "image": "/cars_sm/Porsche%20911%20Turbo_762.jpg",
     "price": 26000,
     "stats": {
       "power": 260,
@@ -13148,7 +13148,7 @@
   {
     "id": "chevrolet_camaro_2",
     "name": "Chevrolet Camaro #2",
-    "image": "/cars_sm/Chevrolet%20Camaro_1163.jpg",
+    "image": "/cars_sm/Chevrolet%20Camaro_732.jpg",
     "price": 10000,
     "stats": {
       "power": 112,
@@ -13217,7 +13217,7 @@
   {
     "id": "bmw_528i",
     "name": "BMW 528i #1",
-    "image": "/cars_sm/BMW%20528i_1228.jpg",
+    "image": "/cars_sm/BMW%20528i_748.jpg",
     "price": 19200,
     "stats": {
       "power": 184,
@@ -13253,7 +13253,7 @@
   {
     "id": "porsche_911_4",
     "name": "Porsche 911 #4",
-    "image": "/cars_sm/Porsche%20911_1122.jpg",
+    "image": "/cars_sm/Porsche%20911_750.jpg",
     "price": 20000,
     "stats": {
       "power": 218,
@@ -13395,7 +13395,7 @@
   {
     "id": "porsche_935_81_moby_dick",
     "name": "Porsche 935/81 Moby Dick",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20935%2F81%20Moby%20",
+    "image": "/cars_sm/Porsche%2093581%20Moby%20Dick_782.jpg",
     "price": 48000,
     "stats": {
       "power": 680,
@@ -13604,7 +13604,7 @@
   {
     "id": "chevrolet_corvette_7",
     "name": "Chevrolet Corvette #7",
-    "image": "/cars_sm/Chevrolet%20Corvette_133.jpg",
+    "image": "/cars_sm/ChevroletCorvette_831.jpg",
     "price": 25000,
     "stats": {
       "power": 282,
@@ -13674,7 +13674,7 @@
   {
     "id": "porsche_911_carrera_3_2_4_4_paris_dakar",
     "name": "Porsche 911 Carrera 3.2 4×4 Paris-Dakar",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20911%20Carrera%20",
+    "image": "/cars_sm/",
     "price": 45000,
     "stats": {
       "power": 311,
@@ -13744,7 +13744,7 @@
   {
     "id": "renault_30_tx_3",
     "name": "Renault 30 TX #3",
-    "image": "/cars_sm/Renault%2030%20TX_588.jpg",
+    "image": "/cars_sm/Renault%2030%20TX_797.jpg",
     "price": 9500,
     "stats": {
       "power": 131,
@@ -13815,7 +13815,7 @@
   {
     "id": "ford_ranger_2",
     "name": "Ford Ranger #2",
-    "image": "/cars_sm/Ford%20Ranger_1108.jpg",
+    "image": "/cars_sm/Ford%20Ranger_813.jpg",
     "price": 14200,
     "stats": {
       "power": 140,
@@ -13885,7 +13885,7 @@
   {
     "id": "porsche_911_5",
     "name": "Porsche 911 #5",
-    "image": "/cars_sm/Porsche%20911_1122.jpg",
+    "image": "/cars_sm/Porsche%20911_829.jpg",
     "price": 22000,
     "stats": {
       "power": 231,
@@ -14204,7 +14204,7 @@
   {
     "id": "ferrari_testarossa",
     "name": "Ferrari Testarossa #1",
-    "image": "/cars_sm/FerrariTestarossa_1016.jpg",
+    "image": "/cars_sm/FerrariTestarossa_837.jpg",
     "price": 33500,
     "stats": {
       "power": 380,
@@ -14274,7 +14274,7 @@
   {
     "id": "renault_fuego_gtl_2",
     "name": "Renault Fuego GTL #2",
-    "image": "/cars_sm/Renault%20Fuego%20GTL_649.jpg",
+    "image": "/cars_sm/Renault%20Fuego%20GTL_791.jpg",
     "price": 7500,
     "stats": {
       "power": 97,
@@ -14308,7 +14308,7 @@
   {
     "id": "ford_crown_victoria",
     "name": "Ford Crown Victoria #1",
-    "image": "/cars_sm/Ford%20Crown%20Victoria_1226.jpg",
+    "image": "/cars_sm/Ford%20Crown%20Victoria_793.jpg",
     "price": 9000,
     "stats": {
       "power": 145,
@@ -14448,7 +14448,7 @@
   {
     "id": "bmw_b6_2_7_coupe",
     "name": "BMW B6 2.7 Coupe",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20B6%202.7%20Coupe",
+    "image": "/cars_sm/BMW%20B6%2027%20Coupe_825.jpg",
     "price": 19600,
     "stats": {
       "power": 210,
@@ -14729,7 +14729,7 @@
   {
     "id": "porsche_924_carrera_gtr_competition_coup",
     "name": "Porsche 924 Carrera GTR Competition Coupé",
-    "image": "https://placehold.co/600x300/111/555?text=Porsche%20924%20Carrera%20",
+    "image": "/cars_sm/",
     "price": 35900,
     "stats": {
       "power": 375,
@@ -14834,7 +14834,7 @@
   {
     "id": "renault_11_2",
     "name": "Renault 11 #2",
-    "image": "/cars_sm/Renault%2011_710.jpg",
+    "image": "/cars_sm/Renault%2011_852.jpg",
     "price": 5300,
     "stats": {
       "power": 60,
@@ -15185,7 +15185,7 @@
   {
     "id": "ford_mustang_gt_5_0",
     "name": "Ford Mustang GT 5.0",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Mustang%20GT%205.0",
+    "image": "/cars_sm/Ford%20Mustang%20GT%2050_870.jpg",
     "price": 15900,
     "stats": {
       "power": 228,
@@ -15433,7 +15433,7 @@
   {
     "id": "chevrolet_monte_carlo_ss",
     "name": "Chevrolet Monte Carlo SS #1",
-    "image": "/cars_sm/Chevrolet%20Monte%20Carlo%20SS_1277.jpg",
+    "image": "/cars_sm/Chevrolet%20Monte%20Carlo%20SS_858.jpg",
     "price": 10900,
     "stats": {
       "power": 183,
@@ -15469,7 +15469,7 @@
   {
     "id": "bmw_alpina_c2_2_5",
     "name": "BMW Alpina C2 2.5",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20Alpina%20C2%202.5",
+    "image": "/cars_sm/BMW%20Alpina%20C2%2025_872.jpg",
     "price": 18100,
     "stats": {
       "power": 185,
@@ -15539,7 +15539,7 @@
   {
     "id": "porsche_911_turbo_4",
     "name": "Porsche 911 Turbo #4",
-    "image": "/cars_sm/Porsche%20911%20Turbo_1063.jpg",
+    "image": "/cars_sm/Porsche%20911%20Turbo_888.jpg",
     "price": 27700,
     "stats": {
       "power": 300,
@@ -15894,7 +15894,7 @@
   {
     "id": "ford_capri_9",
     "name": "Ford Capri #9",
-    "image": "/cars_sm/Ford%20Capri_107.jpg",
+    "image": "/cars_sm/Ford%20Capri_5.jpg",
     "price": 8500,
     "stats": {
       "power": 114,
@@ -16000,7 +16000,7 @@
   {
     "id": "bmw_alpina_b7_turbo_coupe_3",
     "name": "BMW Alpina B7 Turbo Coupe/3",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20Alpina%20B7%20Turbo%20",
+    "image": "/cars_sm/BMW%20Alpina%20B7%20Turbo%20Coupe3_943.jpg",
     "price": 30000,
     "stats": {
       "power": 320,
@@ -16565,7 +16565,7 @@
   {
     "id": "renault_clio",
     "name": "Renault Clio #1",
-    "image": "/cars_sm/Renault%20Clio_1023.jpg",
+    "image": "/cars_sm/Renault%20Clio_966.jpg",
     "price": 4500,
     "stats": {
       "power": 49,
@@ -16951,7 +16951,7 @@
   {
     "id": "ford_sierra_cosworth_4_4",
     "name": "Ford Sierra Cosworth 4×4",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Sierra%20Cosworth",
+    "image": "/cars_sm/",
     "price": 19300,
     "stats": {
       "power": 217,
@@ -17369,7 +17369,7 @@
   {
     "id": "bmw_535i_sedan",
     "name": "BMW 535i Sedan #1",
-    "image": "/cars_sm/BMW%20535i%20Sedan_1118.jpg",
+    "image": "/cars_sm/BMW%20535i%20Sedan_988.jpg",
     "price": 16600,
     "stats": {
       "power": 211,
@@ -17403,7 +17403,7 @@
   {
     "id": "renault_alpine_gta_v6_gt_2",
     "name": "Renault Alpine GTA V6 GT #2",
-    "image": "/cars_sm/Renault%20Alpine%20GTA%20V6%20GT_819.jpg",
+    "image": "/cars_sm/Renault%20Alpine%20GTA%20V6%20GT_990.jpg",
     "price": 16800,
     "stats": {
       "power": 185,
@@ -17650,7 +17650,7 @@
   {
     "id": "chevrolet_corvette_8",
     "name": "Chevrolet Corvette #8",
-    "image": "/cars_sm/Chevrolet%20Corvette_133.jpg",
+    "image": "/cars_sm/ChevroletCorvette_1053.jpg",
     "price": 23500,
     "stats": {
       "power": 300,
@@ -18210,7 +18210,7 @@
   {
     "id": "chevrolet_suburban_2",
     "name": "Chevrolet Suburban #2",
-    "image": "/cars_sm/Chevrolet%20Suburban_2057.jpg",
+    "image": "/cars_sm/ChevroletSuburban_1049.jpg",
     "price": 21000,
     "stats": {
       "power": 250,
@@ -18281,7 +18281,7 @@
   {
     "id": "bmw_alpina_b12_5_0",
     "name": "BMW Alpina B12 5.0",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20Alpina%20B12%205.0",
+    "image": "/cars_sm/BMW%20Alpina%20B12%2050_1065.jpg",
     "price": 30000,
     "stats": {
       "power": 349,
@@ -18705,7 +18705,7 @@
   {
     "id": "renault_laguna_1_6",
     "name": "Renault Laguna 1.6",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Laguna%201.6",
+    "image": "/cars_sm/Renault%20Laguna%2016_1090.jpg",
     "price": 8300,
     "stats": {
       "power": 107,
@@ -19020,7 +19020,7 @@
   {
     "id": "renault_safrane_2",
     "name": "Renault Safrane #2",
-    "image": "/cars_sm/Renault%20Safrane_1029.jpg",
+    "image": "/cars_sm/Renault%20Safrane_1102.jpg",
     "price": 11300,
     "stats": {
       "power": 137,
@@ -19889,7 +19889,7 @@
   {
     "id": "porsche_911_turbo_6",
     "name": "Porsche 911 Turbo #6",
-    "image": "/cars_sm/Porsche%20911%20Turbo_1063.jpg",
+    "image": "/cars_sm/Porsche%20911%20Turbo_1183.jpg",
     "price": 30000,
     "stats": {
       "power": 408,
@@ -20311,7 +20311,7 @@
   {
     "id": "renault_megane_coupe_1_9",
     "name": "Renault Megane Coupe 1.9 #1",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Megane%20Coupe",
+    "image": "/cars_sm/Renault%20Megane%20Coupe%2019_1157.jpg",
     "price": 8200,
     "stats": {
       "power": 100,
@@ -20555,7 +20555,7 @@
   {
     "id": "renault_laguna_1_8",
     "name": "Renault Laguna 1.8 #1",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Laguna%201.8",
+    "image": "/cars_sm/Renault%20Laguna%2018_1159.jpg",
     "price": 8800,
     "stats": {
       "power": 120,
@@ -21043,7 +21043,7 @@
   {
     "id": "renault_clio_3",
     "name": "Renault Clio #3",
-    "image": "/cars_sm/Renault%20Clio_1023.jpg",
+    "image": "/cars_sm/Renault%20Clio_1259.jpg",
     "price": 5000,
     "stats": {
       "power": 75,
@@ -21326,7 +21326,7 @@
   {
     "id": "ford_f_150_2",
     "name": "Ford F-150 #2",
-    "image": "/cars_sm/Ford%20F-150_1045.jpg",
+    "image": "/cars_sm/Ford%20F-150_1234.jpg",
     "price": 17000,
     "stats": {
       "power": 231,
@@ -21431,7 +21431,7 @@
   {
     "id": "ford_focus_1_4",
     "name": "Ford Focus 1.4 #1",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Focus%201.4",
+    "image": "/cars_sm/Ford%20Focus%2014_1220.jpg",
     "price": 6200,
     "stats": {
       "power": 75,
@@ -21465,7 +21465,7 @@
   {
     "id": "ford_mustang_4",
     "name": "Ford Mustang #4",
-    "image": "/cars_sm/Ford%20Mustang_1033.jpg",
+    "image": "/cars_sm/Ford%20Mustang_1222.jpg",
     "price": 12000,
     "stats": {
       "power": 152,
@@ -21605,7 +21605,7 @@
   {
     "id": "renault_clio_4",
     "name": "Renault Clio #4",
-    "image": "/cars_sm/Renault%20Clio_1023.jpg",
+    "image": "/cars_sm/Renault%20Clio_1330.jpg",
     "price": 4800,
     "stats": {
       "power": 75,
@@ -21640,7 +21640,7 @@
   {
     "id": "renault_scenic_rx4_1_9",
     "name": "Renault Scenic RX4 1.9",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Scenic%20RX4%201",
+    "image": "/cars_sm/Renault%20Scenic%20RX4%2019_1273.jpg",
     "price": 9900,
     "stats": {
       "power": 105,
@@ -21892,7 +21892,7 @@
   {
     "id": "ford_focus_1_6",
     "name": "Ford Focus 1.6",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Focus%201.6",
+    "image": "/cars_sm/Ford%20Focus%2016_1261.jpg",
     "price": 6600,
     "stats": {
       "power": 100,
@@ -22110,7 +22110,7 @@
   {
     "id": "porsche_911_turbo_7",
     "name": "Porsche 911 Turbo #7",
-    "image": "/cars_sm/Porsche%20911%20Turbo_1063.jpg",
+    "image": "/cars_sm/Porsche%20911%20Turbo_1309.jpg",
     "price": 30500,
     "stats": {
       "power": 420,
@@ -22180,7 +22180,7 @@
   {
     "id": "renault_megane_2",
     "name": "Renault Megane #2",
-    "image": "/cars_sm/Renault%20Megane_1155.jpg",
+    "image": "/cars_sm/Renault%20Megane_1263.jpg",
     "price": 6800,
     "stats": {
       "power": 90,
@@ -22215,7 +22215,7 @@
   {
     "id": "renault_megane_coupe_1_9_2",
     "name": "Renault Megane Coupe 1.9 #2",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Megane%20Coupe",
+    "image": "/cars_sm/Renault%20Megane%20Coupe%2019_1269.jpg",
     "price": 9600,
     "stats": {
       "power": 150,
@@ -22286,7 +22286,7 @@
   {
     "id": "chevrolet_caprice_3",
     "name": "Chevrolet Caprice #3",
-    "image": "/cars_sm/Chevrolet%20Caprice_1037.jpg",
+    "image": "/cars_sm/Chevrolet%20Caprice_1285.jpg",
     "price": 17000,
     "stats": {
       "power": 306,
@@ -22539,7 +22539,7 @@
   {
     "id": "renault_laguna_2_0",
     "name": "Renault Laguna 2.0",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Laguna%202.0",
+    "image": "/cars_sm/Renault%20Laguna%2020_1267.jpg",
     "price": 9200,
     "stats": {
       "power": 140,
@@ -22647,7 +22647,7 @@
   {
     "id": "bmw_x5_3_0",
     "name": "BMW X5 3.0",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20X5%203.0",
+    "image": "/cars_sm/BMW%20X5%2030_1297.jpg",
     "price": 21000,
     "stats": {
       "power": 231,
@@ -22752,7 +22752,7 @@
   {
     "id": "lamborghini_diablo_vt_6_0",
     "name": "Lamborghini Diablo VT 6.0",
-    "image": "https://placehold.co/600x300/111/555?text=Lamborghini%20Diablo%20V",
+    "image": "/cars_sm/LamborghiniDiablo%20VT%2060_1315.jpg",
     "price": 37000,
     "stats": {
       "power": 550,
@@ -22824,7 +22824,7 @@
   {
     "id": "ford_fiesta_5",
     "name": "Ford Fiesta #5",
-    "image": "/cars_sm/Ford%20Fiesta_1153.jpg",
+    "image": "/cars_sm/Ford%20Fiesta_1328.jpg",
     "price": 4800,
     "stats": {
       "power": 80,
@@ -22967,7 +22967,7 @@
   {
     "id": "bmw_x5_4_4",
     "name": "BMW X5 4.4",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20X5%204.4",
+    "image": "/cars_sm/BMW%20X5%2044_1360.jpg",
     "price": 23600,
     "stats": {
       "power": 286,
@@ -23076,7 +23076,7 @@
   {
     "id": "renault_clio_5",
     "name": "Renault Clio #5",
-    "image": "/cars_sm/Renault%20Clio_1023.jpg",
+    "image": "/cars_sm/Renault%20Clio_1385.jpg",
     "price": 5300,
     "stats": {
       "power": 98,
@@ -23111,7 +23111,7 @@
   {
     "id": "renault_vel_satis_2_0",
     "name": "Renault Vel Satis 2.0",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Vel%20Satis%202.",
+    "image": "/cars_sm/Renault%20Vel%20Satis%2020_1340.jpg",
     "price": 14000,
     "stats": {
       "power": 163,
@@ -23148,7 +23148,7 @@
   {
     "id": "bmw_m3_2",
     "name": "BMW M3 #2",
-    "image": "/cars_sm/BMW%20M3_1116.jpg",
+    "image": "/cars_sm/BMW%20M3_1346.jpg",
     "price": 18500,
     "stats": {
       "power": 333,
@@ -23184,7 +23184,7 @@
   {
     "id": "porsche_911_7",
     "name": "Porsche 911 #7",
-    "image": "/cars_sm/Porsche%20911_1122.jpg",
+    "image": "/cars_sm/Porsche%20911_1356.jpg",
     "price": 22000,
     "stats": {
       "power": 320,
@@ -23219,7 +23219,7 @@
   {
     "id": "porsche_911_carrera_4s_2",
     "name": "Porsche 911 Carrera 4S #2",
-    "image": "/cars_sm/Porsche%20911%20Carrera%204S_1179.jpg",
+    "image": "/cars_sm/Porsche%20911%20Carrera%204S_1362.jpg",
     "price": 24400,
     "stats": {
       "power": 320,
@@ -23254,7 +23254,7 @@
   {
     "id": "lamborghini_diablo_vt_6_0_se",
     "name": "Lamborghini Diablo VT 6.0 SE",
-    "image": "https://placehold.co/600x300/111/555?text=Lamborghini%20Diablo%20V",
+    "image": "/cars_sm/LamborghiniDiablo%20VT%2060%20SE_1372.jpg",
     "price": 35000,
     "stats": {
       "power": 550,
@@ -23326,7 +23326,7 @@
   {
     "id": "ford_focus_1_8",
     "name": "Ford Focus 1.8",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Focus%201.8",
+    "image": "/cars_sm/Ford%20Focus%2018_1332.jpg",
     "price": 6800,
     "stats": {
       "power": 115,
@@ -23362,7 +23362,7 @@
   {
     "id": "chevrolet_camaro_4",
     "name": "Chevrolet Camaro #4",
-    "image": "/cars_sm/Chevrolet%20Camaro_1163.jpg",
+    "image": "/cars_sm/Chevrolet%20Camaro_1338.jpg",
     "price": 13200,
     "stats": {
       "power": 203,
@@ -23398,7 +23398,7 @@
   {
     "id": "bmw_x5_3_0d",
     "name": "BMW X5 3.0d",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20X5%203.0d",
+    "image": "/cars_sm/BMW%20X5%2030d_1348.jpg",
     "price": 19300,
     "stats": {
       "power": 184,
@@ -23579,7 +23579,7 @@
   {
     "id": "renault_laguna_1_8_2",
     "name": "Renault Laguna 1.8 #2",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Laguna%201.8",
+    "image": "/cars_sm/RenaultLaguna%2018_1334.jpg",
     "price": 8400,
     "stats": {
       "power": 116,
@@ -23615,7 +23615,7 @@
   {
     "id": "renault_scenic_rx4_2_0",
     "name": "Renault Scenic RX4 2.0",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Scenic%20RX4%202",
+    "image": "/cars_sm/Renault%20Scenic%20RX4%2020_1336.jpg",
     "price": 10500,
     "stats": {
       "power": 140,
@@ -23761,7 +23761,7 @@
   {
     "id": "porsche_911_gt2_2",
     "name": "Porsche 911 GT2 #2",
-    "image": "/cars_sm/Porsche%20911%20GT2_1185.jpg",
+    "image": "/cars_sm/Porsche%20911%20GT2_1368.jpg",
     "price": 32000,
     "stats": {
       "power": 462,
@@ -23833,7 +23833,7 @@
   {
     "id": "renault_clio_6",
     "name": "Renault Clio #6",
-    "image": "/cars_sm/Renault%20Clio_1023.jpg",
+    "image": "/cars_sm/Renault%20Clio_1452.jpg",
     "price": 5000,
     "stats": {
       "power": 74,
@@ -23868,7 +23868,7 @@
   {
     "id": "bmw_z4_2_5i",
     "name": "BMW Z4 2.5i",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20Z4%202.5i",
+    "image": "/cars_sm/BMW%20Z4%2025i_1399.jpg",
     "price": 13700,
     "stats": {
       "power": 192,
@@ -23903,7 +23903,7 @@
   {
     "id": "chevrolet_colorado_2_9",
     "name": "Chevrolet Colorado 2.9",
-    "image": "https://placehold.co/600x300/111/555?text=Chevrolet%20Colorado%202",
+    "image": "/cars_sm/Chevrolet%20Colorado%2029_1401.jpg",
     "price": 13900,
     "stats": {
       "power": 188,
@@ -23938,7 +23938,7 @@
   {
     "id": "porsche_boxster_2",
     "name": "Porsche Boxster #2",
-    "image": "/cars_sm/Porsche%20Boxster_1173.jpg",
+    "image": "/cars_sm/Porsche%20Boxster_1415.jpg",
     "price": 16300,
     "stats": {
       "power": 240,
@@ -23974,7 +23974,7 @@
   {
     "id": "renault_clio_v6_2",
     "name": "Renault Clio V6 #2",
-    "image": "/cars_sm/Renault%20Clio%20V6_1283.jpg",
+    "image": "/cars_sm/Renault%20Clio%20V6_1417.jpg",
     "price": 16700,
     "stats": {
       "power": 255,
@@ -24012,7 +24012,7 @@
   {
     "id": "porsche_911_gt3_2",
     "name": "Porsche 911 GT3 #2",
-    "image": "/cars_sm/Porsche%20911%20GT3_1305.jpg",
+    "image": "/cars_sm/Porsche%20911%20GT3_1431.jpg",
     "price": 27000,
     "stats": {
       "power": 381,
@@ -24157,7 +24157,7 @@
   {
     "id": "ford_maverick_2",
     "name": "Ford Maverick #2",
-    "image": "/cars_sm/Ford%20Maverick_1098.jpg",
+    "image": "/cars_sm/Ford%20Maverick_1397.jpg",
     "price": 12800,
     "stats": {
       "power": 150,
@@ -24192,7 +24192,7 @@
   {
     "id": "bmw_x3_2_5i",
     "name": "BMW X3 2.5i",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20X3%202.5i",
+    "image": "/cars_sm/BMW%20X3%2025i_1403.jpg",
     "price": 14000,
     "stats": {
       "power": 184,
@@ -24227,7 +24227,7 @@
   {
     "id": "ford_thunderbird_4",
     "name": "Ford Thunderbird #4",
-    "image": "/cars_sm/Ford%20Thunderbird_135.jpg",
+    "image": "/cars_sm/Ford%20Thunderbird_1413.jpg",
     "price": 15700,
     "stats": {
       "power": 256,
@@ -24262,7 +24262,7 @@
   {
     "id": "renault_vel_satis_3_5",
     "name": "Renault Vel Satis 3.5",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Vel%20Satis%203.",
+    "image": "/cars_sm/Renault%20Vel%20Satis%2035_1419.jpg",
     "price": 16800,
     "stats": {
       "power": 241,
@@ -24732,7 +24732,7 @@
   {
     "id": "renault_clio_rs_2",
     "name": "Renault Clio RS #2",
-    "image": "/cars_sm/Renault%20Clio%20RS_1275.jpg",
+    "image": "/cars_sm/Renault%20Clio%20RS_1393.jpg",
     "price": 12000,
     "stats": {
       "power": 180,
@@ -24838,7 +24838,7 @@
   {
     "id": "porsche_boxster_s_2",
     "name": "Porsche Boxster S #2",
-    "image": "/cars_sm/Porsche%20Boxster%20S_1289.jpg",
+    "image": "/cars_sm/Porsche%20Boxster%20S_1423.jpg",
     "price": 18100,
     "stats": {
       "power": 280,
@@ -25016,7 +25016,7 @@
   {
     "id": "renault_clio_7",
     "name": "Renault Clio #7",
-    "image": "/cars_sm/Renault%20Clio_1023.jpg",
+    "image": "/cars_sm/Renault%20Clio_1600.jpg",
     "price": 5000,
     "stats": {
       "power": 75,
@@ -25051,7 +25051,7 @@
   {
     "id": "ford_mustang_5",
     "name": "Ford Mustang #5",
-    "image": "/cars_sm/Ford%20Mustang_1033.jpg",
+    "image": "/cars_sm/Ford%20Mustang_1466.jpg",
     "price": 13700,
     "stats": {
       "power": 210,
@@ -25305,7 +25305,7 @@
   {
     "id": "renault_megane_3",
     "name": "Renault Megane #3",
-    "image": "/cars_sm/Renault%20Megane_1155.jpg",
+    "image": "/cars_sm/Renault%20Megane_1454.jpg",
     "price": 8300,
     "stats": {
       "power": 136,
@@ -25413,7 +25413,7 @@
   {
     "id": "ford_explorer_4_6",
     "name": "Ford Explorer 4.6",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Explorer%204.6",
+    "image": "/cars_sm/Ford%20Explorer%2046_1480.jpg",
     "price": 18900,
     "stats": {
       "power": 295,
@@ -25449,7 +25449,7 @@
   {
     "id": "porsche_911_8",
     "name": "Porsche 911 #8",
-    "image": "/cars_sm/Porsche%20911_1122.jpg",
+    "image": "/cars_sm/Porsche%20911_1486.jpg",
     "price": 22000,
     "stats": {
       "power": 325,
@@ -25736,7 +25736,7 @@
   {
     "id": "chevrolet_ssr_6_0",
     "name": "Chevrolet SSR 6.0",
-    "image": "https://placehold.co/600x300/111/555?text=Chevrolet%20SSR%206.0",
+    "image": "/cars_sm/Chevrolet%20SSR%2060_1478.jpg",
     "price": 17000,
     "stats": {
       "power": 390,
@@ -25772,7 +25772,7 @@
   {
     "id": "bmw_x5_4_8is",
     "name": "BMW X5 4.8is",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20X5%204.8is",
+    "image": "/cars_sm/BMW%20X5%2048is_1488.jpg",
     "price": 24000,
     "stats": {
       "power": 355,
@@ -25807,7 +25807,7 @@
   {
     "id": "chevrolet_corvette_9",
     "name": "Chevrolet Corvette #9",
-    "image": "/cars_sm/Chevrolet%20Corvette_133.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette_1494.jpg",
     "price": 25600,
     "stats": {
       "power": 405,
@@ -25986,7 +25986,7 @@
   {
     "id": "bmw_x3_3_0d_m_sport_package",
     "name": "BMW X3 3.0d M Sport Package",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20X3%203.0d%20M%20Sport%20",
+    "image": "/cars_sm/BMW%20X3%2030d%20M%20Sport%20Package_1476.jpg",
     "price": 16400,
     "stats": {
       "power": 218,
@@ -26163,7 +26163,7 @@
   {
     "id": "ford_focus_1_4_2",
     "name": "Ford Focus 1.4 #2",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Focus%201.4",
+    "image": "/cars_sm/Ford%20Focus%2014_1519.jpg",
     "price": 5600,
     "stats": {
       "power": 80,
@@ -26343,7 +26343,7 @@
   {
     "id": "porsche_911_carrera_4s_3",
     "name": "Porsche 911 Carrera 4S #3",
-    "image": "/cars_sm/Porsche%20911%20Carrera%204S_1179.jpg",
+    "image": "/cars_sm/Porsche%20911%20Carrera%204S_1565.jpg",
     "price": 27000,
     "stats": {
       "power": 385,
@@ -26449,7 +26449,7 @@
   {
     "id": "porsche_911_gt2_3",
     "name": "Porsche 911 GT2 #3",
-    "image": "/cars_sm/Porsche%20911%20GT2_1185.jpg",
+    "image": "/cars_sm/Porsche%20911%20GT2_1583.jpg",
     "price": 32500,
     "stats": {
       "power": 530,
@@ -26485,7 +26485,7 @@
   {
     "id": "chevrolet_corvette_c6_r_gt1",
     "name": "Chevrolet Corvette C6.R GT1",
-    "image": "https://placehold.co/600x300/111/555?text=Chevrolet%20Corvette%20C",
+    "image": "/cars_sm/Chevrolet%20Corvette%20C6R%20GT1_1595.jpg",
     "price": 46000,
     "stats": {
       "power": 590,
@@ -26592,7 +26592,7 @@
   {
     "id": "chevrolet_colorado_3_5",
     "name": "Chevrolet Colorado 3.5",
-    "image": "https://placehold.co/600x300/111/555?text=Chevrolet%20Colorado%203",
+    "image": "/cars_sm/Chevrolet%20Colorado%2035_1537.jpg",
     "price": 14400,
     "stats": {
       "power": 220,
@@ -26698,7 +26698,7 @@
   {
     "id": "bmw_m5_2",
     "name": "BMW M5 #2",
-    "image": "/cars_sm/BMW%20M5_1242.jpg",
+    "image": "/cars_sm/BMW%20M5_1563.jpg",
     "price": 26500,
     "stats": {
       "power": 507,
@@ -26734,7 +26734,7 @@
   {
     "id": "porsche_911_gt3_3",
     "name": "Porsche 911 GT3 #3",
-    "image": "/cars_sm/Porsche%20911%20GT3_1305.jpg",
+    "image": "/cars_sm/Porsche%20911%20GT3_1569.jpg",
     "price": 28000,
     "stats": {
       "power": 415,
@@ -26769,7 +26769,7 @@
   {
     "id": "porsche_cayenne_turbo_2",
     "name": "Porsche Cayenne Turbo #2",
-    "image": "/cars_sm/Porsche%20Cayenne%20Turbo_1498.jpg",
+    "image": "/cars_sm/PorscheCayenne%20Turbo_1579.jpg",
     "price": 31000,
     "stats": {
       "power": 500,
@@ -27093,7 +27093,7 @@
   {
     "id": "porsche_911_turbo_8",
     "name": "Porsche 911 Turbo #8",
-    "image": "/cars_sm/Porsche%20911%20Turbo_1063.jpg",
+    "image": "/cars_sm/Porsche%20911%20Turbo_1577.jpg",
     "price": 30000,
     "stats": {
       "power": 500,
@@ -27240,7 +27240,7 @@
   {
     "id": "bmw_120i_2",
     "name": "BMW 120i #2",
-    "image": "/cars_sm/BMW%20120i_1456.jpg",
+    "image": "/cars_sm/BMW%20120i_1527.jpg",
     "price": 10700,
     "stats": {
       "power": 156,
@@ -27346,7 +27346,7 @@
   {
     "id": "porsche_cayenne_2",
     "name": "Porsche Cayenne #2",
-    "image": "/cars_sm/Porsche%20Cayenne_1354.jpg",
+    "image": "/cars_sm/Porsche%20Cayenne_1557.jpg",
     "price": 22000,
     "stats": {
       "power": 290,
@@ -27382,7 +27382,7 @@
   {
     "id": "bmw_m3_3",
     "name": "BMW M3 #3",
-    "image": "/cars_sm/BMW%20M3_1116.jpg",
+    "image": "/cars_sm/BMW%20M3_1559.jpg",
     "price": 23000,
     "stats": {
       "power": 420,
@@ -27453,7 +27453,7 @@
   {
     "id": "chevrolet_corvette_z06",
     "name": "Chevrolet Corvette Z06 #1",
-    "image": "/cars_sm/Chevrolet%20Corvette%20Z06_1913.jpg",
+    "image": "/cars_sm/ChevroletCorvette%20Z06_1575.jpg",
     "price": 29000,
     "stats": {
       "power": 505,
@@ -27561,7 +27561,7 @@
   {
     "id": "ford_ka_2",
     "name": "Ford Ka #2",
-    "image": "/cars_sm/Ford%20Ka_1214.jpg",
+    "image": "/cars_sm/Ford%20Ka_1598.jpg",
     "price": 4000,
     "stats": {
       "power": 69,
@@ -27733,7 +27733,7 @@
   {
     "id": "bmw_x6_4_4",
     "name": "BMW X6 4.4",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20X6%204.4",
+    "image": "/cars_sm/BMW%20X6%2044_1644.jpg",
     "price": 26000,
     "stats": {
       "power": 407,
@@ -27909,7 +27909,7 @@
   {
     "id": "renault_clio_8",
     "name": "Renault Clio #8",
-    "image": "/cars_sm/Renault%20Clio_1023.jpg",
+    "image": "/cars_sm/Renault%20Clio_1685.jpg",
     "price": 5500,
     "stats": {
       "power": 98,
@@ -27978,7 +27978,7 @@
   {
     "id": "ford_ranger_4",
     "name": "Ford Ranger #4",
-    "image": "/cars_sm/Ford%20Ranger_1108.jpg",
+    "image": "/cars_sm/Ford%20Ranger_1616.jpg",
     "price": 12700,
     "stats": {
       "power": 143,
@@ -28013,7 +28013,7 @@
   {
     "id": "citroen_c_6_3_0d",
     "name": "Citroen C 6 3.0D",
-    "image": "https://placehold.co/600x300/111/555?text=Citroen%20C%206%203.0D",
+    "image": "/cars_sm/Citroen%20C%206%2030D_1626.jpg",
     "price": 15800,
     "stats": {
       "power": 240,
@@ -28048,7 +28048,7 @@
   {
     "id": "porsche_cayman_2",
     "name": "Porsche Cayman #2",
-    "image": "/cars_sm/Porsche%20Cayman_1543.jpg",
+    "image": "/cars_sm/Porsche%20Cayman_1632.jpg",
     "price": 18500,
     "stats": {
       "power": 265,
@@ -28361,7 +28361,7 @@
   {
     "id": "ford_explorer_4_0",
     "name": "Ford Explorer 4.0",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20Explorer%204.0",
+    "image": "/cars_sm/Ford%20Explorer%2040_1624.jpg",
     "price": 15400,
     "stats": {
       "power": 212,
@@ -28396,7 +28396,7 @@
   {
     "id": "chevrolet_tahoe_2",
     "name": "Chevrolet Tahoe #2",
-    "image": "/cars_sm/Chevrolet%20Tahoe_1120.jpg",
+    "image": "/cars_sm/Chevrolet%20Tahoe_1634.jpg",
     "price": 19200,
     "stats": {
       "power": 324,
@@ -28640,7 +28640,7 @@
   {
     "id": "renault_megane_4",
     "name": "Renault Megane #4",
-    "image": "/cars_sm/Renault%20Megane_1155.jpg",
+    "image": "/cars_sm/Renault%20Megane_1604.jpg",
     "price": 6700,
     "stats": {
       "power": 116,
@@ -28710,7 +28710,7 @@
   {
     "id": "ford_mustang_6",
     "name": "Ford Mustang #6",
-    "image": "/cars_sm/Ford%20Mustang_1033.jpg",
+    "image": "/cars_sm/Ford%20Mustang_1620.jpg",
     "price": 14900,
     "stats": {
       "power": 210,
@@ -28816,7 +28816,7 @@
   {
     "id": "porsche_911_9",
     "name": "Porsche 911 #9",
-    "image": "/cars_sm/Porsche%20911_1122.jpg",
+    "image": "/cars_sm/Porsche%20911_1638.jpg",
     "price": 22000,
     "stats": {
       "power": 345,
@@ -29059,7 +29059,7 @@
   {
     "id": "bmw_320d_xdrive_sedan_2",
     "name": "BMW 320d xDrive Sedan #2",
-    "image": "/cars_sm/BMW%20320d%20xDrive%20Sedan_1533.jpg",
+    "image": "/cars_sm/BMW%20320d%20xDrive%20Sedan_1697.jpg",
     "price": 13000,
     "stats": {
       "power": 184,
@@ -29373,7 +29373,7 @@
   {
     "id": "renault_clio_9",
     "name": "Renault Clio #9",
-    "image": "/cars_sm/Renault%20Clio_1023.jpg",
+    "image": "/cars_sm/Renault%20Clio_1216.jpg",
     "price": 5300,
     "stats": {
       "power": 90,
@@ -29407,7 +29407,7 @@
   {
     "id": "ford_ranger_5",
     "name": "Ford Ranger #5",
-    "image": "/cars_sm/Ford%20Ranger_1108.jpg",
+    "image": "/cars_sm/Ford%20Ranger_1695.jpg",
     "price": 12900,
     "stats": {
       "power": 150,
@@ -29442,7 +29442,7 @@
   {
     "id": "porsche_boxster_3",
     "name": "Porsche Boxster #3",
-    "image": "/cars_sm/Porsche%20Boxster_1173.jpg",
+    "image": "/cars_sm/Porsche%20Boxster_1701.jpg",
     "price": 16500,
     "stats": {
       "power": 265,
@@ -29476,7 +29476,7 @@
   {
     "id": "porsche_cayenne_3",
     "name": "Porsche Cayenne #3",
-    "image": "/cars_sm/Porsche%20Cayenne_1354.jpg",
+    "image": "/cars_sm/Porsche%20Cayenne_1711.jpg",
     "price": 21000,
     "stats": {
       "power": 300,
@@ -29757,7 +29757,7 @@
   {
     "id": "renault_koleos_2",
     "name": "Renault Koleos #2",
-    "image": "/cars_sm/Renault%20Koleos_1531.jpg",
+    "image": "/cars_sm/Renault%20Koleos_1693.jpg",
     "price": 12800,
     "stats": {
       "power": 171,
@@ -29792,7 +29792,7 @@
   {
     "id": "chevrolet_camaro_5",
     "name": "Chevrolet Camaro #5",
-    "image": "/cars_sm/Chevrolet%20Camaro_1163.jpg",
+    "image": "/cars_sm/Chevrolet%20Camaro_1703.jpg",
     "price": 18000,
     "stats": {
       "power": 312,
@@ -30422,7 +30422,7 @@
   {
     "id": "renault_megane_5",
     "name": "Renault Megane #5",
-    "image": "/cars_sm/Renault%20Megane_1155.jpg",
+    "image": "/cars_sm/Renault%20Megane_1764.jpg",
     "price": 6900,
     "stats": {
       "power": 130,
@@ -30456,7 +30456,7 @@
   {
     "id": "renault_koleos_3",
     "name": "Renault Koleos #3",
-    "image": "/cars_sm/Renault%20Koleos_1531.jpg",
+    "image": "/cars_sm/Renault%20Koleos_1778.jpg",
     "price": 12800,
     "stats": {
       "power": 173,
@@ -30808,7 +30808,7 @@
   {
     "id": "renault_captur_1_6",
     "name": "Renault Captur 1.6",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Captur%201.6",
+    "image": "/cars_sm/Renault%20Captur%2016_1766.jpg",
     "price": 8400,
     "stats": {
       "power": 114,
@@ -31367,7 +31367,7 @@
   {
     "id": "chevrolet_corvette_10",
     "name": "Chevrolet Corvette #10",
-    "image": "/cars_sm/Chevrolet%20Corvette_133.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette_1806.jpg",
     "price": 23600,
     "stats": {
       "power": 437,
@@ -31854,7 +31854,7 @@
   {
     "id": "porsche_911_gt3_4",
     "name": "Porsche 911 GT3 #4",
-    "image": "/cars_sm/Porsche%20911%20GT3_1305.jpg",
+    "image": "/cars_sm/Porsche%20911%20GT3_1820.jpg",
     "price": 28000,
     "stats": {
       "power": 475,
@@ -31994,7 +31994,7 @@
   {
     "id": "chevrolet_spark",
     "name": "Chevrolet Spark #1",
-    "image": "/cars_sm/Chevrolet%20Spark_1855.jpg",
+    "image": "/cars_sm/Chevrolet%20Spark_1942.jpg",
     "price": 3700,
     "stats": {
       "power": 67,
@@ -32096,7 +32096,7 @@
   {
     "id": "ford_mustang_gt_3",
     "name": "Ford Mustang GT #3",
-    "image": "/cars_sm/Ford%20Mustang%20GT_1041.jpg",
+    "image": "/cars_sm/Ford%20Mustang%20GT_1885.jpg",
     "price": 18900,
     "stats": {
       "power": 421,
@@ -32235,7 +32235,7 @@
   {
     "id": "ford_gt_2",
     "name": "Ford GT #2",
-    "image": "/cars_sm/Ford%20GT_1439.jpg",
+    "image": "/cars_sm/Ford%20GT_1917.jpg",
     "price": 35000,
     "stats": {
       "power": 655,
@@ -32375,7 +32375,7 @@
   {
     "id": "ford_ka_3",
     "name": "Ford Ka #3",
-    "image": "/cars_sm/Ford%20Ka_1214.jpg",
+    "image": "/cars_sm/Ford%20Ka_1940.jpg",
     "price": 4000,
     "stats": {
       "power": 75,
@@ -32409,7 +32409,7 @@
   {
     "id": "renault_captur_2_0",
     "name": "Renault Captur 2.0",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Captur%202.0",
+    "image": "/cars_sm/Renault%20Captur%2020_1867.jpg",
     "price": 10000,
     "stats": {
       "power": 143,
@@ -32511,7 +32511,7 @@
   {
     "id": "porsche_911_10",
     "name": "Porsche 911 #10",
-    "image": "/cars_sm/Porsche%20911_1122.jpg",
+    "image": "/cars_sm/Porsche%20911_1889.jpg",
     "price": 21500,
     "stats": {
       "power": 370,
@@ -32753,7 +32753,7 @@
   {
     "id": "renault_clio_1_5_d",
     "name": "Renault Clio 1.5 D",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Clio%201.5%20D",
+    "image": "/cars_sm/Renault%20Clio%2015%20D_1859.jpg",
     "price": 5300,
     "stats": {
       "power": 90,
@@ -32787,7 +32787,7 @@
   {
     "id": "renault_duster_1_6",
     "name": "Renault Duster 1.6",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Duster%201.6",
+    "image": "/cars_sm/Renault%20Duster%2016_1865.jpg",
     "price": 9300,
     "stats": {
       "power": 114,
@@ -32925,7 +32925,7 @@
   {
     "id": "chevrolet_corvette_stingray_2",
     "name": "Chevrolet Corvette Stingray #2",
-    "image": "/cars_sm/Chevrolet%20Corvette%20Sting%20Ray_141.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette%20Stingray_1897.jpg",
     "price": 25500,
     "stats": {
       "power": 466,
@@ -32959,7 +32959,7 @@
   {
     "id": "ford_fiesta_s2000_2",
     "name": "Ford Fiesta S2000 #2",
-    "image": "/cars_sm/Ford%20Fiesta%20S2000_1656.jpg",
+    "image": "/cars_sm/Ford%20Fiesta%20S2000_1907.jpg",
     "price": 30000,
     "stats": {
       "power": 280,
@@ -33098,7 +33098,7 @@
   {
     "id": "renault_megane_6",
     "name": "Renault Megane #6",
-    "image": "/cars_sm/Renault%20Megane_1155.jpg",
+    "image": "/cars_sm/Renault%20Megane_1946.jpg",
     "price": 6000,
     "stats": {
       "power": 115,
@@ -33132,7 +33132,7 @@
   {
     "id": "chevrolet_malibu_2",
     "name": "Chevrolet Malibu #2",
-    "image": "/cars_sm/Chevrolet%20Malibu_1770.jpg",
+    "image": "/cars_sm/Chevrolet%20Malibu_1863.jpg",
     "price": 8800,
     "stats": {
       "power": 160,
@@ -33167,7 +33167,7 @@
   {
     "id": "chevrolet_camaro_6",
     "name": "Chevrolet Camaro #6",
-    "image": "/cars_sm/Chevrolet%20Camaro_1163.jpg",
+    "image": "/cars_sm/Chevrolet%20Camaro_1877.jpg",
     "price": 15000,
     "stats": {
       "power": 275,
@@ -33202,7 +33202,7 @@
   {
     "id": "ford_mustang_7",
     "name": "Ford Mustang #7",
-    "image": "/cars_sm/Ford%20Mustang_1033.jpg",
+    "image": "/cars_sm/Ford%20Mustang_1879.jpg",
     "price": 15700,
     "stats": {
       "power": 309,
@@ -33272,7 +33272,7 @@
   {
     "id": "chevrolet_corvette_11",
     "name": "Chevrolet Corvette #11",
-    "image": "/cars_sm/Chevrolet%20Corvette_133.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette_1895.jpg",
     "price": 25000,
     "stats": {
       "power": 461,
@@ -33445,7 +33445,7 @@
   {
     "id": "ford_ka_4",
     "name": "Ford Ka #4",
-    "image": "/cars_sm/Ford%20Ka_1214.jpg",
+    "image": "/cars_sm/Ford%20Ka_1857.jpg",
     "price": 4000,
     "stats": {
       "power": 85,
@@ -33479,7 +33479,7 @@
   {
     "id": "renault_koleos_4",
     "name": "Renault Koleos #4",
-    "image": "/cars_sm/Renault%20Koleos_1531.jpg",
+    "image": "/cars_sm/Renault%20Koleos_1954.jpg",
     "price": 10900,
     "stats": {
       "power": 144,
@@ -33513,7 +33513,7 @@
   {
     "id": "renault_kadjar_2",
     "name": "Renault Kadjar #2",
-    "image": "/cars_sm/Renault%20Kadjar_1869.jpg",
+    "image": "/cars_sm/Renault%20Kadjar_2031.jpg",
     "price": 12100,
     "stats": {
       "power": 163,
@@ -33651,7 +33651,7 @@
   {
     "id": "porsche_panamera_turbo_2",
     "name": "Porsche Panamera Turbo #2",
-    "image": "/cars_sm/PorschePanamera%20Turbo_1731.jpg",
+    "image": "/cars_sm/PorschePanamera%20Turbo_1988.jpg",
     "price": 29000,
     "stats": {
       "power": 550,
@@ -33791,7 +33791,7 @@
   {
     "id": "ford_mustang_nascar_nationwide_series_race_car_2",
     "name": "Ford Mustang NASCAR Nationwide Series Race Car #2",
-    "image": "/cars_sm/Ford%20Mustang%20NASCAR%20Nationwide%20Series%20Race%20Car_1828.jpg",
+    "image": "/cars_sm/Ford%20Mustang%20NASCAR%20Nationwide%20Series%20Race%20Car_2020.jpg",
     "price": 44000,
     "stats": {
       "power": 650,
@@ -33896,7 +33896,7 @@
   {
     "id": "ford_fiesta_st_2",
     "name": "Ford Fiesta ST #2",
-    "image": "/cars_sm/Ford%20Fiesta%20ST_1389.jpg",
+    "image": "/cars_sm/Ford%20Fiesta%20ST_1958.jpg",
     "price": 13000,
     "stats": {
       "power": 200,
@@ -33931,7 +33931,7 @@
   {
     "id": "bmw_m_235i_coup",
     "name": "BMW M 235i Coupé",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20M%20235i%20Coup%C3%A9",
+    "image": "/cars_sm/",
     "price": 16000,
     "stats": {
       "power": 306,
@@ -33965,7 +33965,7 @@
   {
     "id": "chevrolet_tahoe_3",
     "name": "Chevrolet Tahoe #3",
-    "image": "/cars_sm/Chevrolet%20Tahoe_1120.jpg",
+    "image": "/cars_sm/Chevrolet%20Tahoe_1974.jpg",
     "price": 18100,
     "stats": {
       "power": 324,
@@ -34000,7 +34000,7 @@
   {
     "id": "porsche_panamera_4s_2",
     "name": "Porsche Panamera 4S #2",
-    "image": "/cars_sm/Porsche%20Panamera%204S_1804.jpg",
+    "image": "/cars_sm/PorschePanamera%204S_1984.jpg",
     "price": 23500,
     "stats": {
       "power": 440,
@@ -34035,7 +34035,7 @@
   {
     "id": "porsche_911_gt3_5",
     "name": "Porsche 911 GT3 #5",
-    "image": "/cars_sm/Porsche%20911%20GT3_1305.jpg",
+    "image": "/cars_sm/Porsche%20911%20GT3_1990.jpg",
     "price": 30000,
     "stats": {
       "power": 500,
@@ -34069,7 +34069,7 @@
   {
     "id": "porsche_911_gt2_4",
     "name": "Porsche 911 GT2 #4",
-    "image": "/cars_sm/Porsche%20911%20GT2_1185.jpg",
+    "image": "/cars_sm/Porsche%20911%20GT2_2000.jpg",
     "price": 35000,
     "stats": {
       "power": 700,
@@ -34104,7 +34104,7 @@
   {
     "id": "porsche_911_gt2_rs_2",
     "name": "Porsche 911 GT2 RS #2",
-    "image": "/cars_sm/Porsche%20911%20GT2%20RS_1743.jpg",
+    "image": "/cars_sm/Porsche%20911%20GT2%20RS_2006.jpg",
     "price": 36500,
     "stats": {
       "power": 700,
@@ -34212,7 +34212,7 @@
   {
     "id": "renault_clio_1_6_d",
     "name": "Renault Clio 1.6 D",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Clio%201.6%20D",
+    "image": "/cars_sm/Renault%20Clio%2016%20D_1944.jpg",
     "price": 6000,
     "stats": {
       "power": 120,
@@ -34246,7 +34246,7 @@
   {
     "id": "renault_duster_1_5_d",
     "name": "Renault Duster 1.5 D",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Duster%201.5%20D",
+    "image": "/cars_sm/Renault%20Duster%2015%20D_1950.jpg",
     "price": 9300,
     "stats": {
       "power": 109,
@@ -34558,7 +34558,7 @@
   {
     "id": "ford_gt_67_heritage_edition",
     "name": "Ford GT '67 Heritage Edition",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20GT%20'67%20Heritage",
+    "image": "/cars_sm/Ford%20GT%2067%20Heritage%20Edition_2024.jpg",
     "price": 46000,
     "stats": {
       "power": 647,
@@ -34594,7 +34594,7 @@
   {
     "id": "renault_megane_7",
     "name": "Renault Megane #7",
-    "image": "/cars_sm/Renault%20Megane_1155.jpg",
+    "image": "/cars_sm/Renault%20Megane_1861.jpg",
     "price": 7200,
     "stats": {
       "power": 130,
@@ -34697,7 +34697,7 @@
   {
     "id": "renault_alpine_a110",
     "name": "Renault Alpine A110",
-    "image": "/cars_sm/Renault%20Alpine%20A%20110_125.jpg",
+    "image": "/cars_sm/Renault%20Alpine%20A110_1964.jpg",
     "price": 15000,
     "stats": {
       "power": 252,
@@ -34765,7 +34765,7 @@
   {
     "id": "chevrolet_camaro_ss_2",
     "name": "Chevrolet Camaro SS #2",
-    "image": "/cars_sm/Chevrolet%20Camaro%20SS_1293.jpg",
+    "image": "/cars_sm/ChevroletCamaro%20SS_1980.jpg",
     "price": 21000,
     "stats": {
       "power": 455,
@@ -34973,7 +34973,7 @@
   {
     "id": "renault_clio_1_3",
     "name": "Renault Clio 1.3",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Clio%201.3",
+    "image": "/cars_sm/Renault%20Clio%2013_2029.jpg",
     "price": 7300,
     "stats": {
       "power": 130,
@@ -35146,7 +35146,7 @@
   {
     "id": "chevrolet_corvette_12",
     "name": "Chevrolet Corvette #12",
-    "image": "/cars_sm/Chevrolet%20Corvette_133.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette_2075.jpg",
     "price": 24000,
     "stats": {
       "power": 482,
@@ -35250,7 +35250,7 @@
   {
     "id": "chevrolet_corvette_zr1_2",
     "name": "Chevrolet Corvette ZR1 #2",
-    "image": "/cars_sm/Chevrolet%20Corvette%20ZR1_1658.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette%20ZR1_2093.jpg",
     "price": 32300,
     "stats": {
       "power": 755,
@@ -35391,7 +35391,7 @@
   {
     "id": "renault_kadjar_3",
     "name": "Renault Kadjar #3",
-    "image": "/cars_sm/Renault%20Kadjar_1869.jpg",
+    "image": "/cars_sm/Renault%20Kadjar_1956.jpg",
     "price": 10800,
     "stats": {
       "power": 160,
@@ -35425,7 +35425,7 @@
   {
     "id": "ford_focus_st_2",
     "name": "Ford Focus ST #2",
-    "image": "/cars_sm/Ford%20Focus%20ST_1541.jpg",
+    "image": "/cars_sm/Ford%20Focus%20ST_2041.jpg",
     "price": 14100,
     "stats": {
       "power": 280,
@@ -35529,7 +35529,7 @@
   {
     "id": "porsche_cayenne_4",
     "name": "Porsche Cayenne #4",
-    "image": "/cars_sm/Porsche%20Cayenne_1354.jpg",
+    "image": "/cars_sm/Porsche%20Cayenne_2063.jpg",
     "price": 21600,
     "stats": {
       "power": 340,
@@ -35634,7 +35634,7 @@
   {
     "id": "porsche_911_turbo_9",
     "name": "Porsche 911 Turbo #9",
-    "image": "/cars_sm/Porsche%20911%20Turbo_1063.jpg",
+    "image": "/cars_sm/Porsche%20911%20Turbo_2089.jpg",
     "price": 30500,
     "stats": {
       "power": 580,
@@ -35843,7 +35843,7 @@
   {
     "id": "bmw_x3_xdrive20d_2",
     "name": "BMW X3 xDrive20d #2",
-    "image": "/cars_sm/BMW%20X3%20xDrive20d_1875.jpg",
+    "image": "/cars_sm/BMW%20X3%20xDrive20d_2039.jpg",
     "price": 13800,
     "stats": {
       "power": 190,
@@ -35913,7 +35913,7 @@
   {
     "id": "ford_mustang_gt_4",
     "name": "Ford Mustang GT #4",
-    "image": "/cars_sm/Ford%20Mustang%20GT_1041.jpg",
+    "image": "/cars_sm/Ford%20Mustang%20GT_2055.jpg",
     "price": 19500,
     "stats": {
       "power": 466,
@@ -35948,7 +35948,7 @@
   {
     "id": "porsche_911_11",
     "name": "Porsche 911 #11",
-    "image": "/cars_sm/Porsche%20911_1122.jpg",
+    "image": "/cars_sm/Porsche%20911_2065.jpg",
     "price": 22000,
     "stats": {
       "power": 385,
@@ -36155,7 +36155,7 @@
   {
     "id": "chevrolet_corvette_c7_r_redline",
     "name": "Chevrolet Corvette C7.R Redline",
-    "image": "https://placehold.co/600x300/111/555?text=Chevrolet%20Corvette%20C",
+    "image": "/cars_sm/Chevrolet%20Corvette%20C7R%20Redline_2113.jpg",
     "price": 43800,
     "stats": {
       "power": 700,
@@ -36295,7 +36295,7 @@
   {
     "id": "bmw_m440i_xdrive_coup",
     "name": "BMW M440i xDrive Coupé",
-    "image": "https://placehold.co/600x300/111/555?text=BMW%20M440i%20xDrive%20Cou",
+    "image": "/cars_sm/",
     "price": 18100,
     "stats": {
       "power": 387,
@@ -36434,7 +36434,7 @@
   {
     "id": "chevrolet_camaro_zl1_1le_gt4_r",
     "name": "Chevrolet Camaro ZL1 1LE GT4.R",
-    "image": "https://placehold.co/600x300/111/555?text=Chevrolet%20Camaro%20ZL1",
+    "image": "/cars_sm/ChevroletCamaro%20ZL1%201LE%20GT4R_2083.jpg",
     "price": 29700,
     "stats": {
       "power": 420,
@@ -36469,7 +36469,7 @@
   {
     "id": "porsche_cayenne_turbo_s_2",
     "name": "Porsche Cayenne Turbo S #2",
-    "image": "/cars_sm/Porsche%20Cayenne%20Turbo%20S_1822.jpg",
+    "image": "/cars_sm/Porsche%20Cayenne%20Turbo%20S_2085.jpg",
     "price": 30000,
     "stats": {
       "power": 550,
@@ -36607,7 +36607,7 @@
   {
     "id": "chevrolet_hennessey_goliath_6_6",
     "name": "Chevrolet Hennessey Goliath 6×6",
-    "image": "https://placehold.co/600x300/111/555?text=Chevrolet%20Hennessey%20",
+    "image": "/cars_sm/",
     "price": 44000,
     "stats": {
       "power": 715,
@@ -36642,7 +36642,7 @@
   {
     "id": "renault_clio_1_0",
     "name": "Renault Clio 1.0",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Clio%201.0",
+    "image": "/cars_sm/Renault%20Clio%2010_2126.jpg",
     "price": 6000,
     "stats": {
       "power": 100,
@@ -36744,7 +36744,7 @@
   {
     "id": "chevrolet_corvette_stingray_3",
     "name": "Chevrolet Corvette Stingray #3",
-    "image": "/cars_sm/Chevrolet%20Corvette%20Sting%20Ray_141.jpg",
+    "image": "/cars_sm/Chevrolet%20Corvette%20Stingray_2156.jpg",
     "price": 25500,
     "stats": {
       "power": 502,
@@ -36778,7 +36778,7 @@
   {
     "id": "porsche_911_carrera_4s_4",
     "name": "Porsche 911 Carrera 4S #4",
-    "image": "/cars_sm/Porsche%20911%20Carrera%204S_1179.jpg",
+    "image": "/cars_sm/Porsche%20911%20Carrera%204S_2158.jpg",
     "price": 26000,
     "stats": {
       "power": 450,
@@ -36812,7 +36812,7 @@
   {
     "id": "porsche_911_turbo_s_2",
     "name": "Porsche 911 Turbo S #2",
-    "image": "/cars_sm/Porsche%20911%20Turbo%20S_1244.jpg",
+    "image": "/cars_sm/Porsche%20911%20Turbo%20S_2172.jpg",
     "price": 33000,
     "stats": {
       "power": 650,
@@ -36881,7 +36881,7 @@
   {
     "id": "ford_mustang_nascar_nationwide_series_race_car_3",
     "name": "Ford Mustang NASCAR Nationwide Series Race Car #3",
-    "image": "/cars_sm/Ford%20Mustang%20NASCAR%20Nationwide%20Series%20Race%20Car_1828.jpg",
+    "image": "/cars_sm/Ford%20Mustang%20NASCAR%20Nationwide%20Series%20Race%20Car_2188.jpg",
     "price": 42000,
     "stats": {
       "power": 670,
@@ -36916,7 +36916,7 @@
   {
     "id": "renault_megane_1_3",
     "name": "Renault Megane 1.3",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Megane%201.3",
+    "image": "/cars_sm/Renault%20Megane%2013_2128.jpg",
     "price": 6500,
     "stats": {
       "power": 100,
@@ -36986,7 +36986,7 @@
   {
     "id": "porsche_panamera_2",
     "name": "Porsche Panamera #2",
-    "image": "/cars_sm/PorschePanamera_1636.jpg",
+    "image": "/cars_sm/PorschePanamera_2144.jpg",
     "price": 18000,
     "stats": {
       "power": 330,
@@ -37193,7 +37193,7 @@
   {
     "id": "renault_duster_2_0",
     "name": "Renault Duster 2.0",
-    "image": "https://placehold.co/600x300/111/555?text=Renault%20Duster%202.0",
+    "image": "/cars_sm/Renault%20Duster%2020_2130.jpg",
     "price": 10000,
     "stats": {
       "power": 143,
@@ -37509,7 +37509,7 @@
   {
     "id": "renault_koleos_5",
     "name": "Renault Koleos #5",
-    "image": "/cars_sm/Renault%20Koleos_1531.jpg",
+    "image": "/cars_sm/Renault%20Koleos_2132.jpg",
     "price": 12200,
     "stats": {
       "power": 150,
@@ -37646,7 +37646,7 @@
   {
     "id": "porsche_911_gt3_6",
     "name": "Porsche 911 GT3 #6",
-    "image": "/cars_sm/Porsche%20911%20GT3_1305.jpg",
+    "image": "/cars_sm/Porsche%20911%20GT3_2164.jpg",
     "price": 28000,
     "stats": {
       "power": 510,
@@ -37751,7 +37751,7 @@
   {
     "id": "ford_gt_64_heritage_edition",
     "name": "Ford GT '64 Heritage Edition",
-    "image": "https://placehold.co/600x300/111/555?text=Ford%20GT%20'64%20Heritage",
+    "image": "/cars_sm/Ford%20GT%2064%20Heritage%20Edition_2182.jpg",
     "price": 38700,
     "stats": {
       "power": 669,
