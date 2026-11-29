@@ -3,6 +3,7 @@ import { AVAILABLE_CARS } from '../constants';
 import {
   getCarArchetype,
   getRetroCarImagePath,
+  getUniqueRetroCarImagePath,
   getCarHueRotate,
   getCarArtMode,
   setCarArtMode,
@@ -52,6 +53,13 @@ describe('carArt archetype & mode', () => {
     expect(getCarArchetype({ tags: ['купе'], year: 1964, stats: baseStats })).toBe('coupe_classic');
     expect(getCarArchetype({ tags: ['купе'], year: 1986, stats: baseStats })).toBe('coupe_80s90s');
     expect(getCarArchetype({ tags: ['купе'], year: 2014, stats: baseStats })).toBe('coupe_modern');
+  });
+
+  it('builds unique retro card path preferring originalId over instance id', () => {
+    expect(getUniqueRetroCarImagePath({ id: 'starter-123', originalId: 'renault_4' })).toBe(
+      '/retro_cars_unique/renault_4.jpg',
+    );
+    expect(getUniqueRetroCarImagePath({ id: 'ford_capri' })).toBe('/retro_cars_unique/ford_capri.jpg');
   });
 
   it('produces deterministic hue rotation per car and notifies mode subscribers', () => {

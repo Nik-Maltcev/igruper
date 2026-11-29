@@ -112,6 +112,17 @@ export function getRetroCarImagePath(
   return `/retro_cars/${getCarArchetype(car)}.jpg`;
 }
 
+// Путь к уникальной ретро-карточке конкретной машины (генерируется скриптом
+// scripts/generate-retro-cars.mjs в public/retro_cars_unique/<id>.jpg).
+// Если файл ещё не сгенерирован, CarImage автоматически откатывается на архетип.
+export function getUniqueRetroCarImagePath(
+  car: Pick<Car, 'id' | 'originalId'>,
+): string | null {
+  const key = car.originalId || car.id;
+  if (!key) return null;
+  return `/retro_cars_unique/${encodeURIComponent(key)}.jpg`;
+}
+
 // Набор гармоничных сдвигов оттенка, чтобы соседние машины одного кузова
 // в автосалоне и гараже отличались цветом кузова
 const HUE_ANGLES = [0, 24, -24, 52, -52, 105, 160, 210, -110];
