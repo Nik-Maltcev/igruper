@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { AVAILABLE_CARS } from '../constants';
 import {
+  ARCHETYPE_VARIANTS,
   getCarArchetype,
   getRetroCarImagePath,
   getUniqueRetroCarImagePath,
@@ -11,22 +12,10 @@ import {
 } from '../services/carArt';
 
 describe('carArt archetype & mode', () => {
-  it('maps every car in AVAILABLE_CARS to a valid retro archetype path', () => {
-    const valid = new Set([
-      '/retro_cars/coupe_classic.jpg',
-      '/retro_cars/coupe_80s90s.jpg',
-      '/retro_cars/coupe_modern.jpg',
-      '/retro_cars/supercar.jpg',
-      '/retro_cars/muscle.jpg',
-      '/retro_cars/motorsport_classic.jpg',
-      '/retro_cars/motorsport_modern.jpg',
-      '/retro_cars/hatch_classic.jpg',
-      '/retro_cars/hot_hatch.jpg',
-      '/retro_cars/sedan_classic.jpg',
-      '/retro_cars/sedan_modern.jpg',
-      '/retro_cars/offroad_classic.jpg',
-      '/retro_cars/offroad_modern.jpg',
-    ]);
+  it('maps every car in AVAILABLE_CARS to a valid retro archetype variant path', () => {
+    const valid = new Set(
+      Object.values(ARCHETYPE_VARIANTS).flat().map((name) => `/retro_cars/${name}.jpg`),
+    );
 
     const used = new Set<string>();
     for (const car of AVAILABLE_CARS) {
@@ -34,8 +23,8 @@ describe('carArt archetype & mode', () => {
       expect(valid.has(p)).toBe(true);
       used.add(p);
     }
-    // All 13 archetypes should be used across the catalog
-    expect(used.size).toBe(13);
+    // All 22 archetype variants should be used across the catalog
+    expect(used.size).toBe(valid.size);
   });
 
   it('classifies key archetypes accurately', () => {

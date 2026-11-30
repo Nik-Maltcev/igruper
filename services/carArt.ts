@@ -106,10 +106,40 @@ export function getCarArchetype(
   return 'coupe_modern';
 }
 
+// Варианты спрайтов для каждого архетипа: соседние машины одного кузова
+// в автосалоне и гараже получают разные силуэты и цвета покраски.
+export const ARCHETYPE_VARIANTS: Record<CarArchetype, string[]> = {
+  coupe_classic: ['coupe_classic', 'coupe_classic_2', 'coupe_classic_3'],
+  coupe_80s90s: ['coupe_80s90s', 'coupe_80s90s_2'],
+  coupe_modern: ['coupe_modern', 'coupe_modern_2'],
+  supercar: ['supercar', 'supercar_2'],
+  muscle: ['muscle', 'muscle_2'],
+  motorsport_classic: ['motorsport_classic'],
+  motorsport_modern: ['motorsport_modern'],
+  hatch_classic: ['hatch_classic', 'hatch_classic_2'],
+  hot_hatch: ['hot_hatch'],
+  sedan_classic: ['sedan_classic', 'sedan_classic_2'],
+  sedan_modern: ['sedan_modern'],
+  offroad_classic: ['offroad_classic', 'offroad_classic_2'],
+  offroad_modern: ['offroad_modern'],
+};
+
+function hashKey(key: string): number {
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash);
+}
+
 export function getRetroCarImagePath(
-  car: Pick<Car, 'tags' | 'epoch' | 'year' | 'carClass' | 'stats'>,
+  car: Pick<Car, 'tags' | 'epoch' | 'year' | 'carClass' | 'stats'> & Partial<Pick<Car, 'id' | 'originalId' | 'name'>>,
 ): string {
-  return `/retro_cars/${getCarArchetype(car)}.jpg`;
+  const archetype = getCarArchetype(car);
+  const variants = ARCHETYPE_VARIANTS[archetype] || [archetype];
+  const key = car.originalId || car.name || car.id || archetype;
+  const picked = variants[hashKey(key) % variants.length];
+  return `/retro_cars/${picked}.jpg`;
 }
 
 // Путь к уникальной ретро-карточке конкретной машины (генерируется скриптом
