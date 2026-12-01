@@ -45,7 +45,7 @@ const CarImage: React.FC<CarImageProps> = ({ car, className = 'w-full h-full obj
       src={src}
       alt={car.name}
       className={className}
-      style={isRetro ? { imageRendering: 'pixelated' } : undefined}
+      style={isRetro && retroStage === 1 ? { imageRendering: 'pixelated' } : undefined}
       onError={(e) => {
         if (isRetro) {
           if (retroStage === 0 && uniqueSrc) {
