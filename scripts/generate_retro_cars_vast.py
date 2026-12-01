@@ -26,9 +26,16 @@ from diffusers import FluxPipeline
 from PIL import Image
 
 CARS_URL = "https://raw.githubusercontent.com/Nik-Maltcev/igruper/main/cars_data.json"
-WORK_DIR = Path("/workspace") if Path("/workspace").exists() else Path.cwd()
-CARS_PATH = WORK_DIR / "cars_data.json"
-OUT_DIR = WORK_DIR / "retro_cars_unique"
+REPO_OUT = Path.cwd() / "public" / "retro_cars_unique"
+REPO_CARS = Path.cwd() / "cars_data.json"
+if REPO_CARS.exists():
+    WORK_DIR = Path.cwd()
+    CARS_PATH = REPO_CARS
+    OUT_DIR = REPO_OUT
+else:
+    WORK_DIR = Path("/workspace") if Path("/workspace").exists() else Path.cwd()
+    CARS_PATH = WORK_DIR / "cars_data.json"
+    OUT_DIR = WORK_DIR / "retro_cars_unique"
 
 PAINT_COLORS = [
     "deep crimson red",
@@ -167,16 +174,16 @@ def main():
             img = pipe(
                 prompt=prompt,
                 width=768,
-                height=432,
+                height=384,
                 num_inference_steps=4,
                 guidance_scale=0.0,
                 max_sequence_length=256,
                 generator=gen,
             ).images[0]
 
-            img = img.resize((512, 288), resample)
+            img = img.resize((560, 280), resample)
             out_file = OUT_DIR / f"{car['id']}.jpg"
-            img.save(out_file, "JPEG", quality=86, optimize=True)
+            img.save(out_file, "JPEG", quality=84, optimize=True)
 
             if i <= 5 or i % 10 == 0 or i == len(queue):
                 elapsed = time.time() - t0
