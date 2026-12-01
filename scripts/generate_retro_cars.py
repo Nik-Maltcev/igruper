@@ -144,13 +144,13 @@ def build_prompt(car: dict, style: str) -> str:
 
     if style == "32bit":
         style_desc = (
-            "Crisp 32-bit retro PlayStation era racing game illustration "
-            "(Gran Turismo 1 / Ridge Racer Type 4 style), rich reflections"
+            "Clean stylized arcade racing game car render (Need for Speed / Gran Turismo / Forza garage card style), "
+            "sharp symmetrical automotive geometry, perfectly round wheels, crisp metallic reflections"
         )
     else:
         style_desc = (
             "Crisp 16-bit retro arcade pixel art illustration "
-            "(SNES Top Gear / OutRun style), clean pixel shading"
+            "(SNES Top Gear / OutRun style), clean symmetrical car proportions, crisp pixel shading"
         )
 
     parts = [
@@ -214,9 +214,19 @@ def gen_gemini(prompt: str, api_key: str, model: str) -> bytes:
     raise RuntimeError("Нет изображения в ответе Gemini")
 
 
-def gen_cloudflare(prompt: str, account_id: str, api_token: str, model: str) -> bytes:
+def gen_cloudflare(prompt: str, account_id: str, api_token: str, model: str, steps: int = 8) -> bytes:
     url = f"https://api.cloudflare.com/client/v4/accounts/{urllib.parse.quote(account_id)}/ai/run/{model}"
-    payload = json.dumps({"prompt": prompt, "steps": 4}).encode("utf-8")
+    body_obj = {"prompt": prompt}
+    if "flux-1-schnell" in model:
+        body_obj["steps"] = max(1, min(8, steps))
+    elif "flux-2" in model or "leonardo" in model:
+        body_obj["width"] = 1024
+        body_obj["height"] = 576
+        if "leonardo" in model:
+            body_obj["num_steps"] = max(4, min(25, steps))
+        else:
+            body_obj["steps"] = max(4, min(28, steps))
+    payload = json.dumps(body_obj).encode("utf-8")
     req = urllib.request.Request(
         url,
         data=payload,
@@ -297,7 +307,7 @@ def generate_with_retry(car: dict, args, api_key: str, account_id: str = "") -> 
     for attempt in range(1, 5):
         try:
             if args.provider == "cloudflare":
-                return gen_cloudflare(prompt, account_id, api_key, args.model)
+                return gen_cloudflare(prompt, account_id, api_key, args.model, args.steps)
             if args.provider == "replicate":
                 return gen_replicate(prompt, api_key, args.model, seed)
             if args.provider == "pollinations":
@@ -327,6 +337,7 @@ def main():
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--delay", type=float, default=0.3)
+    parser.add_argument("--steps", type=int, default=8)
     parser.add_argument("--model", type=str, default="")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
