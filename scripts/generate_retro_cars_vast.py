@@ -102,13 +102,13 @@ def build_prompt(car: dict, style: str) -> str:
 
     if style == "32bit":
         style_desc = (
-            "Crisp 32-bit retro PlayStation 1 era racing game illustration "
-            "(Gran Turismo 1 and Ridge Racer Type 4 style), rich paint reflections, subtle retro dithering"
+            "Clean stylized arcade racing game car render (Need for Speed / Gran Turismo / Forza garage card style), "
+            "sharp symmetrical automotive geometry, perfectly round wheels, crisp metallic reflections"
         )
     else:
         style_desc = (
             "Crisp 16-bit retro arcade pixel art illustration "
-            "(SNES Top Gear and OutRun style), bold readable pixel shading"
+            "(SNES Top Gear and OutRun style), clean symmetrical car proportions, bold readable pixel shading"
         )
 
     parts = [
@@ -123,7 +123,8 @@ def build_prompt(car: dict, style: str) -> str:
 
 def main():
     parser = argparse.ArgumentParser(description="Vast.ai FLUX.1-schnell retro car card generator")
-    parser.add_argument("--style", choices=["16bit", "32bit"], default="16bit")
+    parser.add_argument("--style", choices=["16bit", "32bit"], default="32bit")
+    parser.add_argument("--steps", type=int, default=6, help="Inference steps (4-8 for FLUX.1-schnell)")
     parser.add_argument("--limit", type=int, default=0, help="0 = all 1077 cars")
     parser.add_argument("--year", type=int, default=0, help="Filter by specific year (e.g. 1960)")
     parser.add_argument("--force", action="store_true", help="Overwrite existing files")
@@ -173,9 +174,9 @@ def main():
 
             img = pipe(
                 prompt=prompt,
-                width=768,
-                height=384,
-                num_inference_steps=4,
+                width=1024,
+                height=512,
+                num_inference_steps=max(1, min(12, args.steps)),
                 guidance_scale=0.0,
                 max_sequence_length=256,
                 generator=gen,
@@ -183,7 +184,7 @@ def main():
 
             img = img.resize((560, 280), resample)
             out_file = OUT_DIR / f"{car['id']}.jpg"
-            img.save(out_file, "JPEG", quality=84, optimize=True)
+            img.save(out_file, "JPEG", quality=85, optimize=True)
 
             if i <= 5 or i % 10 == 0 or i == len(queue):
                 elapsed = time.time() - t0

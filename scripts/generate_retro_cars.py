@@ -214,25 +214,45 @@ def gen_gemini(prompt: str, api_key: str, model: str) -> bytes:
     raise RuntimeError("Нет изображения в ответе Gemini")
 
 
+def _encode_multipart(fields: dict) -> tuple[bytes, str]:
+    boundary = "----IgruperBoundary7MA4YWxkTrZu0gW"
+    chunks = []
+    for k, v in fields.items():
+        chunks.append(f"--{boundary}\r\n".encode("utf-8"))
+        chunks.append(f'Content-Disposition: form-data; name="{k}"\r\n\r\n'.encode("utf-8"))
+        chunks.append(f"{v}\r\n".encode("utf-8"))
+    chunks.append(f"--{boundary}--\r\n".encode("utf-8"))
+    return b"".join(chunks), f"multipart/form-data; boundary={boundary}"
+
+
 def gen_cloudflare(prompt: str, account_id: str, api_token: str, model: str, steps: int = 8) -> bytes:
     url = f"https://api.cloudflare.com/client/v4/accounts/{urllib.parse.quote(account_id)}/ai/run/{model}"
-    body_obj = {"prompt": prompt}
-    if "flux-1-schnell" in model:
-        body_obj["steps"] = max(1, min(8, steps))
-    elif "flux-2" in model or "leonardo" in model:
-        body_obj["width"] = 1024
-        body_obj["height"] = 576
-        if "leonardo" in model:
+    if "flux-2" in model:
+        payload, content_type = _encode_multipart(
+            {
+                "prompt": prompt,
+                "width": 1024,
+                "height": 576,
+                "steps": max(4, min(28, steps)),
+            }
+        )
+    else:
+        body_obj = {"prompt": prompt}
+        if "flux-1-schnell" in model:
+            body_obj["steps"] = max(1, min(8, steps))
+        elif "leonardo" in model:
+            body_obj["width"] = 1024
+            body_obj["height"] = 576
             body_obj["num_steps"] = max(4, min(25, steps))
-        else:
-            body_obj["steps"] = max(4, min(28, steps))
-    payload = json.dumps(body_obj).encode("utf-8")
+        payload = json.dumps(body_obj).encode("utf-8")
+        content_type = "application/json"
+
     req = urllib.request.Request(
         url,
         data=payload,
         headers={
             "Authorization": f"Bearer {api_token}",
-            "Content-Type": "application/json",
+            "Content-Type": content_type,
             "User-Agent": "igruper-retro-gen/1.0",
         },
         method="POST",
