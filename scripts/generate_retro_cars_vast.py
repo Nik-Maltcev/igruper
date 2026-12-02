@@ -1,212 +1,222 @@
 #!/usr/bin/env python3
 """
-Генератор 1077 уникальных ретро-карточек авто на Vast.ai GPU (RTX 3090 / 4090, 24+ GB VRAM).
-Поддерживает режим 1-в-1 перерисовки (img2img) из оригинальных фото public/cars_sm/
-в двух стилях:
-  - 16bit: SDXL + nerijs/pixel-art-xl LoRA (чёткий 16-битный пиксель-арт как в SNES Top Gear / OutRun)
-  - 32bit: FLUX.1-schnell img2img (гладкий 32-битный аркадный рендер, ровная геометрия)
+Generate 1,077 unique New Retro Wave studio car cards (560x280 JPEG)
+using DreamShaper XL Turbo + ControlNet Canny SDXL on GPU (Vast.ai RTX 3090).
 
-Запуск на инстансе Vast.ai:
-  git clone --depth 1 https://github.com/Nik-Maltcev/igruper.git && cd igruper
-  pip install -q diffusers transformers accelerate safetensors sentencepiece protobuf peft pillow
-  python3 scripts/generate_retro_cars_vast.py --style 16bit --limit 6 --force   # проба 16bit img2img
-  python3 scripts/generate_retro_cars_vast.py --style 32bit --limit 6 --force   # проба 32bit img2img
-  python3 scripts/generate_retro_cars_vast.py --style 16bit --force             # все 1077 авто
+Pipeline per car:
+1. Extract clean foreground car RGBA with rembg (u2net session reused).
+2. Composite onto a procedural New Retro Wave dark indigo neon studio with:
+   - Glowing hot-magenta ceiling neon bar + cyan/magenta side accents
+   - Dynamic floor horizon aligned to exact tire bottom (zero levitation)
+   - Realistic dark underbody/tire contact shadow + mirrored wet floor reflection
+3. Single-pass DreamShaper XL Turbo + ControlNet Canny Img2Img (strength=0.65,
+   cn_scale=0.65, 10 steps) to unify lighting/reflections and stylize cleanly
+   while locking exact 1-to-1 headlights, grille, wheels, and silhouette.
+4. Resize to 560x280 JPEG (quality=86, optimize=True) and zip when complete.
 """
 
 import argparse
 import json
-import re
-import shutil
 import time
 import urllib.parse
+import zipfile
 from pathlib import Path
 
+import cv2
+import numpy as np
 import torch
-from diffusers import AutoPipelineForImage2Image, FluxImg2ImgPipeline
-from PIL import Image
-
-WORK_DIR = Path.cwd()
-CARS_PATH = WORK_DIR / "cars_data.json"
-SRC_PUBLIC = WORK_DIR / "public"
-OUT_DIR_DEFAULT = WORK_DIR / "public" / "retro_cars_unique"
-
-
-def load_source_image(car: dict, target_w: int, target_h: int) -> Image.Image | None:
-    rel = urllib.parse.unquote(str(car.get("image") or "")).lstrip("/")
-    src_path = SRC_PUBLIC / rel
-    if not src_path.exists():
-        return None
-    img = Image.open(src_path).convert("RGB")
-    # Обрезаем по центру под нужное соотношение (2:1) и приводим к размеру модели
-    w, h = img.size
-    target_ratio = target_w / target_h
-    cur_ratio = w / h
-    if cur_ratio < target_ratio:
-        new_h = int(round(w / target_ratio))
-        top = max(0, (h - new_h) // 2)
-        img = img.crop((0, top, w, top + new_h))
-    elif cur_ratio > target_ratio:
-        new_w = int(round(h * target_ratio))
-        left = max(0, (w - new_w) // 2)
-        img = img.crop((left, 0, left + new_w, h))
-    return img.resize((target_w, target_h), Image.Resampling.LANCZOS)
+from diffusers import (
+    ControlNetModel,
+    DPMSolverMultistepScheduler,
+    StableDiffusionXLControlNetImg2ImgPipeline,
+)
+from PIL import Image, ImageDraw, ImageFilter
+from rembg import new_session, remove
 
 
-def build_prompt(car: dict, style: str) -> tuple[str, str]:
-    base_name = re.sub(r"\s*#\d+\s*$", "", str(car.get("name") or "")).strip()
-    year = car.get("year") or 1970
+PROMPT = (
+    "Auto Modellista cel-shaded new retro wave racing game car art, crisp ink outlines, "
+    "vibrant glossy paint, parked in dark purple synthwave neon garage studio, "
+    "glowing magenta pink ceiling light and cyan rim lights, wet reflective floor, "
+    "clean round wheels, no logos, no text"
+)
+NEG_PROMPT = (
+    "photograph, blurry, grainy, extra headlights, asymmetric headlights, "
+    "deformed wheels, extra car, clutter, logo, badge, text, watermark"
+)
 
-    if style == "16bit":
-        prompt = (
-            f"pixel art, 16-bit retro arcade racing game sprite of a {year} car, "
-            f"exact same car body shape and angle, clean crisp pixel outlines, SNES Top Gear OutRun pixel art style, "
-            f"debadged smooth grille, moody dark indigo retro neon garage background with subtle cyan and amber lighting, "
-            f"no brand logos, no emblems, no text, no license plate letters"
-        )
-        negative = (
-            "photorealistic, blurry, 3d render, watermark, text, logo, badge, emblem, "
-            "deformed wheels, extra wheels, crooked car, low quality"
-        )
-        return prompt, negative
 
-    prompt = (
-        f"Clean stylized 32-bit arcade racing game car illustration (Gran Turismo / Need for Speed garage card style) "
-        f"of this exact {year} car, preserving exact car silhouette, proportions, headlights, and camera angle, "
-        f"crisp cel-shaded reflections, perfectly round wheels, debadged smooth front grille, "
-        f"dark indigo neon garage lighting with subtle cyan and amber rim light, "
-        f"strictly no brand logos, no manufacturer badges, no emblems, no text, no license plate text"
-    )
-    negative = (
-        "watermark, text, logo, badge, emblem, deformed wheels, distorted geometry, wrong car body, blurry"
-    )
-    return prompt, negative
+def build_nrw_studio_scene(src_rgb: Image.Image, rembg_sess, W: int = 1024, H: int = 512) -> Image.Image:
+    rgba = remove(src_rgb, session=rembg_sess).convert("RGBA")
+    alpha_np = np.array(rgba.split()[3])
+    alpha_np = np.where(alpha_np > 30, alpha_np, 0).astype(np.uint8)
+    alpha = Image.fromarray(alpha_np)
+    rgba.putalpha(alpha)
+
+    bbox = alpha.getbbox()
+    if not bbox:
+        return src_rgb.resize((W, H), Image.Resampling.LANCZOS)
+
+    x0, y0, x1, y1 = bbox
+    bottom_cropped = y1 >= src_rgb.height - 2
+    cw, ch = x1 - x0, y1 - y0
+    car_crop = rgba.crop(bbox)
+
+    max_w = int(W * 0.80)
+    max_h = int(H * (0.82 if bottom_cropped else 0.72))
+    scale = min(max_w / max(1, cw), max_h / max(1, ch))
+    nw, nh = max(1, int(cw * scale)), max(1, int(ch * scale))
+    car_resized = car_crop.resize((nw, nh), Image.Resampling.LANCZOS)
+
+    px = (W - nw) // 2
+    if bottom_cropped:
+        ground_y = H
+        py = H - nh
+    else:
+        ground_y = int(H * 0.84)
+        py = ground_y - nh
+        if py < int(H * 0.08):
+            py = int(H * 0.08)
+            ground_y = py + nh
+
+    horizon_y = max(int(H * 0.56), ground_y - int(nh * 0.26))
+
+    bg = np.zeros((H, W, 3), dtype=np.float32)
+    ys = np.linspace(0, 1, H)[:, None]
+    xs = np.linspace(-1, 1, W)[None, :]
+    wall_mask = (np.arange(H)[:, None] < horizon_y).astype(np.float32)
+    floor_mask = 1.0 - wall_mask
+
+    bg[:, :, 0] += wall_mask * (18 + 24 * (1 - ys) + 22 * np.exp(-((ys * H - 24) / 42.0) ** 2))
+    bg[:, :, 1] += wall_mask * (10 + 16 * np.exp(-((np.abs(xs) - 0.82) / 0.35) ** 2))
+    bg[:, :, 2] += wall_mask * (38 + 34 * (1 - ys))
+
+    fy = np.clip((np.arange(H)[:, None] - horizon_y) / max(1, H - horizon_y), 0, 1)
+    bg[:, :, 0] += floor_mask * (14 + 34 * np.exp(-((xs) / 0.55) ** 2) * (1 - 0.4 * fy))
+    bg[:, :, 1] += floor_mask * (14 + 26 * np.exp(-((np.abs(xs) - 0.72) / 0.38) ** 2) * (0.4 + 0.6 * fy))
+    bg[:, :, 2] += floor_mask * (30 + 38 * (1 - 0.3 * fy))
+
+    canvas = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8)).convert("RGBA")
+
+    neon = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    nd = ImageDraw.Draw(neon)
+    nd.rectangle([int(W * 0.16), 14, int(W * 0.84), 22], fill=(255, 20, 140, 255))
+    nd.rectangle([int(W * 0.08), 22, int(W * 0.085), horizon_y - 4], fill=(0, 220, 255, 190))
+    nd.rectangle([int(W * 0.915), 22, int(W * 0.92), horizon_y - 4], fill=(255, 20, 140, 190))
+    canvas = Image.alpha_composite(canvas, neon.filter(ImageFilter.GaussianBlur(radius=18)))
+    canvas = Image.alpha_composite(canvas, neon.filter(ImageFilter.GaussianBlur(radius=3)))
+
+    if not bottom_cropped:
+        refl = car_resized.transpose(Image.Transpose.FLIP_TOP_BOTTOM).filter(ImageFilter.GaussianBlur(radius=2.5))
+        ra = np.array(refl.split()[3], dtype=np.float32)
+        fade = np.linspace(0.42, 0.0, refl.height)[:, None]
+        refl.putalpha(Image.fromarray(np.clip(ra * fade, 0, 255).astype(np.uint8)))
+        canvas.paste(refl, (px, ground_y - 6), refl)
+
+        shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(shadow)
+        sd.ellipse([px + int(nw * 0.03), ground_y - 18, px + int(nw * 0.97), ground_y + 16], fill=(0, 0, 0, 220))
+        sd.ellipse([px + int(nw * 0.06), ground_y - 10, px + int(nw * 0.94), ground_y + 8], fill=(0, 0, 0, 248))
+        canvas = Image.alpha_composite(canvas, shadow.filter(ImageFilter.GaussianBlur(radius=10)))
+
+    canvas.paste(car_resized, (px, py), car_resized)
+    return canvas.convert("RGB")
+
+
+def make_canny(pil_img: Image.Image, low: int = 75, high: int = 175) -> Image.Image:
+    edges = cv2.Canny(np.array(pil_img), low, high)
+    return Image.fromarray(np.stack([edges] * 3, axis=-1))
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Vast.ai 1-to-1 img2img retro car card generator")
-    parser.add_argument("--style", choices=["16bit", "32bit"], default="16bit")
-    parser.add_argument("--strength", type=float, default=0.0, help="Denoising strength (default: 0.62 for 16bit, 0.58 for 32bit)")
-    parser.add_argument("--steps", type=int, default=0, help="Inference steps (default: 24 for 16bit SDXL, 8 for 32bit FLUX)")
-    parser.add_argument("--limit", type=int, default=0, help="0 = all 1077 cars")
-    parser.add_argument("--ids", type=str, default="", help="Comma-separated specific car IDs to generate")
-    parser.add_argument("--year", type=int, default=0, help="Filter by specific year")
-    parser.add_argument("--out", type=str, default="", help="Custom output directory")
-    parser.add_argument("--force", action="store_true", help="Overwrite existing files")
-    parser.add_argument("--no-zip", action="store_true", help="Skip creating zip archive at the end")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--repo", type=Path, default=Path("/workspace/igruper"))
+    parser.add_argument("--out", type=Path, default=Path("/workspace/out_retro_unique"))
+    parser.add_argument("--zip", type=Path, default=Path("/workspace/retro_cars_unique.zip"))
+    parser.add_argument("--force", action="store_true")
+    parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
 
-    assert torch.cuda.is_available(), "❌ CUDA GPU не найден!"
-    gpu_name = torch.cuda.get_device_name(0)
-    vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024**3)
-    print(f"✅ GPU: {gpu_name} ({vram_gb:.1f} GB VRAM)", flush=True)
+    cars = json.loads((args.repo / "cars_data.json").read_text(encoding="utf-8"))
+    if args.limit > 0:
+        cars = cars[: args.limit]
 
-    out_dir = Path(args.out) if args.out else OUT_DIR_DEFAULT
-    out_dir.mkdir(parents=True, exist_ok=True)
+    args.out.mkdir(parents=True, exist_ok=True)
+    rembg_sess = new_session("u2net")
 
-    cars = json.loads(CARS_PATH.read_text(encoding="utf-8"))
-    if args.ids:
-        wanted = {x.strip() for x in args.ids.split(",") if x.strip()}
-        queue = [c for c in cars if c["id"] in wanted]
-    else:
-        queue = [c for c in cars if (not args.year or int(c.get("year") or 0) == args.year)]
-        if not args.force:
-            queue = [c for c in queue if not (out_dir / f"{c['id']}.jpg").exists()]
-        if args.limit > 0:
-            queue = queue[: args.limit]
+    print("Loading DreamShaper XL Turbo + ControlNet Canny SDXL...", flush=True)
+    controlnet = ControlNetModel.from_pretrained(
+        "diffusers/controlnet-canny-sdxl-1.0",
+        torch_dtype=torch.float16,
+        variant="fp16",
+    ).to("cuda")
 
-    strength = args.strength if args.strength > 0 else (0.62 if args.style == "16bit" else 0.58)
-    steps = args.steps if args.steps > 0 else (24 if args.style == "16bit" else 8)
-
-    print(
-        f"📦 Каталог: {len(cars)} | К генерации: {len(queue)} | Стиль: {args.style} (img2img, strength={strength}, steps={steps})",
-        flush=True,
-    )
-    if not queue:
-        print("✨ Все машины уже сгенерированы!")
-        return
-
-    if args.style == "16bit":
-        print("⬇️ Загружаем SDXL + nerijs/pixel-art-xl LoRA...", flush=True)
-        pipe = AutoPipelineForImage2Image.from_pretrained(
-            "stabilityai/stable-diffusion-xl-base-1.0",
-            torch_dtype=torch.float16,
-            variant="fp16",
-        ).to("cuda")
-        pipe.load_lora_weights("nerijs/pixel-art-xl", weight_name="pixel-art-xl.safetensors")
-        pipe.fuse_lora(lora_scale=1.1)
-        gen_w, gen_h = 1024, 512
-    else:
-        print("⬇️ Загружаем black-forest-labs/FLUX.1-schnell (img2img, bf16)...", flush=True)
-        pipe = FluxImg2ImgPipeline.from_pretrained(
-            "black-forest-labs/FLUX.1-schnell",
-            torch_dtype=torch.bfloat16,
-        )
-        if vram_gb >= 38:
-            pipe.to("cuda")
-        else:
-            pipe.enable_model_cpu_offload()
-        gen_w, gen_h = 1024, 512
-
+    pipe = StableDiffusionXLControlNetImg2ImgPipeline.from_pretrained(
+        "Lykon/dreamshaper-xl-v2-turbo",
+        controlnet=controlnet,
+        torch_dtype=torch.float16,
+        variant="fp16",
+    ).to("cuda")
+    pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config, use_karras_sigmas=True)
     pipe.set_progress_bar_config(disable=True)
 
+    total = len(cars)
+    done = 0
+    failed = []
     t0 = time.time()
-    for i, car in enumerate(queue, 1):
-        src_img = load_source_image(car, gen_w, gen_h)
-        if src_img is None:
-            print(f"⚠️ [{i}/{len(queue)}] Нет исходника для {car['id']}", flush=True)
+
+    for idx, car in enumerate(cars, 1):
+        cid = car["id"]
+        out_path = args.out / f"{cid}.jpg"
+        if out_path.exists() and not args.force:
+            done += 1
             continue
 
-        prompt, negative = build_prompt(car, args.style)
-        seed = abs(hash(car["id"])) % (2**31)
+        try:
+            rel = urllib.parse.unquote(str(car["image"])).lstrip("/")
+            src_path = args.repo / "public" / rel
+            src = Image.open(src_path).convert("RGB")
+            studio = build_nrw_studio_scene(src, rembg_sess, 1024, 512)
+            canny = make_canny(studio, 75, 175)
+            seed = abs(hash(cid)) % (2**31)
 
-        if args.style == "16bit":
-            gen = torch.Generator(device="cuda").manual_seed(seed)
-            out_img = pipe(
-                prompt=prompt,
-                negative_prompt=negative,
-                image=src_img,
-                strength=strength,
-                num_inference_steps=steps,
-                guidance_scale=7.5,
-                generator=gen,
-            ).images[0]
-            # Лёгкая пикселизация: 280x140 -> 560x280 NEAREST для хрустящего 16-bit вида
-            out_img = out_img.resize((280, 140), Image.Resampling.BILINEAR).resize(
-                (560, 280), Image.Resampling.NEAREST
-            )
-        else:
-            gen = torch.Generator(device="cpu").manual_seed(seed)
-            out_img = pipe(
-                prompt=prompt,
-                image=src_img,
-                strength=strength,
-                num_inference_steps=steps,
-                guidance_scale=0.0,
-                max_sequence_length=256,
-                generator=gen,
-            ).images[0]
-            out_img = out_img.resize((560, 280), Image.Resampling.LANCZOS)
+            res = pipe(
+                prompt=PROMPT,
+                negative_prompt=NEG_PROMPT,
+                image=studio,
+                control_image=canny,
+                controlnet_conditioning_scale=0.65,
+                strength=0.65,
+                num_inference_steps=10,
+                guidance_scale=2.5,
+                generator=torch.Generator(device="cuda").manual_seed(seed),
+            ).images[0].resize((560, 280), Image.Resampling.LANCZOS)
 
-        out_file = out_dir / f"{car['id']}.jpg"
-        out_img.save(out_file, "JPEG", quality=86, optimize=True)
+            res.save(out_path, "JPEG", quality=86, optimize=True)
+            done += 1
+        except Exception as e:
+            failed.append((cid, str(e)))
+            print(f"ERR {cid}: {e}", flush=True)
 
-        if i <= 6 or i % 10 == 0 or i == len(queue):
+        if idx % 25 == 0 or idx == total:
             elapsed = time.time() - t0
-            rate = i / max(elapsed, 0.1)
-            eta_min = (len(queue) - i) / max(rate, 0.001) / 60.0
+            rate = done / max(elapsed, 1e-6)
+            eta_min = (total - idx) / max(rate, 1e-6) / 60.0
             print(
-                f"✅ [{i}/{len(queue)}] {car.get('year')} {car.get('name')} "
-                f"| {rate:.2f} авто/с | осталось ~{eta_min:.1f} мин",
+                f"[{idx}/{total}] done={done} failed={len(failed)} "
+                f"rate={rate:.2f} car/s elapsed={elapsed/60:.1f}m ETA={eta_min:.1f}m",
                 flush=True,
             )
 
-    if not args.no_zip:
-        zip_base = WORK_DIR / f"retro_cars_{args.style}"
-        shutil.make_archive(str(zip_base), "zip", out_dir)
-        total_files = len(list(out_dir.glob("*.jpg")))
-        size_mb = (WORK_DIR / f"retro_cars_{args.style}.zip").stat().st_size / (1024 * 1024)
-        print(f"\n🏁 Готово! Архив: {zip_base}.zip ({total_files} картинок, {size_mb:.1f} МБ)", flush=True)
+    print(f"Zipping {done} files to {args.zip}...", flush=True)
+    with zipfile.ZipFile(args.zip, "w", compression=zipfile.ZIP_STORED) as zf:
+        for p in sorted(args.out.glob("*.jpg")):
+            zf.write(p, arcname=p.name)
+
+    size_mb = args.zip.stat().st_size / (1024 * 1024)
+    print(f"ALL DONE! {done}/{total} generated, {len(failed)} failed, zip={size_mb:.1f} MB", flush=True)
+    if failed:
+        print("Failed IDs:", failed[:20], flush=True)
 
 
 if __name__ == "__main__":
