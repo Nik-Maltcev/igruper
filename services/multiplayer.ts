@@ -628,14 +628,26 @@ export function getScheduleDay(dayNum: number, currentYear?: number) {
   // Последующие недели: цикл дней 4-10
   const cycleDay = ((dayNum - 4) % 7) + 4;
   // Особый этап «Последний заезд» (после сезона 2022):
-  // в воскресенье — день закупок вместо автосалонов, в понедельник — финальные гонки
+  // в любой день закупок/автосалонов — день закупок и открыто расписание,
+  // в любой гоночный день (пн/чт/сб) — 14 финальных гонок с последующим финалом чемпионата.
   if (currentYear !== undefined && currentYear >= LAST_RACE_YEAR) {
-    if (cycleDay === 10) {
-      return { dayOfWeek: 'SUNDAY_2', dayNum: 10, label: 'Воскресенье (Последний заезд)', activity: 'TUNING', raceType: null } as const;
+    const base = WEEK_SCHEDULE.find(s => s.dayNum === cycleDay) || WEEK_SCHEDULE[3];
+    if (base.activity === 'RACE') {
+      return {
+        dayOfWeek: base.dayOfWeek,
+        dayNum: base.dayNum,
+        label: `${base.label} (Последний заезд)`,
+        activity: 'RACE',
+        raceType: 'LAST_RACE',
+      } as const;
     }
-    if (cycleDay === 4) {
-      return { dayOfWeek: 'MONDAY', dayNum: 4, label: 'Понедельник (Последний заезд)', activity: 'RACE', raceType: 'LAST_RACE' } as const;
-    }
+    return {
+      dayOfWeek: base.dayOfWeek,
+      dayNum: base.dayNum,
+      label: `${base.label} (Последний заезд)`,
+      activity: 'TUNING',
+      raceType: null,
+    } as const;
   }
   return WEEK_SCHEDULE.find(s => s.dayNum === cycleDay) || WEEK_SCHEDULE[3];
 }
