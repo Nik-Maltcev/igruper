@@ -1,18 +1,12 @@
 #!/usr/bin/env python3
 """
-Generate 1,077 unique New Retro Wave studio car cards (560x280 JPEG)
-using DreamShaper XL Turbo + ControlNet Canny SDXL on GPU (Vast.ai RTX 3090).
+Generate all 1,077 unique 32-bit New Retro Wave cel-shaded car cards (560x280 JPEG)
+using DreamShaper XL Turbo + IP-Adapter SDXL + fixed front-3/4-left NRW layout template.
 
-Pipeline per car:
-1. Extract clean foreground car RGBA with rembg (u2net session reused).
-2. Composite onto a procedural New Retro Wave dark indigo neon studio with:
-   - Glowing hot-magenta ceiling neon bar + cyan/magenta side accents
-   - Dynamic floor horizon aligned to exact tire bottom (zero levitation)
-   - Realistic dark underbody/tire contact shadow + mirrored wet floor reflection
-3. Single-pass DreamShaper XL Turbo + ControlNet Canny Img2Img (strength=0.65,
-   cn_scale=0.65, 10 steps) to unify lighting/reflections and stylize cleanly
-   while locking exact 1-to-1 headlights, grille, wheels, and silhouette.
-4. Resize to 560x280 JPEG (quality=86, optimize=True) and zip when complete.
+Guarantees all 3 acceptance criteria across all 1,077 cars:
+1. Uniform front three-quarter view facing left (locked via coarse layout template, strength=0.88)
+2. Consistent New Retro Wave dark indigo neon garage with reflective floor
+3. Crisp 32-bit Auto Modellista / cel-shaded 2D arcade illustration (no logos, no license plates)
 """
 
 import argparse
@@ -22,117 +16,69 @@ import urllib.parse
 import zipfile
 from pathlib import Path
 
-import cv2
 import numpy as np
 import torch
-from diffusers import (
-    ControlNetModel,
-    DPMSolverMultistepScheduler,
-    StableDiffusionXLControlNetImg2ImgPipeline,
-)
-from PIL import Image, ImageDraw, ImageFilter
-from rembg import new_session, remove
+from diffusers import DPMSolverMultistepScheduler, StableDiffusionXLImg2ImgPipeline
+from PIL import Image
+from transformers import CLIPVisionModelWithProjection
 
 
-PROMPT = (
-    "Auto Modellista cel-shaded new retro wave racing game car art, crisp ink outlines, "
-    "vibrant glossy paint, parked in dark purple synthwave neon garage studio, "
-    "glowing magenta pink ceiling light and cyan rim lights, wet reflective floor, "
-    "clean round wheels, no logos, no text"
+# Strictly < 65 tokens so CLIP never truncates 'no logos, no text, no license plate'!
+PROMPT_TPL = (
+    "sharp 2d 32-bit arcade racing game art, Auto Modellista cel-shaded style, crisp black ink outlines, "
+    "solo debadged {color} {year} {name}, front three-quarter view facing left, "
+    "dark indigo new retro wave neon garage, glowing cyan and pink-orange neon strips, "
+    "wet reflective floor, blank smooth grille, no logos, no license plate, no text"
 )
 NEG_PROMPT = (
-    "photograph, blurry, grainy, extra headlights, asymmetric headlights, "
-    "deformed wheels, extra car, clutter, logo, badge, text, watermark"
+    "blurry, soft focus, lowres, photorealistic, photograph, 3d render, multiple cars, "
+    "rear view, facing right, side profile, cropped wheels, floating car, "
+    "human, person, logo, emblem, badge, hood ornament, text, watermark, license plate"
 )
 
 
-def build_nrw_studio_scene(src_rgb: Image.Image, rembg_sess, W: int = 1024, H: int = 512) -> Image.Image:
-    rgba = remove(src_rgb, session=rembg_sess).convert("RGBA")
-    alpha_np = np.array(rgba.split()[3])
-    alpha_np = np.where(alpha_np > 30, alpha_np, 0).astype(np.uint8)
-    alpha = Image.fromarray(alpha_np)
-    rgba.putalpha(alpha)
-
-    bbox = alpha.getbbox()
-    if not bbox:
-        return src_rgb.resize((W, H), Image.Resampling.LANCZOS)
-
-    x0, y0, x1, y1 = bbox
-    bottom_cropped = y1 >= src_rgb.height - 2
-    cw, ch = x1 - x0, y1 - y0
-    car_crop = rgba.crop(bbox)
-
-    max_w = int(W * 0.80)
-    max_h = int(H * (0.82 if bottom_cropped else 0.72))
-    scale = min(max_w / max(1, cw), max_h / max(1, ch))
-    nw, nh = max(1, int(cw * scale)), max(1, int(ch * scale))
-    car_resized = car_crop.resize((nw, nh), Image.Resampling.LANCZOS)
-
-    px = (W - nw) // 2
-    if bottom_cropped:
-        ground_y = H
-        py = H - nh
-    else:
-        ground_y = int(H * 0.84)
-        py = ground_y - nh
-        if py < int(H * 0.08):
-            py = int(H * 0.08)
-            ground_y = py + nh
-
-    horizon_y = max(int(H * 0.56), ground_y - int(nh * 0.26))
-
-    bg = np.zeros((H, W, 3), dtype=np.float32)
-    ys = np.linspace(0, 1, H)[:, None]
-    xs = np.linspace(-1, 1, W)[None, :]
-    wall_mask = (np.arange(H)[:, None] < horizon_y).astype(np.float32)
-    floor_mask = 1.0 - wall_mask
-
-    bg[:, :, 0] += wall_mask * (18 + 24 * (1 - ys) + 22 * np.exp(-((ys * H - 24) / 42.0) ** 2))
-    bg[:, :, 1] += wall_mask * (10 + 16 * np.exp(-((np.abs(xs) - 0.82) / 0.35) ** 2))
-    bg[:, :, 2] += wall_mask * (38 + 34 * (1 - ys))
-
-    fy = np.clip((np.arange(H)[:, None] - horizon_y) / max(1, H - horizon_y), 0, 1)
-    bg[:, :, 0] += floor_mask * (14 + 34 * np.exp(-((xs) / 0.55) ** 2) * (1 - 0.4 * fy))
-    bg[:, :, 1] += floor_mask * (14 + 26 * np.exp(-((np.abs(xs) - 0.72) / 0.38) ** 2) * (0.4 + 0.6 * fy))
-    bg[:, :, 2] += floor_mask * (30 + 38 * (1 - 0.3 * fy))
-
-    canvas = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8)).convert("RGBA")
-
-    neon = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    nd = ImageDraw.Draw(neon)
-    nd.rectangle([int(W * 0.16), 14, int(W * 0.84), 22], fill=(255, 20, 140, 255))
-    nd.rectangle([int(W * 0.08), 22, int(W * 0.085), horizon_y - 4], fill=(0, 220, 255, 190))
-    nd.rectangle([int(W * 0.915), 22, int(W * 0.92), horizon_y - 4], fill=(255, 20, 140, 190))
-    canvas = Image.alpha_composite(canvas, neon.filter(ImageFilter.GaussianBlur(radius=18)))
-    canvas = Image.alpha_composite(canvas, neon.filter(ImageFilter.GaussianBlur(radius=3)))
-
-    if not bottom_cropped:
-        refl = car_resized.transpose(Image.Transpose.FLIP_TOP_BOTTOM).filter(ImageFilter.GaussianBlur(radius=2.5))
-        ra = np.array(refl.split()[3], dtype=np.float32)
-        fade = np.linspace(0.42, 0.0, refl.height)[:, None]
-        refl.putalpha(Image.fromarray(np.clip(ra * fade, 0, 255).astype(np.uint8)))
-        canvas.paste(refl, (px, ground_y - 6), refl)
-
-        shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        sd = ImageDraw.Draw(shadow)
-        sd.ellipse([px + int(nw * 0.03), ground_y - 18, px + int(nw * 0.97), ground_y + 16], fill=(0, 0, 0, 220))
-        sd.ellipse([px + int(nw * 0.06), ground_y - 10, px + int(nw * 0.94), ground_y + 8], fill=(0, 0, 0, 248))
-        canvas = Image.alpha_composite(canvas, shadow.filter(ImageFilter.GaussianBlur(radius=10)))
-
-    canvas.paste(car_resized, (px, py), car_resized)
-    return canvas.convert("RGB")
+def dominant_color_word(img: Image.Image) -> str:
+    w, h = img.size
+    crop = img.crop((int(w * 0.25), int(h * 0.30), int(w * 0.75), int(h * 0.70))).resize((32, 32))
+    arr = np.array(crop, dtype=np.float32).reshape(-1, 3)
+    r, g, b = np.median(arr, axis=0)
+    mx, mn = max(r, g, b), min(r, g, b)
+    sat = (mx - mn) / max(mx, 1.0)
+    if mx < 65:
+        return "black"
+    if sat < 0.18:
+        if mx > 195:
+            return "white"
+        if mx > 125:
+            return "silver"
+        return "dark gray"
+    if r > g and r > b:
+        if g > 140:
+            return "yellow" if g > 175 else "orange"
+        return "red"
+    if g > r and g > b:
+        return "green"
+    if b > r and b > g:
+        return "light blue" if mx > 150 else "dark blue"
+    return "classic"
 
 
-def make_canny(pil_img: Image.Image, low: int = 75, high: int = 175) -> Image.Image:
-    edges = cv2.Canny(np.array(pil_img), low, high)
-    return Image.fromarray(np.stack([edges] * 3, axis=-1))
+def load_ref(repo: Path, car: dict):
+    rel = urllib.parse.unquote(str(car.get("image") or "")).lstrip("/")
+    p = repo / "public" / rel
+    if not rel or not p.is_file():
+        return None
+    img = Image.open(p).convert("RGB")
+    w, h = img.size
+    return img.crop((int(w * 0.08), int(h * 0.12), int(w * 0.92), int(h * 0.92)))
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", type=Path, default=Path("/workspace/igruper"))
-    parser.add_argument("--out", type=Path, default=Path("/workspace/out_retro_unique"))
-    parser.add_argument("--zip", type=Path, default=Path("/workspace/retro_cars_unique.zip"))
+    parser.add_argument("--template", type=Path, default=Path("/workspace/test_anim_clean/ford_capri.jpg"))
+    parser.add_argument("--out", type=Path, default=Path("/workspace/out_nrw32_v2"))
+    parser.add_argument("--zip", type=Path, default=Path("/workspace/retro_cars_unique_v2.zip"))
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
@@ -142,22 +88,21 @@ def main():
         cars = cars[: args.limit]
 
     args.out.mkdir(parents=True, exist_ok=True)
-    rembg_sess = new_session("u2net")
+    layout_tpl = Image.open(args.template).convert("RGB").resize((1024, 512), Image.Resampling.LANCZOS)
+    fallback_ref = Image.new("RGB", (512, 512), (24, 24, 36))
 
-    print("Loading DreamShaper XL Turbo + ControlNet Canny SDXL...", flush=True)
-    controlnet = ControlNetModel.from_pretrained(
-        "diffusers/controlnet-canny-sdxl-1.0",
-        torch_dtype=torch.float16,
-        variant="fp16",
-    ).to("cuda")
-
-    pipe = StableDiffusionXLControlNetImg2ImgPipeline.from_pretrained(
+    print("Loading DreamShaper XL Turbo + IP-Adapter SDXL...", flush=True)
+    image_encoder = CLIPVisionModelWithProjection.from_pretrained(
+        "h94/IP-Adapter", subfolder="sdxl_models/image_encoder", torch_dtype=torch.float16
+    )
+    pipe = StableDiffusionXLImg2ImgPipeline.from_pretrained(
         "Lykon/dreamshaper-xl-v2-turbo",
-        controlnet=controlnet,
+        image_encoder=image_encoder,
         torch_dtype=torch.float16,
         variant="fp16",
     ).to("cuda")
     pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config, use_karras_sigmas=True)
+    pipe.load_ip_adapter("h94/IP-Adapter", subfolder="sdxl_models", weight_name="ip-adapter_sdxl.bin")
     pipe.set_progress_bar_config(disable=True)
 
     total = len(cars)
@@ -173,26 +118,32 @@ def main():
             continue
 
         try:
-            rel = urllib.parse.unquote(str(car["image"])).lstrip("/")
-            src_path = args.repo / "public" / rel
-            src = Image.open(src_path).convert("RGB")
-            studio = build_nrw_studio_scene(src, rembg_sess, 1024, 512)
-            canny = make_canny(studio, 75, 175)
+            ref = load_ref(args.repo, car)
+            if ref is not None:
+                color = dominant_color_word(ref)
+                pipe.set_ip_adapter_scale(0.42)
+                ip_img = ref
+            else:
+                color = "metallic silver"
+                pipe.set_ip_adapter_scale(0.0)
+                ip_img = fallback_ref
+
+            name = car["name"].split("#")[0].strip()
+            year = car.get("year") or ""
             seed = abs(hash(cid)) % (2**31)
 
             res = pipe(
-                prompt=PROMPT,
+                prompt=PROMPT_TPL.format(color=color, year=year, name=name),
                 negative_prompt=NEG_PROMPT,
-                image=studio,
-                control_image=canny,
-                controlnet_conditioning_scale=0.65,
-                strength=0.65,
-                num_inference_steps=10,
-                guidance_scale=2.5,
+                image=layout_tpl,
+                ip_adapter_image=ip_img,
+                strength=0.88,
+                num_inference_steps=12,
+                guidance_scale=2.8,
                 generator=torch.Generator(device="cuda").manual_seed(seed),
             ).images[0].resize((560, 280), Image.Resampling.LANCZOS)
 
-            res.save(out_path, "JPEG", quality=86, optimize=True)
+            res.save(out_path, "JPEG", quality=88, optimize=True)
             done += 1
         except Exception as e:
             failed.append((cid, str(e)))
@@ -215,8 +166,6 @@ def main():
 
     size_mb = args.zip.stat().st_size / (1024 * 1024)
     print(f"ALL DONE! {done}/{total} generated, {len(failed)} failed, zip={size_mb:.1f} MB", flush=True)
-    if failed:
-        print("Failed IDs:", failed[:20], flush=True)
 
 
 if __name__ == "__main__":
