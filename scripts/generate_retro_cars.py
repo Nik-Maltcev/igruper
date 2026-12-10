@@ -359,8 +359,13 @@ def main():
     parser.add_argument("--delay", type=float, default=0.3)
     parser.add_argument("--steps", type=int, default=8)
     parser.add_argument("--model", type=str, default="")
+    parser.add_argument("--out", type=str, default="")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
+
+    out_dir = Path(args.out) if args.out else OUT_DIR
+    if not out_dir.is_absolute():
+        out_dir = ROOT / out_dir
 
     if not args.model:
         if args.provider == "cloudflare":
@@ -392,18 +397,18 @@ def main():
             print(f'PowerShell: $env:{env_name}="ваш_ключ"; python scripts/generate_retro_cars.py --provider {args.provider} --style {args.style} --limit 5')
         sys.exit(1)
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     cars = json.loads(CARS_PATH.read_text(encoding="utf-8"))
 
     queue = [c for c in cars if (not args.year or int(c.get("year") or 0) == args.year)]
     if not args.force:
-        queue = [c for c in queue if not (OUT_DIR / f"{c['id']}.jpg").exists()]
+        queue = [c for c in queue if not (out_dir / f"{c['id']}.jpg").exists()]
     if args.limit > 0:
         queue = queue[: args.limit]
 
     print(
         f"🎨 Старт ({args.provider}, {args.style}, модель {args.model}, потоков {args.workers}): "
-        f"к обработке {len(queue)} из {len(cars)} авто.",
+        f"к обработке {len(queue)} из {len(cars)} авто -> {out_dir}",
         flush=True,
     )
 
@@ -416,7 +421,7 @@ def main():
     def process_one(car: dict):
         if stop_flag:
             return None
-        out_file = OUT_DIR / f"{car['id']}.jpg"
+        out_file = out_dir / f"{car['id']}.jpg"
         img_bytes = generate_with_retry(car, args, api_key, account_id)
         out_file.write_bytes(optimize_car_card(img_bytes))
         if args.delay > 0:
@@ -451,7 +456,7 @@ def main():
                         pending.cancel()
                     break
 
-    print(f"\n🏁 Готово! Успешно: {done}, ошибок: {failed}. Папка: {OUT_DIR}")
+    print(f"\n🏁 Готово! Успешно: {done}, ошибок: {failed}. Папка: {out_dir}")
 
 
 if __name__ == "__main__":

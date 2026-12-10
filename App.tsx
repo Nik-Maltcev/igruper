@@ -96,10 +96,18 @@ const App = () => {
   };
 
   const handleToggleArtMode = () => {
-    const next: CarArtMode = artMode === 'retro' ? 'photo' : 'retro';
+    const next: CarArtMode =
+      artMode === 'retro' ? 'synth' : artMode === 'synth' ? 'photo' : 'retro';
     setCarArtMode(next);
     setArtMode(next);
   };
+
+  const artButtonMeta: Record<CarArtMode, { label: string; border: string; color: string }> = {
+    retro: { label: '🎨 АРТ 1', border: '#00ffaa', color: '#00ffaa' },
+    synth: { label: '🌌 АРТ 2', border: '#ff44cc', color: '#ff66dd' },
+    photo: { label: '📷 ФОТО', border: '#5555ff', color: '#aaaaff' },
+  };
+  const artBtn = artButtonMeta[artMode];
 
   // Значок кубка чемпиона в аккаунте (виден сбоку всегда, в т.ч. в других комнатах и новых играх)
   const trophies = getUserTrophies(authUser);
@@ -128,12 +136,12 @@ const App = () => {
         className="retro-btn text-[8px] py-1 px-2"
         style={{
           backgroundColor: '#1a1a2e',
-          border: `2px solid ${artMode === 'retro' ? '#00ffaa' : '#5555ff'}`,
-          color: artMode === 'retro' ? '#00ffaa' : '#aaaaff',
+          border: `2px solid ${artBtn.border}`,
+          color: artBtn.color,
         }}
-        title="Переключить стиль карточек авто: Ретро-пиксельарт / Оригинальные фото"
+        title="Переключить стиль карточек авто: АРТ 1 (32-bit) / АРТ 2 (синтвейв) / Оригинальные фото"
       >
-        {artMode === 'retro' ? '🎨 РЕТРО' : '📷 ФОТО'}
+        {artBtn.label}
       </button>
       <button
         onClick={handleToggleSound}

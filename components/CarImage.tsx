@@ -4,6 +4,7 @@ import {
   CarArtMode,
   getCarArtMode,
   getRetroCarImagePath,
+  getSynthRetroCarImagePath,
   getUniqueRetroCarImagePath,
   subscribeCarArtMode,
 } from '../services/carArt';
@@ -15,29 +16,46 @@ interface CarImageProps {
 
 const CarImage: React.FC<CarImageProps> = ({ car, className = 'w-full h-full object-cover' }) => {
   const [mode, setMode] = useState<CarArtMode>(() => getCarArtMode());
-  // 0 = уникальная ретро-карточка (/retro_cars_unique/<id>.jpg),
-  // 1 = архетип (/retro_cars/<archetype>.jpg), 2 = заглушка
-  const [retroStage, setRetroStage] = useState<0 | 1 | 2>(0);
+  // Этапы отката:
+  // mode === 'retro': 0 = /retro_cars_unique/<id>.jpg, 1 = /retro_cars/<archetype>.jpg, 2 = заглушка
+  // mode === 'synth': 0 = /retro_cars_cf/<id>.jpg, 1 = /retro_cars_unique/<id>.jpg, 2 = архетип, 3 = заглушка
+  const [stage, setStage] = useState<number>(0);
 
   useEffect(() => subscribeCarArtMode(setMode), []);
   useEffect(() => {
-    setRetroStage(0);
+    setStage(0);
   }, [car.id, car.originalId, mode]);
 
-  const isRetro = mode === 'retro';
+  const synthSrc = getSynthRetroCarImagePath(car);
   const uniqueSrc = getUniqueRetroCarImagePath(car);
   const archetypeSrc = getRetroCarImagePath(car);
   const placeholderSrc = `https://placehold.co/400x200/111/555?text=${encodeURIComponent(car.name.substring(0, 12))}`;
 
   let src: string;
-  if (!isRetro) {
-    src = car.image;
-  } else if (retroStage === 0 && uniqueSrc) {
-    src = uniqueSrc;
-  } else if (retroStage <= 1) {
-    src = archetypeSrc;
+  let isArchetype = false;
+
+  if (mode === 'photo') {
+    src = stage === 0 ? car.image : placeholderSrc;
+  } else if (mode === 'synth') {
+    if (stage === 0 && synthSrc) {
+      src = synthSrc;
+    } else if (stage <= 1 && uniqueSrc) {
+      src = uniqueSrc;
+    } else if (stage <= 2) {
+      src = archetypeSrc;
+      isArchetype = true;
+    } else {
+      src = placeholderSrc;
+    }
   } else {
-    src = placeholderSrc;
+    if (stage === 0 && uniqueSrc) {
+      src = uniqueSrc;
+    } else if (stage <= 1) {
+      src = archetypeSrc;
+      isArchetype = true;
+    } else {
+      src = placeholderSrc;
+    }
   }
 
   return (
@@ -45,17 +63,19 @@ const CarImage: React.FC<CarImageProps> = ({ car, className = 'w-full h-full obj
       src={src}
       alt={car.name}
       className={className}
-      style={isRetro && retroStage === 1 ? { imageRendering: 'pixelated' } : undefined}
+      style={isArchetype ? { imageRendering: 'pixelated' } : undefined}
       onError={(e) => {
-        if (isRetro) {
-          if (retroStage === 0 && uniqueSrc) {
-            setRetroStage(1);
-            return;
-          }
-          if (retroStage <= 1) {
-            setRetroStage(2);
-            return;
-          }
+        if (mode === 'synth' && stage < 3) {
+          setStage((s) => s + 1);
+          return;
+        }
+        if (mode === 'retro' && stage < 2) {
+          setStage((s) => s + 1);
+          return;
+        }
+        if (mode === 'photo' && stage < 1) {
+          setStage(1);
+          return;
         }
         const img = e.currentTarget;
         img.onerror = null;

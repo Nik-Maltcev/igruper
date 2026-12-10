@@ -1,6 +1,6 @@
 import { Car } from '../types';
 
-export type CarArtMode = 'retro' | 'photo';
+export type CarArtMode = 'retro' | 'synth' | 'photo';
 
 export type CarArchetype =
   | 'coupe_classic'
@@ -19,10 +19,14 @@ export type CarArchetype =
 
 const STORAGE_KEY = 'skm_car_art_mode';
 
-let currentMode: CarArtMode =
-  typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEY) === 'photo'
-    ? 'photo'
-    : 'retro';
+function readInitialMode(): CarArtMode {
+  if (typeof localStorage === 'undefined') return 'retro';
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved === 'photo' || saved === 'synth' || saved === 'retro') return saved;
+  return 'retro';
+}
+
+let currentMode: CarArtMode = readInitialMode();
 
 const listeners = new Set<(mode: CarArtMode) => void>();
 
@@ -151,6 +155,16 @@ export function getUniqueRetroCarImagePath(
   const key = car.originalId || car.id;
   if (!key) return null;
   return `/retro_cars_unique/${encodeURIComponent(key)}.jpg`;
+}
+
+// Путь к альтернативному синтвейв-паку (Cloudflare FLUX.1-schnell, public/retro_cars_cf/<id>.jpg).
+// Если карточка ещё не сгенерирована, CarImage плавно откатывается на retro_cars_unique.
+export function getSynthRetroCarImagePath(
+  car: Pick<Car, 'id' | 'originalId'>,
+): string | null {
+  const key = car.originalId || car.id;
+  if (!key) return null;
+  return `/retro_cars_cf/${encodeURIComponent(key)}.jpg`;
 }
 
 // Набор гармоничных сдвигов оттенка, чтобы соседние машины одного кузова
