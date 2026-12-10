@@ -1,0 +1,1418 @@
+[
+  {
+    "id": "bmw_1800",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.32,
+    "desc": "1964 classic BMW 1800 sedan, single round headlight on each side only, bright chrome front grille, clean classic paint",
+    "note": "сделать только по одной фаре и хромированную решетку радиатора"
+  },
+  {
+    "id": "bmw_1800_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1968 BMW 1800 four-door sedan, four doors, calm solid single-color paint, no stripes, classic family sedan",
+    "note": "сделать четырёхдверной, то есть седаном, монотонной, спокойной"
+  },
+  {
+    "id": "bmw_2002",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "1970 BMW 2002 four-door sedan, four doors, clean classic paint, no stripes",
+    "note": "сделать четырёхдверной, то есть седаном"
+  },
+  {
+    "id": "bmw_3200_cs",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1960 BMW 3200 CS classic coupe, single round headlight on each side only, smooth flowing vintage 1960s body lines",
+    "note": "сделать только по одной круглой фаре с каждой стороны и более плавные более классические очертания"
+  },
+  {
+    "id": "bmw_700_rs",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1960 BMW 700 RS open-top convertible roadster race car, no roof, colorful vintage racing livery",
+    "note": "сделать более красочной гоночной и открытым родстером"
+  },
+  {
+    "id": "chevrolet_biscayne",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1960 Chevrolet Biscayne four-door sedan, four doors, classic 1960s American sedan",
+    "note": "сделать четырёхдверной, то есть седаном"
+  },
+  {
+    "id": "chevrolet_biscayne_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1966 Chevrolet Biscayne two-door coupe, two doors, classic American coupe",
+    "note": "сделать двухдверным"
+  },
+  {
+    "id": "chevrolet_camaro_ss_396",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1970 Chevrolet Camaro SS 396 muscle coupe, solid pure glossy black paint, no stripes",
+    "note": "покрасить в монотонный черный"
+  },
+  {
+    "id": "chevrolet_caprice",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1966 Chevrolet Caprice four-door sedan, four doors, classic American sedan",
+    "note": "сделать четырёхдверной, то есть седаном"
+  },
+  {
+    "id": "chevrolet_impala",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1960 Chevrolet Impala classic car, solid pure white paint, completely blank paint with no stripes",
+    "note": "сделать белым цветом без всяких полос"
+  },
+  {
+    "id": "chevrolet_impala_ss_z33_mk_ii_427_nascar_race_car",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1964 Chevrolet Impala SS 427 NASCAR race car, white body with vintage racing numbers and racing decals",
+    "note": "сделать белого цвета,но более гоночной с надписями"
+  },
+  {
+    "id": "chevrolet_k10_4x4",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1960 Chevrolet K10 4x4 pickup truck, solid clean sky-blue paint, no stripes",
+    "note": "сделать просто голубым цветом"
+  },
+  {
+    "id": "citroen_id_19_rally_car",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1968 Citroen ID 19 classic rally car, crisp sharp detail, metallic gray paint with vintage rally racing decals and numbers",
+    "note": "улучшить качество если можно и покрасить в серый с гоночными надписями"
+  },
+  {
+    "id": "citroen_sm",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.35,
+    "desc": "1970 Citroen SM sleek French grand tourer coupe, clean classic metallic paint",
+    "note": ""
+  },
+  {
+    "id": "ferrari_365_california",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "1966 Ferrari 365 California elegant classic grand tourer, soft pastel pale yellow paint, calm non-racing road car",
+    "note": "сделать нежно-желтым, не спортивным"
+  },
+  {
+    "id": "ford_bronco_2_8",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1970 Ford Bronco classic 4x4 SUV, solid monotone medium gray paint, no stripes",
+    "note": "покрасить в монотонный серый"
+  },
+  {
+    "id": "ford_falcon",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1960 Ford Falcon four-door sedan, four doors, classic compact 1960s sedan",
+    "note": "сделать четырёхдверной, то есть седаном"
+  },
+  {
+    "id": "ford_falcon_3",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1966 Ford Falcon two-door coupe, two doors, symmetric equal headlights on left and right",
+    "note": "сделать одинаковое количество фар с каждой стороны и не 4, а 2 двери."
+  },
+  {
+    "id": "ford_galaxie",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1960 Ford Galaxie four-door sedan, four doors, classic full-size American sedan",
+    "note": "сделать четырёхдверной, то есть седаном"
+  },
+  {
+    "id": "porsche_718_rs_60_spyder",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1960 Porsche 718 RS 60 Spyder open-top convertible roadster, no roof, low windshield, classic silver",
+    "note": "сделать с открытым верхом, то есть родстером"
+  },
+  {
+    "id": "porsche_910_6_coup",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.2,
+    "desc": "1966 Porsche 910/6 elongated low-slung aerodynamic prototype race coupe, long sleek racing tail",
+    "note": "сделать более удлиненный гоночный вариант"
+  },
+  {
+    "id": "porsche_911_2_0_2",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1966 Porsche 911 classic coupe, calm solid British racing green paint, no stripes",
+    "note": "покрасить в спокойный зеленый цвет"
+  },
+  {
+    "id": "porsche_911_s_2_0_coupe_rallye",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1970 Porsche 911 S 2.0 rally coupe, bright red paint with vintage rally racing stickers and numbers",
+    "note": "покрасить в красный с гоночными наклейками и надписями"
+  },
+  {
+    "id": "porsche_914",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "1970 Porsche 914 mid-engine targa, completely flat smooth front hood with hidden closed pop-up headlights, NO round headlights",
+    "note": "убрать круглые фары"
+  },
+  {
+    "id": "porsche_914_6",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "1970 Porsche 914/6 mid-engine targa, completely flat smooth front hood with hidden closed pop-up headlights, NO round headlights",
+    "note": "убрать круглые фары"
+  },
+  {
+    "id": "renault_4",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1960 classic Renault 4 hatchback, clean solid paint with NO orange stripes, simple plain round emblem on grille",
+    "note": "убрать оранжевые полосы, заменить эмблему на круг"
+  },
+  {
+    "id": "renault_alpine_a110",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1968 vintage 1960s Alpine A110 classic French sports coupe, light sky-blue paint, retro 1960s styling",
+    "note": "сделать дизайн 60-ых годов, цвет светло-голубой"
+  },
+  {
+    "id": "renault_caravelle",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1964 Renault Caravelle open-top two-door convertible roadster, no roof, pastel pink paint",
+    "note": "сделать открытым двухдверным родстером. покрасить в розовый"
+  },
+  {
+    "id": "renault_floride_s",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "1962 Renault Floride S classic French coupe, single round headlight on each side only",
+    "note": "сделать по одной круглой фаре только"
+  },
+  {
+    "id": "renault_rodeo_4",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.18,
+    "desc": "1970 Renault Rodeo 4 small boxy utility 4x4 off-road SUV jeep, high ground clearance, rugged off-road tires",
+    "note": "переделать в маленький внедорожник"
+  },
+  {
+    "id": "bmw_2002_turbo_deutsche_rundstreckenmeisterschaft",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "1978 BMW 2002 Turbo DRM race car, aggressive widebody racing aero kit and huge rear racing wing, dark navy blue paint",
+    "note": "сделать очень крутой аэрообвес и антикрыло гоночное покрасить в темно-синий"
+  },
+  {
+    "id": "bmw_3_0_cs",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1972 BMW 3.0 CS coupe, symmetric twin round headlights (2 left and 2 right), solid clean paint with NO stripes",
+    "note": "сделать без полоск и по две фары"
+  },
+  {
+    "id": "bmw_3_0_csl_race_car",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1976 BMW 3.0 CSL race car, crisp white paint with red and blue motorsport racing stripes, racing aero kit",
+    "note": "сделать белой с красными и синими гоночными полосами"
+  },
+  {
+    "id": "bmw_530i_sedan",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.2,
+    "desc": "1976 vintage 1970s BMW E12 530i four-door sedan, old-fashioned boxy 1970s styling, classic chrome bumpers",
+    "note": "сделать старомодным в стиле 70-ых"
+  },
+  {
+    "id": "bmw_733i",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1978 BMW E23 733i luxury sedan, symmetric equal twin round headlights (2 left and 2 right)",
+    "note": "сделать одинаковое количество фар"
+  },
+  {
+    "id": "bmw_csl_art_car_by_frank_stella",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "1976 BMW 3.0 CSL racing art car, crisp white paint with black geometric grid lines, aggressive widebody racing aero kit and big wing",
+    "note": "сделать белого цвета и более гоночной, с более выраженным аэрообвесом"
+  },
+  {
+    "id": "chevrolet_corvette_stingray_roadster_corvette_summer",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1978 Chevrolet Corvette Stingray custom widebody roadster, dramatic flared fenders, bold custom sculpted aero bodykit, extra wide stance",
+    "note": "сделать аэрообвес более вычурным а машину шире"
+  },
+  {
+    "id": "chevrolet_monza_mirage",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1978 Chevrolet Monza Mirage coupe, bright red paint with bold black racing stripes",
+    "note": "сделать красной с черными полосами"
+  },
+  {
+    "id": "citroen_cx_2200_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1980 Citroen CX 2200 large four-door family fastback hatchback, light blue paint, long sleek family car",
+    "note": "сделать более крупным семейным хэтчбеком светло-синего цвета"
+  },
+  {
+    "id": "citroen_cx_2400_gti_rally_car",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1978 Citroen CX 2400 GTi rally car, lifted higher rally suspension, chunky off-road gravel tires, rally lights",
+    "note": "сделать раллийной на внедорожных шинах и более высокой"
+  },
+  {
+    "id": "citroen_faf",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.18,
+    "desc": "1976 Citroen FAF boxy rugged utility 4x4 off-road SUV jeep, high ground clearance, knobby off-road tires",
+    "note": "сделать внедорожником"
+  },
+  {
+    "id": "citroen_sm_rally_car",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1972 Citroen SM rally race car, lifted higher ground clearance, chunky off-road rally tires, racing decals and rally fog lights",
+    "note": "сделать более раллийной, повыше клиренс, гоночные надписи, внедорожные шины"
+  },
+  {
+    "id": "ferrari_308_gtb_turbo_group_5_by_carma",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1980 Ferrari 308 GTB Turbo Group 5 silhouette race car, extreme widebody racing aero kit and huge rear wing, pure red paint with number 01",
+    "note": "сделать более крутой аэрообвес, покрасить в чисто красный цвет с номером 01"
+  },
+  {
+    "id": "ferrari_mondial_8",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1980 Ferrari Mondial 8 coupe, solid monotone bright scarlet red paint, no stripes",
+    "note": "перекрасить в монотонный алый цвет"
+  },
+  {
+    "id": "ford_capri_turbo_drm_group_5",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1978 Ford Capri Turbo DRM Group 5 race car, extra wide flared widebody racing aero kit, huge front splitter and rear wing",
+    "note": "сделать более широкой и с более крутым аэрообвесом"
+  },
+  {
+    "id": "ford_fiesta_3",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1980 Ford Fiesta classic hatchback, solid deep eggplant purple paint, no stripes",
+    "note": "перекрасить в баклажанный цвет"
+  },
+  {
+    "id": "ford_thunderbird_silver_anniversary",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1980 Ford Thunderbird classic coupe, solid metallic silver paint, no stripes",
+    "note": "перекрасить в серебристый металик без полос"
+  },
+  {
+    "id": "lamborghini_cheetah",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.18,
+    "desc": "1978 Lamborghini Cheetah open-top military 4x4 off-road SUV buggy, no roof, roll cage, huge off-road tires",
+    "note": "сделать открытым внедорожником"
+  },
+  {
+    "id": "porsche_911_safari_rally",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1978 Porsche 911 Safari rally car, crisp white paint, lifted high rally suspension, chunky off-road tires, front rally lights",
+    "note": "сделать белой и более раллийной, повыше на внедорожных шинах"
+  },
+  {
+    "id": "porsche_911_turbo_rs",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1976 Porsche 911 Turbo RS coupe, metallic gray paint with sporty red stripes",
+    "note": "сделать серым с красными спортивными полосками"
+  },
+  {
+    "id": "porsche_914_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1974 Porsche 914 calm stock road car, purple paint, flat smooth hood with closed hidden headlights, NO bulging headlights",
+    "note": "сделать менее спортивным фиолетового цвета, фары не выпуклые, закрытые"
+  },
+  {
+    "id": "porsche_914_3",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1976 Porsche 914 calm stock road car, blue paint, flat smooth hood with closed hidden headlights, NO bulging headlights",
+    "note": "сделать менее спортивным синего цвета, фары не выпуклые"
+  },
+  {
+    "id": "porsche_917_road_car",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.35,
+    "desc": "1974 Porsche 917 supercar, full entire car completely fitting inside frame with generous margins, nothing cropped",
+    "note": "сделать цельным, чтоб влезал в картинку. дизайн не менять"
+  },
+  {
+    "id": "porsche_935_78_moby_dick",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1978 Porsche 935/78 Moby Dick long-tail Le Mans race car, very long rear tail with huge rear wing, flat slantnose front with NO bulging headlights, white with racing decals",
+    "note": "сделать длинный зад с огромным антикрылом и гоночный обвес. фары не выпуклые. покрасить в белый с надписями"
+  },
+  {
+    "id": "porsche_935_k3",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1980 Porsche 935 K3 race car, flat slantnose front with NO round headlights on fenders, wide flared wheel arch fenders",
+    "note": "убрать круглые фары сделать расширители колесныъ арок"
+  },
+  {
+    "id": "renault_17",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1972 Renault 17 calm non-sporty classic coupe, lemon yellow paint, stock street car",
+    "note": "сделать неспортивным лимонного цвета"
+  },
+  {
+    "id": "renault_17_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1976 Renault 17 calm non-sporty classic coupe, pale pastel green paint, stock street car",
+    "note": "сделать неспортивным бледно-зеленого цвета"
+  },
+  {
+    "id": "renault_18",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1978 Renault 18 four-door family sedan, four doors, classic 1970s sedan",
+    "note": "сделать четырехдверным седаном"
+  },
+  {
+    "id": "renault_30_tx",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1978 Renault 30 TX calm non-sporty four-door family sedan, rear doors clearly visible, NO aero bodykit, NO spoiler",
+    "note": "сделать не спортивной, прибавить задние двери, уьрать аэрообвес"
+  },
+  {
+    "id": "renault_30_tx_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1980 Renault 30 TX large four-door family hatchback, olive green paint, calm stock family car",
+    "note": "сделать более семейным крупным хэтчбеком оливкового цвета"
+  },
+  {
+    "id": "renault_5",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1972 vintage early 1970s Renault 5 classic boxy mini hatchback, old-fashioned retro 1970s bumpers and details",
+    "note": "сделать более старомодным"
+  },
+  {
+    "id": "renault_5_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1974 vintage early 1970s Renault 5 classic boxy mini hatchback, old-fashioned retro 1970s styling",
+    "note": "сделать более старомодным"
+  },
+  {
+    "id": "renault_5_3",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1976 vintage 1970s Renault 5 classic boxy mini hatchback, old-fashioned retro 1970s styling",
+    "note": "сделать более старомодным"
+  },
+  {
+    "id": "renault_marcadier_savane",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.18,
+    "desc": "1974 Renault Marcadier Savane rugged 4x4 off-road utility SUV buggy, high clearance, knobby tires",
+    "note": "сделать внедорожником"
+  },
+  {
+    "id": "renault_rodeo_6_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.18,
+    "desc": "1980 Renault Rodeo 6 lightweight compact 4x4 off-road utility SUV jeep, high ground clearance",
+    "note": "сделать легким внедорожником"
+  },
+  {
+    "id": "bmw_alpina_c2_2_5",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1986 BMW E30 Alpina C2 2.5 coupe, symmetric twin round headlights (exact 2 left and 2 right), solid metallic sky-blue paint with NO stripes",
+    "note": "сделать одинаковое количество фар, покрасить в голубой металлик без полосок"
+  },
+  {
+    "id": "chevrolet_bonanza",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1990 Chevrolet Bonanza rugged 4x4 SUV, classic round headlights",
+    "note": "сделать круглые фары"
+  },
+  {
+    "id": "chevrolet_corvette_6",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1982 Chevrolet Corvette C3 coupe, solid glossy bright red paint, no stripes",
+    "note": "порасить в красный"
+  },
+  {
+    "id": "chevrolet_corvette_indy_concept",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1986 Chevrolet Corvette Indy futuristic wedge concept supercar, ultra sleek smooth flush headlights, futuristic aero canopy",
+    "note": "сделать более футуристичным, плавные фары"
+  },
+  {
+    "id": "chevrolet_k20_scottsdale",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1988 Chevrolet K20 Scottsdale wide pickup truck, taller vertical stacked headlights, wider muscular stance, solid pure red paint",
+    "note": "сделать фары более вертикальными, машину шире и полностью красной"
+  },
+  {
+    "id": "citroen_bx_4_tc",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1986 Citroen BX 4TC rally hatchback, solid dark navy blue paint, NO stripes",
+    "note": "покрасить в тёмно-синий,без полосок"
+  },
+  {
+    "id": "ferrari_288_gto_evoluzione",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1986 Ferrari 288 GTO Evoluzione race supercar, very low wide aggressive racing stance, bright scarlet red solid paint with NO stripes",
+    "note": "сделать более низкой, более гоночной, шире. ярко-алого цвета без полос"
+  },
+  {
+    "id": "ferrari_308_gtb_group_b_by_michelotto",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1984 Ferrari 308 GTB Group B rally race car, lifted higher rally suspension, protective metal wire mesh grilles over headlights, white paint with red rally geometric patterns",
+    "note": "сделать более раллийной, с защитными решетками на фарах и более высокой подвесой, покрасить в белый с красными узорами"
+  },
+  {
+    "id": "ford_c100",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.2,
+    "desc": "1982 Ford C100 Group C prototype race car, ultra low wide aerodynamic racing body, huge rear wing spoiler, white paint with light blue racing stripes",
+    "note": "сделать очень низкой, гоночной с огромным спойлером , покрасить в белый с голубыми полосами"
+  },
+  {
+    "id": "ford_escort",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1986 Ford Escort four-door family sedan, four doors, pale light blue paint, no stripes",
+    "note": "сделать четырёхдверным седаном, покрасить в бледно-синий"
+  },
+  {
+    "id": "ford_escort_rs1600i",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1982 Ford Escort RS1600i hatchback, solid pure white paint, no stripes",
+    "note": "покрасить в белый"
+  },
+  {
+    "id": "ford_fiesta_xr2i",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1990 Ford Fiesta XR2i hot hatch, bright red paint with white racing patterns and stripes",
+    "note": "сделать красной и в белых гоночных узорах"
+  },
+  {
+    "id": "ford_f_150_xlt",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1988 Ford F-150 XLT pickup truck, smoother rounded body lines, amber turn signals positioned on outer sides of headlights (not underneath), solid monotone blue paint",
+    "note": "сделать поворотники не снизу фар а по бокам, кузов более плавный, покрасить в монотонный синий"
+  },
+  {
+    "id": "ford_sierra",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1982 Ford Sierra four-door family sedan, four doors clearly visible",
+    "note": "сделать четырёхдверным седаном"
+  },
+  {
+    "id": "ford_sierra_cosworth_4_4",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1990 Ford Sierra RS Cosworth 4x4 four-door sports sedan, four doors, glossy black paint",
+    "note": "сделать четырёхдверным седаном черного цвета"
+  },
+  {
+    "id": "lamborghini_lma_002",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.18,
+    "desc": "1982 Lamborghini LMA 002 boxy military 4x4 off-road SUV pickup truck, high ground clearance, knobby off-road tires, pure solid white paint",
+    "note": "сделать внедорожником, покрасить в чисто-белый цвет"
+  },
+  {
+    "id": "lamborghini_lm_001",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.2,
+    "desc": "1982 Lamborghini LM 001 rugged boxy 4x4 off-road SUV truck, lifted taller off-road stance, larger bulky rear section, knobby tires",
+    "note": "сделать более внедорожным, повыше,зад побольше"
+  },
+  {
+    "id": "lamborghini_lm_002",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.18,
+    "desc": "1986 Lamborghini LM 002 boxy luxury military 4x4 off-road SUV truck, high ground clearance, big off-road tires",
+    "note": "сделать внедорожником"
+  },
+  {
+    "id": "porsche_911_6",
+    "mode": "copy",
+    "copy_from": "porsche_911_5",
+    "ip_scale": 0.0,
+    "desc": "1994 Porsche 911 coupe, solid pure bright yellow paint, clean smooth body, no stripes",
+    "note": "сделать копию porsche_911_5 только чисто жёлтого цвета"
+  },
+  {
+    "id": "porsche_911_carrera_3_2_4_4_paris_dakar",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.2,
+    "desc": "1984 Porsche 911 Carrera 4x4 Paris-Dakar rally car, lifted high off-road suspension, big knobby off-road rally tires, rally mudflaps",
+    "note": "сделать раллийную более высокую версию на внедорожных шинах"
+  },
+  {
+    "id": "porsche_935_81_moby_dick",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1982 Porsche 935/81 Moby Dick long-tail race car, flat slantnose front with NO bulging headlights, elongated long rear racing tail",
+    "note": "убрать выпуклые фары, сделать зад более длинным"
+  },
+  {
+    "id": "porsche_935_strassenversion",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1984 Porsche 935 Strassenversion slantnose coupe, flat smooth front fenders with NO round headlights",
+    "note": "убрать круглые фары"
+  },
+  {
+    "id": "porsche_959",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "1988 Porsche 959 supercar, longer sleeker wider stance, wide rear fenders",
+    "note": "сделать более длинной и шрокой"
+  },
+  {
+    "id": "porsche_961",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1986 Porsche 961 race car, flush smooth non-bulging headlights, extra wide racing body, prominent large rear spoiler and front aero",
+    "note": "сделать фарыы не выпуклыми, машину более широкой, спойлеры более выраженными"
+  },
+  {
+    "id": "renault_11",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1982 Renault 11 four-door sedan, four doors clearly visible",
+    "note": "сделать четырёхдверным седаном"
+  },
+  {
+    "id": "renault_11_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1986 Renault 11 four-door sedan, four doors, dark burgundy maroon paint",
+    "note": "сделать четырёхдверным седаном, покрасить в тёмно-бордовый"
+  },
+  {
+    "id": "renault_11_turbo",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1984 Renault 11 Turbo four-door sedan, four doors, pale lilac lavender paint, NO stripes",
+    "note": "сделать четырёхдверным седаном, покрасить в бледно-сиреневый без полосок"
+  },
+  {
+    "id": "renault_18_turbo_mt_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1982 Renault 18 Turbo four-door sedan, four doors, solid monotone light gray paint",
+    "note": "сделать четырёхдверным седаном, покрасить в светло-серый монотонный"
+  },
+  {
+    "id": "renault_19",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "1988 Renault 19 compact car, slimmer narrower rectangular headlights, solid pure white paint",
+    "note": "сделать фары более узкими, покрасить в чисто белый цвет"
+  },
+  {
+    "id": "renault_19_16s",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1990 Renault 19 16S four-door sedan, four doors, glossy black paint",
+    "note": "сделать четырёхдверным седаном черного цвета"
+  },
+  {
+    "id": "renault_19_chamade",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1990 Renault 19 Chamade four-door sedan, four doors, solid clean paint with NO stripes",
+    "note": "сделать четырёхдверным седаном без полосок"
+  },
+  {
+    "id": "renault_25",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1984 Renault 25 executive four-door sedan, four doors, deep dark cherry red paint",
+    "note": "сделать четырёхдверным седаном тёмно-вишневого цвета"
+  },
+  {
+    "id": "renault_25_v6_turbo",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1986 Renault 25 V6 Turbo executive four-door sedan, four doors, rich burgundy maroon paint",
+    "note": "сделать четырёхдверным седаном, покрасить в бордовый"
+  },
+  {
+    "id": "renault_fuego_gtl_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1984 Renault Fuego GTL family car, solid monotone sky-blue paint, larger fuller rear cabin, practical family car",
+    "note": "сделать монотонным голубым цветом, зад крупнее, семейное авто"
+  },
+  {
+    "id": "renault_rodeo_5_4х4",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.18,
+    "desc": "1986 Renault Rodeo 5 4x4 larger rugged off-road utility SUV jeep, high ground clearance, dark chocolate brown paint",
+    "note": "сделать более внедорожным, крупнее, покрасить в шоколадный тёмный цвет"
+  },
+  {
+    "id": "bmw_318is",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "1992 BMW E36 318is two-door coupe, two doors, solid pure white paint, no stripes",
+    "note": "сделать двухдверкой чисто белого цвета"
+  },
+  {
+    "id": "bmw_alpina_b12_5_0",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1992 BMW E31 Alpina B12 5.0 sleek wedge coupe, narrow slim rectangular headlights with NO round headlights, dark forest green paint",
+    "note": "сделать фары узкими без круглых, покрасить авто в темно-зеленый"
+  },
+  {
+    "id": "chevrolet_corvette_daytona_24_hour_pace_car",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "1990s retro Chevrolet Corvette pace car, older classic styling, full entire car completely fitting inside frame with margins",
+    "note": "сделать более старомодным и чтоб машина влезала в кадр"
+  },
+  {
+    "id": "chevrolet_monte_carlo_ss",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "2000 Chevrolet Monte Carlo SS coupe, smooth rounded year 2000 aerodynamic styling",
+    "note": "сделать более плавным, дизайн 2000 года"
+  },
+  {
+    "id": "chevrolet_tahoe",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1994 Chevrolet Tahoe 4x4 SUV, solid dark forest green paint, no stripes",
+    "note": "покрасить в темно-зеленый"
+  },
+  {
+    "id": "ford_escort_rs_cosworth",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1992 Ford Escort RS Cosworth rally coupe, solid bright royal blue paint, NO stripes",
+    "note": "покрасить ярко-синим без полос"
+  },
+  {
+    "id": "ford_focus_1_4",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1998 Ford Focus calm practical four-door family hatchback, NO spoiler, solid single-color medium gray paint",
+    "note": "сделать семейным, без спойлера и одноцветным серым"
+  },
+  {
+    "id": "ford_maverick",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.2,
+    "desc": "1994 Ford Maverick compact 4x4 off-road SUV, high ground clearance, boxy small SUV",
+    "note": "сделать небольши внедорожником"
+  },
+  {
+    "id": "ford_mustang_cobra_svt",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "1996 Ford Mustang SVT Cobra coupe, solid bright emerald green paint, no stripes",
+    "note": "покрасить в яркий зеленый"
+  },
+  {
+    "id": "lamborghini_diablo_gt",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2000 Lamborghini Diablo GT supercar, solid mint green paint, no stripes",
+    "note": "покрасить в мятно-зеленый"
+  },
+  {
+    "id": "lamborghini_lm_002_rally_car",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.18,
+    "desc": "1994 Lamborghini LM 002 rally 4x4 off-road SUV truck, lifted taller powerful muscular stance, big knobby off-road tires",
+    "note": "сделать внедорожником, повыше и помощнее"
+  },
+  {
+    "id": "porsche_911_7",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1996 1990s Porsche 993 911 classic coupe, older vintage 1990s Porsche design",
+    "note": "сделать более старомодным, дизайн 90-ых"
+  },
+  {
+    "id": "porsche_959s",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "1992 Porsche 959S supercar, slightly longer sleeker body, smooth flush non-bulging headlights",
+    "note": "сделать машину длинее чуть-чуить, фары не выпуклые"
+  },
+  {
+    "id": "renault_laguna_1_6",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "1994 Renault Laguna four-door family sedan, calm stock family car, NO spoilers, solid single-color paint",
+    "note": "сделать семейным без спойлеров и одноцветным"
+  },
+  {
+    "id": "renault_megane_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "2000 Renault Megane spacious four-door family car, NO spoilers, solid dark forest green paint",
+    "note": "сделать семейным, вместительным без спойлеров, покрасить в темно-зеленый"
+  },
+  {
+    "id": "renault_safrane_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "1994 Renault Safrane four-door executive sedan, four doors, calm solid medium gray paint",
+    "note": "сделать четырехдверным седаном спокойного серого цвета"
+  },
+  {
+    "id": "bmw_116i",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "2010 BMW 116i five-door family hatchback, rear doors clearly visible, solid pure white paint",
+    "note": "добавить двери, семейный хэтчбек чисто белого цыета"
+  },
+  {
+    "id": "bmw_130i_m_sport_package",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "2006 BMW 130i M Sport hatchback, dark forest green paint",
+    "note": "сделать хэтчбеком темно-зелёного цвета"
+  },
+  {
+    "id": "bmw_325ti_compact",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "2004 BMW E46 325ti Compact hatchback, dark charcoal gray paint",
+    "note": "сделать хэтчбеком темно-серого цвета"
+  },
+  {
+    "id": "bmw_m5_2",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2008 BMW E60 M5 four-door sports sedan, solid deep metallic blue paint, no stripes",
+    "note": "покрасить в синий"
+  },
+  {
+    "id": "chevrolet_colorado_3_5",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2008 Chevrolet Colorado pickup truck, solid calm medium blue paint, no stripes",
+    "note": "покрасить в спокойный синий"
+  },
+  {
+    "id": "chevrolet_cruze_wtcc",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "2010 Chevrolet Cruze WTCC touring race car, blue paint with white racing stripes",
+    "note": "покрасить в синий цвет с белыми полосками"
+  },
+  {
+    "id": "chevrolet_lacetti_wtcc",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "2006 Chevrolet Lacetti WTCC touring race car, very low aggressive racing stance, wide flared wheel arches, bright blue paint",
+    "note": "сделать более низкую, гоночную с расширителями колесных арок ярко-синего цвета"
+  },
+  {
+    "id": "chevrolet_ssr_6_0",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.2,
+    "desc": "2006 Chevrolet SSR pickup truck, lifted higher ground clearance, pickup truck bed visible",
+    "note": "сделать пикапом, высоким дорожным просветом"
+  },
+  {
+    "id": "chevrolet_tahoe_2",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2010 Chevrolet Tahoe SUV, solid dark charcoal gray paint, NO stripes",
+    "note": "покрасить в тёмно-серый без полос"
+  },
+  {
+    "id": "ferrari_360_gt",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "2002 Ferrari 360 GT race car, taller high rear racing wing spoiler, bright scarlet red with white racing patterns",
+    "note": "сделать более высокий спойлер, покрасить я ярко-алый с белыми гоночными узорами"
+  },
+  {
+    "id": "ferrari_prodrive_550_gto_maranello",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "2002 Ferrari 550 GTO Maranello GT1 race car, aggressive racing aero with high tall rear wing, bright red paint",
+    "note": "сделать более гоночной с высоким антикрылом, ярко-красной"
+  },
+  {
+    "id": "ford_focus_1_4_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "2008 Ford Focus four-door sedan, four doors, glossy black paint, NO stripes",
+    "note": "сделать четырехдверным седаном черного цвета без полос"
+  },
+  {
+    "id": "ford_gt_heritage",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "2006 Ford GT Heritage supercar, Gulf light sky-blue paint with white racing stripes",
+    "note": "покрасить в голубой с белыми полосами"
+  },
+  {
+    "id": "ford_maverick_2",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.2,
+    "desc": "2004 Ford Maverick 4x4 SUV, solid sand beige tan paint",
+    "note": "сделать внедорожником песочного цвета"
+  },
+  {
+    "id": "ford_shelby_gt500_kr_40th_anniversary",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.3,
+    "desc": "2008 Ford Shelby GT500 KR muscle coupe, deep blue paint with twin white racing stripes",
+    "note": "покрасить в синий с белыми полосами"
+  },
+  {
+    "id": "porsche_911_8",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "2006 Porsche 997 911 modern sleek coupe, smoother modern body lines, solid pure olive green paint",
+    "note": "сделать более плавным, современным, покрасить в чисто-оливковый цвет"
+  },
+  {
+    "id": "porsche_911_9",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "2010 Porsche 997.2 911 modern sleek coupe, smooth flush round non-bulging headlights",
+    "note": "сделать более современной, фары круглые.но не выпуклые"
+  },
+  {
+    "id": "renault_clio_gt",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2010 Renault Clio GT hot hatch, solid metallic blue paint, no stripes",
+    "note": "покрасить в синий"
+  },
+  {
+    "id": "bmw_540i",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2020 BMW 540i modern luxury sedan, solid dark navy blue paint, NO orange anywhere, no stripes",
+    "note": "убрать оранжевый цвет. покрасить в тёмно-синий"
+  },
+  {
+    "id": "bmw_m135i_xdrive_street_racer",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2022 BMW M135i xDrive hatchback, clean dark metallic paint, NO orange color anywhere",
+    "note": "убрать оранжевый цвет"
+  },
+  {
+    "id": "bmw_m3_competition",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "2022 BMW G80 M3 Competition four-door sports sedan, four doors, sleek dark green paint, NO orange color anywhere",
+    "note": "сделать 4дверным седаном, убрать оранжевый цвет"
+  },
+  {
+    "id": "bmw_m_235i_coup",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2018 BMW M235i coupe, solid sand beige metallic paint, NO stripes",
+    "note": "сделать песочного цвета без полос"
+  },
+  {
+    "id": "bmw_x6_xdrive50i",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2018 BMW X6 SUV coupe, solid dark paint with NO orange stripes, glossy black alloy wheels",
+    "note": "убрать оранжевые полосы, а диски сделать черными"
+  },
+  {
+    "id": "bmw_x7_frozen_black_edition",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2022 BMW X7 Frozen Black luxury SUV, pure matte black paint, NO orange stripes",
+    "note": "убрать оранжевые полосы"
+  },
+  {
+    "id": "bmw_z4_gt3",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2016 BMW Z4 GT3 race car, crisp white and royal blue motorsport livery ONLY, NO orange color anywhere",
+    "note": "убрать оранжевый цвет, покрачить только в белый с синим"
+  },
+  {
+    "id": "bmw_z4_sdrive30i_m_sport",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2020 BMW Z4 roadster, clean solid paint with NO orange stripes",
+    "note": "убрать оранжевые полосы"
+  },
+  {
+    "id": "chevrolet_camaro_hot_wheels_edition",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2014 Chevrolet Camaro coupe, solid bright electric blue paint, NO stripes",
+    "note": "покрасить в ярко-синий без полос"
+  },
+  {
+    "id": "chevrolet_corvette_stingray_3",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2022 Chevrolet Corvette C8 Stingray mid-engine supercar, solid pure deep purple paint, no stripes",
+    "note": "сделать чисто фиолетовым"
+  },
+  {
+    "id": "chevrolet_hennessey_goliath_6_6",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.18,
+    "desc": "2020 Chevrolet Hennessey Goliath 6x6 modern lifted tall six-wheel 6x6 off-road pickup truck SUV, pure glossy black paint, three axles six big off-road wheels",
+    "note": "сделать полностью черный, современно выглядящий шестиколесный высокий внедорожник"
+  },
+  {
+    "id": "chevrolet_s10",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "2014 modern Chevrolet S10 pickup truck, modern 2014 body styling, rich dark chocolate brown paint",
+    "note": "сделать современным шоколадного цвета"
+  },
+  {
+    "id": "chevrolet_silverado",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2020 Chevrolet Silverado pickup truck, pure solid crisp white paint, NO orange stripes",
+    "note": "убрать оранжевые полосы покрасить в чисто-белый"
+  },
+  {
+    "id": "chevrolet_spark",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2016 Chevrolet Spark compact hatchback, clean blank grille with simple plain round badge instead of brand emblem",
+    "note": "изменить только эмблему, всё оставить остальное"
+  },
+  {
+    "id": "chevrolet_tahoe_3",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2018 Chevrolet Tahoe SUV, solid dark paint with NO orange stripes",
+    "note": "убрать оранжевые полосы"
+  },
+  {
+    "id": "chevrolet_tahoe_rst",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2018 Chevrolet Tahoe RST lowered street performance SUV, pure glossy black paint, low stance, NO orange and NO blue",
+    "note": "убрать оранжевые и голубые цвета, чисто черный внедорожник низкий"
+  },
+  {
+    "id": "ferrari_f8_xx",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2022 Ferrari F8 XX supercar, vibrant emerald green paint with two bright yellow racing stripes on hood",
+    "note": "сделать зелёной с двумя ярко-желтыми полосами на капоте"
+  },
+  {
+    "id": "ferrari_fxx_k_evo",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2020 Ferrari FXX K-Evo track hypercar, completely smooth sides with NO side mirrors, no rear-view mirrors",
+    "note": "убрать зеркала заднего вида"
+  },
+  {
+    "id": "ferrari_roma",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2020 Ferrari Roma grand tourer coupe, solid deep dark forest green paint, no stripes",
+    "note": "покрасить в тёмно-зеленый"
+  },
+  {
+    "id": "ford_f_150_harley_davidson",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2012 Ford F-150 Harley-Davidson pickup truck, solid pure glossy black paint, NO stripes",
+    "note": "сделать полностью черным без полос"
+  },
+  {
+    "id": "ford_f_150_raptor",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2020 Ford F-150 Raptor off-road pickup truck, solid dark gray paint, NO orange color anywhere",
+    "note": "убрать оранжевый цвет"
+  },
+  {
+    "id": "ford_f_350_super_duty_xlt_tremor_off_road_package",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2020 Ford F-350 Super Duty heavy pickup truck, solid metallic blue paint, NO orange color anywhere",
+    "note": "кузов оставить без изменений, покрасить в синий цвет, исключить оранжевый"
+  },
+  {
+    "id": "ford_ranger_fx4",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2020 Ford Ranger FX4 pickup truck, solid dark forest green paint, NO orange stripes",
+    "note": "убрать оранжевые полосы покрасить в тёмно-зеленый цвет"
+  },
+  {
+    "id": "ford_shelby_baja_700",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "2016 Ford Shelby Baja 700 lifted off-road pickup truck, taller higher suspension, much larger knobby off-road wheels, dark blue paint, NO orange",
+    "note": "убрать оранжевый цвет, сделать более высоким на более крупных колесах"
+  },
+  {
+    "id": "ford_shelby_f_150_super_snake",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2018 Ford Shelby F-150 Super Snake street pickup truck, solid deep blue paint, NO orange color anywhere",
+    "note": "убрать оранжевый цвет"
+  },
+  {
+    "id": "lamborghini_aventador_j",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "2012 Lamborghini Aventador J open-top barchetta roadster, completely roofless open cockpit, dark crimson red paint",
+    "note": "сделать открытым родстером тёмно-красного цвета"
+  },
+  {
+    "id": "lamborghini_aventador_lp_780_4_ultimate",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2022 Lamborghini Aventador Ultimae supercar, solid pale ice light blue paint, NO orange stripes",
+    "note": "сделать бледно-голубого цвета без оранжевых полос"
+  },
+  {
+    "id": "lamborghini_aventador_sv_j",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "2018 Lamborghini Aventador SVJ Roadster open-top convertible, no roof, bright lime green paint, glossy black wheels",
+    "note": "сделать открытым родстером ярко-зеленого цвета с черными дисками"
+  },
+  {
+    "id": "lamborghini_egoista",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2014 Lamborghini Egoista concept hypercar, solid metallic gray body with NO stripes, bright orange wheels and orange tinted canopy glass",
+    "note": "покрасить в серый цвет, диски оранжевык и стекла оранжеве, на кузове без полос"
+  },
+  {
+    "id": "lamborghini_essenza_scv_12",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "2020 Lamborghini Essenza SCV12 track hypercar, smooth front fenders with NO upper headlights, low round headlights mounted lower in front bumper",
+    "note": "сверху фары убрать, сделать ниже круглые"
+  },
+  {
+    "id": "lamborghini_gallardo_lp_570_4_superleggera",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2012 Lamborghini Gallardo Superleggera supercar, solid bright lime green paint, no stripes",
+    "note": "покрасить в ярко-зеленый"
+  },
+  {
+    "id": "lamborghini_sc_20",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.2,
+    "desc": "2020 Lamborghini SC20 open-top roofless two-seat futuristic speedster race car, ultra futuristic sharp aero body, no roof",
+    "note": "сделать открытый двухместный гоночный автомобиль более футуристичный"
+  },
+  {
+    "id": "porsche_911_carrera_4s_4",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "2022 modern Porsche 992 911 Carrera 4S, rear three-quarter view showing modern full-width LED taillight bar",
+    "note": "сделать более современным вид сзади"
+  },
+  {
+    "id": "porsche_911_gt2_4",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "2018 modern Porsche 991.2 911 GT2 RS supercar, crisp modern aero vents and carbon rear wing",
+    "note": "сделать более современным"
+  },
+  {
+    "id": "porsche_911_gt3_6",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2022 Porsche 992 911 GT3 coupe, pure glossy black paint, NO orange anywhere",
+    "note": "убрать оранжевый, сделать чисто черным"
+  },
+  {
+    "id": "porsche_911_rsr",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.28,
+    "desc": "2018 Porsche 911 RSR widebody GT race car, slightly wider aggressive stance, crisp white and red motorsport paint, NO orange",
+    "note": "сделать чуть более широким, убрать оранжевый цвет"
+  },
+  {
+    "id": "porsche_935",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "2020 modern Porsche 935 tribute track race car, sleek modern aero body, crisp white paint with blue and red racing stripes",
+    "note": "сделать современный кузов. гоночный, белый с синими и красными полосами"
+  },
+  {
+    "id": "renault_alpine_a_110_3",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "2020 modern Alpine A110 sports coupe, sleek modern styling, solid pure vibrant blue paint",
+    "note": "сделать современной чисто синего цвета"
+  },
+  {
+    "id": "renault_clio_9",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "2012 modern Renault Clio IV five-door hatchback, crisp 2012 modern styling",
+    "note": "сделать современным в дизайне 2012 года"
+  },
+  {
+    "id": "renault_duster_rally_dakar",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.22,
+    "desc": "2014 Renault Duster Dakar rally raid SUV, aggressive rally look, wide wheel arch fender flares, protective grilles on headlights, hood air intakes, chunky off-road tires",
+    "note": "сделать более раллийный вид, расширители колесных арок, решетки на фарах, воздухозаборники"
+  },
+  {
+    "id": "renault_kadjar",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2016 Renault Kadjar SUV, clean front grille with simple plain round circle badge instead of diamond emblem",
+    "note": "изменить эмблему на круг, остальное оставить без изменений"
+  },
+  {
+    "id": "renault_megane_1_3",
+    "mode": "recolor",
+    "copy_from": null,
+    "ip_scale": 0.0,
+    "desc": "2022 Renault Megane hatchback, solid pure azure blue paint, no stripes",
+    "note": "покрасить в чисто лазурный цвет"
+  },
+  {
+    "id": "renault_megane_trophy",
+    "mode": "redraw",
+    "copy_from": null,
+    "ip_scale": 0.25,
+    "desc": "2014 Renault Megane Trophy race car, aggressive widebody racing aero kit, big front splitter and rear racing wing",
+    "note": "сделать более выраженный гоночный аэрообвес"
+  }
+]
