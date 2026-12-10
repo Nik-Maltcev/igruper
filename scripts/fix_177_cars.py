@@ -80,27 +80,26 @@ def main():
     fallback_ref = Image.new("RGB", (512, 512), (24, 24, 36))
 
     vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3) if torch.cuda.is_available() else 0
-    print(f"GPU VRAM: {vram_gb:.1f} GB | Loading DreamShaper XL Turbo + IP-Adapter SDXL...", flush=True)
+    print(f"GPU VRAM: {vram_gb:.1f} GB | Loading DreamShaper XL Turbo + IP-Adapter SDXL directly on CUDA...", flush=True)
 
     image_encoder = CLIPVisionModelWithProjection.from_pretrained(
-        "h94/IP-Adapter", subfolder="sdxl_models/image_encoder", torch_dtype=torch.float16
-    )
+        "h94/IP-Adapter",
+        subfolder="sdxl_models/image_encoder",
+        torch_dtype=torch.float16,
+        low_cpu_mem_usage=True,
+    ).to("cuda")
     pipe = StableDiffusionXLImg2ImgPipeline.from_pretrained(
         "Lykon/dreamshaper-xl-v2-turbo",
         image_encoder=image_encoder,
         torch_dtype=torch.float16,
         variant="fp16",
-    )
+        low_cpu_mem_usage=True,
+    ).to("cuda")
     pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config, use_karras_sigmas=True)
     pipe.load_ip_adapter("h94/IP-Adapter", subfolder="sdxl_models", weight_name="ip-adapter_sdxl.bin")
     pipe.set_progress_bar_config(disable=True)
-
-    if vram_gb >= 20:
-        pipe.to("cuda")
-    else:
-        # Fits comfortably inside Google Colab Free T4 (15 GB VRAM) with zero OOM!
-        pipe.enable_model_cpu_offload()
-        pipe.vae.enable_slicing()
+    pipe.vae.enable_slicing()
+    pipe.vae.enable_tiling()
 
     total = len(fixes)
     done = 0
@@ -171,7 +170,7 @@ def main():
             failed.append((cid, str(e)))
             print(f"ERR {cid}: {e}", flush=True)
 
-        if idx % 10 == 0 or idx == total:
+        if idx % 5 == 0 or idx == total:
             elapsed = time.time() - t0
             rate = done / max(elapsed, 1e-6)
             eta_min = (total - idx) / max(rate, 1e-6) / 60.0
