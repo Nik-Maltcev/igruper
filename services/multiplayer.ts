@@ -628,11 +628,12 @@ export function getScheduleDay(dayNum: number, currentYear?: number) {
   // Последующие недели: цикл дней 4-10
   const cycleDay = ((dayNum - 4) % 7) + 4;
   // Особый этап «Последний заезд» (после сезона 2022):
-  // в любой день закупок/автосалонов — день закупок и открыто расписание,
-  // в любой гоночный день (пн/чт/сб) — 14 финальных гонок с последующим финалом чемпионата.
+  // в воскресенье (dayNum=10) — день закупок и открыто расписание,
+  // в понедельник (dayNum=4) — 14 финальных гонок с последующим финалом чемпионата
+  // (и любой гоночный день на случай старых комнат).
   if (currentYear !== undefined && currentYear >= LAST_RACE_YEAR) {
     const base = WEEK_SCHEDULE.find(s => s.dayNum === cycleDay) || WEEK_SCHEDULE[3];
-    if (base.activity === 'RACE') {
+    if (base.dayNum === 4 || base.activity === 'RACE') {
       return {
         dayOfWeek: base.dayOfWeek,
         dayNum: base.dayNum,

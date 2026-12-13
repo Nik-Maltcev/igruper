@@ -680,7 +680,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
             await updatePlayerState(secondToLast.id, { money: secondToLast.money + leaderToSecondLast });
           }
           if (leaderPays > 0) {
-            await updatePlayerState(leader.id, { money: leader.money - leaderPays });
+            await updatePlayerState(leader.id, { money: Math.max(0, leader.money - leaderPays) });
           }
 
           await sendSystemMessage(room.id, `🤝 Конец этапа. Поддержка отстающих:`);
