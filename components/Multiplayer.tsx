@@ -12,7 +12,7 @@ import {
 import { simulateRace, getEffectiveStats } from '../services/gameEngine';
 import { RACES_DATA, TOURNAMENTS_DATA, getRewards, FINAL_YEAR, LAST_RACE_YEAR, LAST_RACE_TRACKS, getLastRaceRewards } from '../constants';
 import { generatePrizesForRace } from '../services/prizeService';
-import { signIn, signUp, getUserName, getUserTrophies } from '../services/auth';
+import { signIn, signUp, getUserName, getUserTrophies, getRemainingRoomCreations, consumeRoomCreationSlot } from '../services/auth';
 import type { User } from '@supabase/supabase-js';
 import Chat from './Chat';
 
@@ -820,9 +820,18 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
   const handleCreate = async () => {
     if (!authUser) return;
     setError(null);
-    const displayName = getUserName(authUser);
-    const result = await createRoom(displayName, authUser.id);
+    // Перечитываем актуального пользователя из Supabase (защита от обхода в двух вкладках)
+    const { data: freshData } = await supabase.auth.getUser();
+    const freshUser = freshData?.user ?? authUser;
+    if (getRemainingRoomCreations(freshUser) <= 0) {
+      setError('ЛИМИТ СОЗДАНИЯ КОМНАТ ИСЧЕРПАН. ПОБЕДИТЕ В ЧЕМПИОНАТЕ 🏆, ЧТОБЫ ПОЛУЧИТЬ ЕЩЁ ОДНУ ВОЗМОЖНОСТЬ!');
+      return;
+    }
+    const displayName = getUserName(freshUser);
+    const result = await createRoom(displayName, freshUser.id);
     if ('error' in result) { setError(result.error); return; }
+    const { user: updatedUser } = await consumeRoomCreationSlot(freshUser, result.room.id);
+    onAuthSuccess(updatedUser);
     onRoomJoined(result.room, result.playerId);
     setStep('ROOM');
   };
@@ -862,6 +871,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
   const me = player;
   const displayName = authUser ? getUserName(authUser) : '';
   const userTrophies = getUserTrophies(authUser);
+  const remainingRoomCreations = getRemainingRoomCreations(authUser);
   return (
     <div className="p-3 max-w-4xl mx-auto text-[8px]">
       <div className="pixel-card p-4 mb-3">
@@ -923,8 +933,21 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
               </p>
               <button className="text-[#888] text-[7px] underline" onClick={onLogout}>ВЫЙТИ ИЗ АККАУНТА</button>
             </div>
-            <div className="flex gap-2">
-              <button className="retro-btn" onClick={handleCreate}>СОЗДАТЬ КОМНАТУ</button>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <button
+                  className={`retro-btn ${remainingRoomCreations <= 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  onClick={handleCreate}
+                  disabled={remainingRoomCreations <= 0}
+                >
+                  СОЗДАТЬ КОМНАТУ ({remainingRoomCreations})
+                </button>
+              </div>
+              {remainingRoomCreations <= 0 && (
+                <p className="text-[7px] text-[#ffaa44]">
+                  Лимит создания комнат исчерпан. Победите в чемпионате 🏆, чтобы получить +1 возможность!
+                </p>
+              )}
             </div>
             <div className="flex gap-2">
               <input

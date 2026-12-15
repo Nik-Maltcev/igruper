@@ -37,6 +37,49 @@ export function getUserTrophies(user: User | null | undefined): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
+export function getUserRoomsCreated(user: User | null | undefined): number {
+  const n = Number(user?.user_metadata?.rooms_created);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+// 1 базовая возможность создать комнату + по 1 дополнительной за каждую победу в чемпионате (кубок).
+export function getRemainingRoomCreations(user: User | null | undefined): number {
+  if (!user) return 0;
+  const allowed = 1 + getUserTrophies(user);
+  const used = getUserRoomsCreated(user);
+  return Math.max(0, allowed - used);
+}
+
+// Фиксирует создание комнаты в user_metadata (идемпотентно по roomId).
+export async function consumeRoomCreationSlot(
+  user: User,
+  roomId: string,
+): Promise<{ user: User; remaining: number }> {
+  const existingIds: string[] = Array.isArray(user.user_metadata?.created_room_ids)
+    ? user.user_metadata.created_room_ids.filter((x: unknown): x is string => typeof x === 'string')
+    : [];
+
+  if (existingIds.includes(roomId)) {
+    return { user, remaining: getRemainingRoomCreations(user) };
+  }
+
+  const nextUsed = getUserRoomsCreated(user) + 1;
+  const nextIds = [...existingIds, roomId];
+
+  const { data, error } = await supabase.auth.updateUser({
+    data: {
+      rooms_created: nextUsed,
+      created_room_ids: nextIds,
+    },
+  });
+
+  if (error || !data?.user) {
+    return { user, remaining: Math.max(0, 1 + getUserTrophies(user) - nextUsed) };
+  }
+
+  return { user: data.user, remaining: getRemainingRoomCreations(data.user) };
+}
+
 // Присуждение кубка за 1-е место в финале чемпионата.
 // Хранится в user_metadata аккаунта (сохраняется между комнатами и новыми играми).
 // Идемпотентно по roomId — повторный просмотр экрана финала не накрутит кубки.
