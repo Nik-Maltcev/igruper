@@ -7,7 +7,7 @@
 // вызывается повторно на первый клик/нажатие клавиши (см. App.tsx).
 
 const MUSIC_VOLUME = 0.3;
-const EFFECT_VOLUME = 0.7;
+const EFFECT_VOLUME = 0.32;
 const STORAGE_KEY = 'skm_sound_enabled';
 
 export type Sfx =
