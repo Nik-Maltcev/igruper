@@ -309,7 +309,7 @@
       ]
     },
     {
-      "brand": "Таврия",
+      "brand": "Таврика",
       "unlockYear": 1960,
       "parts": [
         {
@@ -323,7 +323,7 @@
             "accelerationPct": 3
           },
           "price": 2000,
-          "brand": "Таврия",
+          "brand": "Таврика",
           "tier": 1,
           "icon": "Circle",
           "slot": "tires"
@@ -339,7 +339,7 @@
             "topSpeedPct": 1
           },
           "price": 2000,
-          "brand": "Таврия",
+          "brand": "Таврика",
           "tier": 1,
           "icon": "Circle",
           "slot": "tires"
@@ -354,7 +354,7 @@
             "topSpeed": 2
           },
           "price": 1300,
-          "brand": "Таврия",
+          "brand": "Таврика",
           "tier": 1,
           "icon": "Filter"
         },
@@ -369,7 +369,7 @@
             "topSpeedPct": 1
           },
           "price": 1500,
-          "brand": "Таврия",
+          "brand": "Таврика",
           "tier": 1,
           "icon": "Disc",
           "slot": "differential"
@@ -382,7 +382,7 @@
             "handling": 4
           },
           "price": 800,
-          "brand": "Таврия",
+          "brand": "Таврика",
           "tier": 1,
           "icon": "Spring",
           "slot": "springs"
@@ -397,7 +397,7 @@
             "accelerationPct": 1
           },
           "price": 800,
-          "brand": "Таврия",
+          "brand": "Таврика",
           "tier": 1,
           "icon": "Disc"
         }
@@ -555,7 +555,7 @@
       ]
     },
     {
-      "brand": "Breyton",
+      "brand": "Breyt",
       "unlockYear": 1970,
       "parts": [
         {
@@ -568,7 +568,7 @@
             "topSpeed": 2
           },
           "price": 1800,
-          "brand": "Breyton",
+          "brand": "Breyt",
           "tier": 2,
           "icon": "Zap"
         },
@@ -581,7 +581,7 @@
             "topSpeedPct": 3
           },
           "price": 1100,
-          "brand": "Breyton",
+          "brand": "Breyt",
           "tier": 2,
           "icon": "Circle"
         },
@@ -594,7 +594,7 @@
             "accelerationPct": 4
           },
           "price": 3000,
-          "brand": "Breyton",
+          "brand": "Breyt",
           "tier": 2,
           "icon": "Zap",
           "slot": "camshaft"
@@ -609,7 +609,7 @@
             "topSpeed": 3
           },
           "price": 2500,
-          "brand": "Breyton",
+          "brand": "Breyt",
           "tier": 2,
           "icon": "Filter"
         },
@@ -621,7 +621,7 @@
             "offroad": 6
           },
           "price": 1200,
-          "brand": "Breyton",
+          "brand": "Breyt",
           "tier": 2,
           "icon": "Filter"
         }
@@ -713,7 +713,7 @@
       ]
     },
     {
-      "brand": "Sumimoto",
+      "brand": "Kurogawa",
       "unlockYear": 1978,
       "parts": [
         {
@@ -726,7 +726,7 @@
             "accelerationPct": 2
           },
           "price": 2000,
-          "brand": "Sumimoto",
+          "brand": "Kurogawa",
           "tier": 2,
           "icon": "Filter"
         },
@@ -739,7 +739,7 @@
             "topSpeedPct": 4
           },
           "price": 3000,
-          "brand": "Sumimoto",
+          "brand": "Kurogawa",
           "tier": 2,
           "icon": "Zap",
           "slot": "camshaft"
@@ -755,7 +755,7 @@
             "topSpeedPct": 5
           },
           "price": 5000,
-          "brand": "Sumimoto",
+          "brand": "Kurogawa",
           "tier": 2,
           "icon": "Flame",
           "slot": "turbo",
@@ -770,7 +770,7 @@
             "offroad": 3
           },
           "price": 2100,
-          "brand": "Sumimoto",
+          "brand": "Kurogawa",
           "tier": 2,
           "icon": "Disc"
         },
@@ -784,14 +784,14 @@
             "accelerationPct": 2
           },
           "price": 2300,
-          "brand": "Sumimoto",
+          "brand": "Kurogawa",
           "tier": 2,
           "icon": "Disc"
         }
       ]
     },
     {
-      "brand": "Волга+",
+      "brand": "Волгарь+",
       "unlockYear": 1982,
       "parts": [
         {
@@ -805,7 +805,7 @@
             "topSpeedPct": 4
           },
           "price": 4500,
-          "brand": "Волга+",
+          "brand": "Волгарь+",
           "tier": 2,
           "icon": "Flame",
           "slot": "compressor",
@@ -820,7 +820,7 @@
             "offroad": -3
           },
           "price": 2800,
-          "brand": "Волга+",
+          "brand": "Волгарь+",
           "tier": 2,
           "icon": "Spring",
           "slot": "shocks"
@@ -836,7 +836,7 @@
             "topSpeedPct": 2
           },
           "price": 3000,
-          "brand": "Волга+",
+          "brand": "Волгарь+",
           "tier": 2,
           "icon": "Zap",
           "slot": "camshaft"
@@ -851,7 +851,7 @@
             "topSpeed": 3
           },
           "price": 2200,
-          "brand": "Волга+",
+          "brand": "Волгарь+",
           "tier": 2,
           "icon": "Zap"
         },
@@ -864,14 +864,14 @@
             "offroad": 10
           },
           "price": 2300,
-          "brand": "Волга+",
+          "brand": "Волгарь+",
           "tier": 2,
           "icon": "Spring"
         }
       ]
     },
     {
-      "brand": "TopСar",
+      "brand": "ApexCar",
       "unlockYear": 1986,
       "parts": [
         {
@@ -887,7 +887,7 @@
             "accelerationPct": 4
           },
           "price": 6000,
-          "brand": "TopСar",
+          "brand": "ApexCar",
           "tier": 2,
           "icon": "Zap",
           "slot": "bore"
@@ -903,7 +903,7 @@
             "accelerationPct": 4
           },
           "price": 3100,
-          "brand": "TopСar",
+          "brand": "ApexCar",
           "tier": 2,
           "icon": "Circle",
           "slot": "tires"
@@ -919,7 +919,7 @@
             "topSpeedPct": 4
           },
           "price": 3100,
-          "brand": "TopСar",
+          "brand": "ApexCar",
           "tier": 2,
           "icon": "Circle",
           "slot": "tires"
@@ -932,7 +932,7 @@
             "handling": 7
           },
           "price": 1500,
-          "brand": "TopСar",
+          "brand": "ApexCar",
           "tier": 2,
           "icon": "Spring",
           "slot": "springs"
@@ -945,7 +945,7 @@
             "handling": 4
           },
           "price": 600,
-          "brand": "TopСar",
+          "brand": "ApexCar",
           "tier": 2,
           "icon": "Disc"
         },
@@ -959,7 +959,7 @@
             "accelerationPct": 1
           },
           "price": 1300,
-          "brand": "TopСar",
+          "brand": "ApexCar",
           "tier": 2,
           "icon": "Filter",
           "slot": "intercooler"
@@ -967,7 +967,7 @@
       ]
     },
     {
-      "brand": "Mugen",
+      "brand": "Kaze",
       "unlockYear": 1992,
       "parts": [
         {
@@ -981,7 +981,7 @@
             "topSpeedPct": 6
           },
           "price": 8800,
-          "brand": "Mugen",
+          "brand": "Kaze",
           "tier": 3,
           "icon": "Flame",
           "slot": "compressor",
@@ -996,7 +996,7 @@
             "offroad": 5
           },
           "price": 3300,
-          "brand": "Mugen",
+          "brand": "Kaze",
           "tier": 3,
           "icon": "Disc"
         },
@@ -1009,7 +1009,7 @@
             "topSpeedPct": 6
           },
           "price": 5000,
-          "brand": "Mugen",
+          "brand": "Kaze",
           "tier": 3,
           "icon": "Zap",
           "slot": "camshaft"
@@ -1023,7 +1023,7 @@
             "accelerationPct": 6
           },
           "price": 5000,
-          "brand": "Mugen",
+          "brand": "Kaze",
           "tier": 3,
           "icon": "Zap",
           "slot": "camshaft"
@@ -1038,14 +1038,14 @@
             "accelerationPct": 2
           },
           "price": 2100,
-          "brand": "Mugen",
+          "brand": "Kaze",
           "tier": 3,
           "icon": "Filter"
         }
       ]
     },
     {
-      "brand": "Hennesy",
+      "brand": "Hennex",
       "unlockYear": 1996,
       "parts": [
         {
@@ -1059,7 +1059,7 @@
             "topSpeedPct": 7
           },
           "price": 9500,
-          "brand": "Hennesy",
+          "brand": "Hennex",
           "tier": 3,
           "icon": "Flame",
           "slot": "turbo",
@@ -1074,7 +1074,7 @@
             "topSpeedPct": 6
           },
           "price": 2100,
-          "brand": "Hennesy",
+          "brand": "Hennex",
           "tier": 3,
           "icon": "Circle"
         },
@@ -1086,7 +1086,7 @@
             "handling": 11
           },
           "price": 3200,
-          "brand": "Hennesy",
+          "brand": "Hennex",
           "tier": 3,
           "icon": "Disc",
           "slot": "brakes"
@@ -1101,7 +1101,7 @@
             "topSpeedPct": 5
           },
           "price": 4000,
-          "brand": "Hennesy",
+          "brand": "Hennex",
           "tier": 3,
           "icon": "Zap"
         },
@@ -1113,14 +1113,14 @@
             "offroad": 9
           },
           "price": 2000,
-          "brand": "Hennesy",
+          "brand": "Hennex",
           "tier": 3,
           "icon": "Filter"
         }
       ]
     },
     {
-      "brand": "AMG",
+      "brand": "Affalter",
       "unlockYear": 2000,
       "parts": [
         {
@@ -1132,7 +1132,7 @@
             "topSpeedPct": 13
           },
           "price": 8000,
-          "brand": "AMG",
+          "brand": "Affalter",
           "tier": 3,
           "icon": "Zap",
           "slot": "gearbox"
@@ -1145,7 +1145,7 @@
             "offroad": 13
           },
           "price": 3400,
-          "brand": "AMG",
+          "brand": "Affalter",
           "tier": 3,
           "icon": "Disc"
         },
@@ -1160,7 +1160,7 @@
             "topSpeedPct": 3
           },
           "price": 3500,
-          "brand": "AMG",
+          "brand": "Affalter",
           "tier": 3,
           "icon": "Filter"
         },
@@ -1175,7 +1175,7 @@
             "topSpeedPct": 4
           },
           "price": 4300,
-          "brand": "AMG",
+          "brand": "Affalter",
           "tier": 3,
           "icon": "Disc",
           "slot": "differential"
@@ -1188,7 +1188,7 @@
             "handling": 10
           },
           "price": 3000,
-          "brand": "AMG",
+          "brand": "Affalter",
           "tier": 3,
           "icon": "Spring",
           "slot": "springs"
@@ -1196,7 +1196,7 @@
       ]
     },
     {
-      "brand": "Dunlop",
+      "brand": "Dunrock",
       "unlockYear": 2004,
       "parts": [
         {
@@ -1208,7 +1208,7 @@
             "offroad": -5
           },
           "price": 4100,
-          "brand": "Dunlop",
+          "brand": "Dunrock",
           "tier": 3,
           "icon": "Spring",
           "slot": "shocks"
@@ -1224,7 +1224,7 @@
             "topSpeedPct": 3
           },
           "price": 5800,
-          "brand": "Dunlop",
+          "brand": "Dunrock",
           "tier": 3,
           "icon": "Circle",
           "slot": "tires"
@@ -1240,7 +1240,7 @@
             "topSpeedPct": 5
           },
           "price": 4900,
-          "brand": "Dunlop",
+          "brand": "Dunrock",
           "tier": 3,
           "icon": "Circle",
           "slot": "tires"
@@ -1256,7 +1256,7 @@
             "accelerationPct": 4
           },
           "price": 4000,
-          "brand": "Dunlop",
+          "brand": "Dunrock",
           "tier": 3,
           "icon": "Filter"
         },
@@ -1271,14 +1271,14 @@
             "accelerationPct": 2
           },
           "price": 4000,
-          "brand": "Dunlop",
+          "brand": "Dunrock",
           "tier": 3,
           "icon": "Zap"
         }
       ]
     },
     {
-      "brand": "Brabus",
+      "brand": "Bravus",
       "unlockYear": 2008,
       "parts": [
         {
@@ -1294,7 +1294,7 @@
             "accelerationPct": 6
           },
           "price": 11000,
-          "brand": "Brabus",
+          "brand": "Bravus",
           "tier": 3,
           "icon": "Zap",
           "slot": "bore"
@@ -1309,7 +1309,7 @@
             "accelerationPct": 2
           },
           "price": 2000,
-          "brand": "Brabus",
+          "brand": "Bravus",
           "tier": 3,
           "icon": "Filter",
           "slot": "intercooler"
@@ -1325,7 +1325,7 @@
             "topSpeedPct": 3
           },
           "price": 5000,
-          "brand": "Brabus",
+          "brand": "Bravus",
           "tier": 3,
           "icon": "Zap",
           "slot": "camshaft"
@@ -1340,7 +1340,7 @@
             "topSpeed": 3
           },
           "price": 2500,
-          "brand": "Brabus",
+          "brand": "Bravus",
           "tier": 3,
           "icon": "Zap"
         },
@@ -1352,14 +1352,14 @@
             "handling": 6
           },
           "price": 1200,
-          "brand": "Brabus",
+          "brand": "Bravus",
           "tier": 3,
           "icon": "Disc"
         }
       ]
     },
     {
-      "brand": "Ralliart",
+      "brand": "GravelArt",
       "unlockYear": 2012,
       "parts": [
         {
@@ -1373,7 +1373,7 @@
             "topSpeedPct": 6
           },
           "price": 5800,
-          "brand": "Ralliart",
+          "brand": "GravelArt",
           "tier": 3,
           "icon": "Circle",
           "slot": "tires"
@@ -1389,7 +1389,7 @@
             "accelerationPct": 5
           },
           "price": 5800,
-          "brand": "Ralliart",
+          "brand": "GravelArt",
           "tier": 3,
           "icon": "Circle",
           "slot": "tires"
@@ -1405,7 +1405,7 @@
             "topSpeedPct": 3
           },
           "price": 3900,
-          "brand": "Ralliart",
+          "brand": "GravelArt",
           "tier": 3,
           "icon": "Disc",
           "slot": "differential"
@@ -1421,7 +1421,7 @@
             "accelerationPct": 4
           },
           "price": 4000,
-          "brand": "Ralliart",
+          "brand": "GravelArt",
           "tier": 3,
           "icon": "Filter"
         },
@@ -1434,7 +1434,7 @@
             "offroad": 14
           },
           "price": 4000,
-          "brand": "Ralliart",
+          "brand": "GravelArt",
           "tier": 3,
           "icon": "Spring"
         },
@@ -1448,7 +1448,7 @@
             "topSpeedPct": 4
           },
           "price": 4100,
-          "brand": "Ralliart",
+          "brand": "GravelArt",
           "tier": 3,
           "icon": "Disc"
         }

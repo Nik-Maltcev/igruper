@@ -1851,7 +1851,7 @@
                 "handling": 3,
                 "offroad": 2
               },
-              "requirement": "Porsche"
+              "requirement": "Korse"
             },
             {
               "name": "Слалом",
@@ -1863,7 +1863,7 @@
                 "handling": 7,
                 "offroad": 0
               },
-              "requirement": "Chevrolet"
+              "requirement": "Detroit"
             },
             {
               "name": "Трасса",
@@ -1875,7 +1875,7 @@
                 "handling": 2,
                 "offroad": 0
               },
-              "requirement": "Renault"
+              "requirement": "Diamant"
             }
           ]
         },
@@ -1893,7 +1893,7 @@
                 "handling": 3,
                 "offroad": 0
               },
-              "requirement": "Lamborghini"
+              "requirement": "Santagata"
             },
             {
               "name": "Песок дрэг 800 м",
@@ -1905,7 +1905,7 @@
                 "handling": 1,
                 "offroad": 4
               },
-              "requirement": "BMW"
+              "requirement": "Bimmer"
             },
             {
               "name": "Лёд дрифт 2",
@@ -1917,7 +1917,7 @@
                 "handling": 5,
                 "offroad": 4
               },
-              "requirement": "Ford"
+              "requirement": "Dorf"
             }
           ]
         },
@@ -1947,7 +1947,7 @@
                 "handling": 1,
                 "offroad": 0
               },
-              "requirement": "Ferrari"
+              "requirement": "Maranello"
             },
             {
               "name": "Трасса 4",
@@ -2244,7 +2244,7 @@
                 "handling": 1,
                 "offroad": 0
               },
-              "requirement": "Citroen"
+              "requirement": "Traxion"
             },
             {
               "name": "Трек 2",
@@ -2530,7 +2530,7 @@
                 "handling": 2,
                 "offroad": 0
               },
-              "requirement": "Сhevrolet + мощность 201-300 лc"
+              "requirement": "Detroit + мощность 201-300 лc"
             }
           ]
         },
@@ -2661,7 +2661,7 @@
                 "handling": 4,
                 "offroad": 0
               },
-              "requirement": "muscle car + Ford"
+              "requirement": "muscle car + Dorf"
             }
           ]
         },
@@ -2768,7 +2768,7 @@
                 "handling": 2,
                 "offroad": 0
               },
-              "requirement": "porsche + мощность до 300 лс"
+              "requirement": "Korse + мощность до 300 лс"
             },
             {
               "name": "Слалом",
@@ -2923,7 +2923,7 @@
                 "handling": 3,
                 "offroad": 2
               },
-              "requirement": "renault + эпоха 90-ых"
+              "requirement": "Diamant + эпоха 90-ых"
             }
           ]
         },
@@ -3054,7 +3054,7 @@
                 "handling": 5,
                 "offroad": 4
               },
-              "requirement": "lamborghini + мощность 451-600 лс"
+              "requirement": "Santagata + мощность 451-600 лс"
             }
           ]
         },
@@ -3173,7 +3173,7 @@
                 "handling": 0,
                 "offroad": 0
               },
-              "requirement": "ferrari + D-класс"
+              "requirement": "Maranello + D-класс"
             },
             {
               "name": "Грунтовка 1",

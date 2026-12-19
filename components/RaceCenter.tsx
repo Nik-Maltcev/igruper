@@ -131,10 +131,22 @@ function checkSingleRequirement(car, r0) {
   req(r.includes('япония'), hasTag('япония'));
   req(r.includes('ссср'), hasTag('ссср'));
 
-  // Марки авто (Porsche, Ferrari, etc.)
-  const brands = ['porsche', 'ferrari', 'lamborghini', 'bmw', 'ford', 'chevrolet', 'renault', 'citroen'];
-  for (const brand of brands) {
-    req(r.includes(brand), car.name.toLowerCase().includes(brand));
+  // Марки авто (новые игровые названия + обратная совместимость со старыми)
+  const brandPairs: [string, string][] = [
+    ['korse', 'porsche'],
+    ['maranello', 'ferrari'],
+    ['santagata', 'lamborghini'],
+    ['bimmer', 'bmw'],
+    ['dorf', 'ford'],
+    ['detroit', 'chevrolet'],
+    ['diamant', 'renault'],
+    ['traxion', 'citroen'],
+  ];
+  const carNameLower = car.name.toLowerCase();
+  for (const [newBrand, oldBrand] of brandPairs) {
+    if (r.includes(newBrand) || r.includes(oldBrand)) {
+      req(true, carNameLower.includes(newBrand) || carNameLower.includes(oldBrand));
+    }
   }
 
   // Шины
