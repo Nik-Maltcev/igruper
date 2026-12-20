@@ -21,6 +21,7 @@ interface MultiplayerProps {
   player: RoomPlayer | null;
   playerId: string;
   authUser: User | null;
+  incomingTradeCount?: number;
   onRoomJoined: (room: Room, playerId: string) => void;
   onRoomLeft: () => void;
   onLogout: () => void;
@@ -35,7 +36,7 @@ const EPOCHS_LIST = [1960, 1962, 1964, 1966, 1968, 1970, 1972, 1974, 1976, 1978,
   1980, 1982, 1984, 1986, 1988, 1990, 1992, 1994, 1996, 1998,
   2000, 2002, 2004, 2006, 2008, 2010, 2012, 2014, 2016, 2018, 2020, 2022, 2024];
 
-const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authUser, onRoomJoined, onRoomLeft, onLogout, onAuthSuccess, onNavigate, onBack }) => {
+const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authUser, incomingTradeCount = 0, onRoomJoined, onRoomLeft, onLogout, onAuthSuccess, onNavigate, onBack }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -1021,6 +1022,22 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
                     <button className="retro-btn" onClick={() => onNavigate('DEALER')}>АВТОСАЛОН</button>
                   )}
                   <button className="retro-btn" style={{ borderColor: '#44ffaa', color: '#44ffaa' }} onClick={() => onNavigate('PLAYERS')}>СОПЕРНИКИ</button>
+                  <button
+                    className={`retro-btn ${incomingTradeCount > 0 ? 'animate-pulse' : ''}`}
+                    style={
+                      incomingTradeCount > 0
+                        ? {
+                            backgroundColor: '#2c2200',
+                            border: '2px solid #ffdd00',
+                            color: '#ffdd00',
+                            boxShadow: '0 0 12px rgba(255, 221, 0, 0.75)',
+                          }
+                        : { borderColor: '#ffaa44', color: '#ffcc77' }
+                    }
+                    onClick={() => onNavigate('TRADE')}
+                  >
+                    {incomingTradeCount > 0 ? `🤝 ТОРГОВЛЯ (${incomingTradeCount}) 🔥` : '🤝 ТОРГОВЛЯ'}
+                  </button>
                   <button className="retro-btn" onClick={() => onNavigate('WORKLIST')}>ГОНОЧНЫЙ ЦЕНТР</button>
                   {/* Task 13: скрываем РАСПИСАНИЕ во время квалификации (дни 1-3) */}
                   {room.current_day > 3 && room.phase !== 'DEALER' && (

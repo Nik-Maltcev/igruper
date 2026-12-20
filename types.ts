@@ -206,7 +206,20 @@ export interface ChatMessage {
 }
 
 export type GamePhase = 'PREPARATION' | 'RACE_DAY' | 'RACING' | 'RESULTS';
-export type View = 'DASHBOARD' | 'GARAGE' | 'DEALER' | 'SHOP' | 'AUCTION' | 'WORKLIST' | 'PLAYERS' | 'RULES' | 'HISTORY' | 'MULTIPLAYER' | 'SCHEDULE' | 'RACE_RESULTS';
+export type View = 'DASHBOARD' | 'GARAGE' | 'DEALER' | 'SHOP' | 'AUCTION' | 'WORKLIST' | 'PLAYERS' | 'RULES' | 'HISTORY' | 'MULTIPLAYER' | 'SCHEDULE' | 'RACE_RESULTS' | 'TRADE';
+
+export interface TradeOffer {
+  id: string;            // UUID строки в БД (race_day_results.id)
+  roomId: string;
+  sellerId: string;
+  sellerName: string;
+  itemType: 'car' | 'part';
+  car?: Car;
+  part?: Part;
+  price: number;
+  declinedBy: string[];  // ID игроков, нажавших «Отказаться»
+  createdAt: string;
+}
 
 export interface RaceDayResult {
   id?: string;

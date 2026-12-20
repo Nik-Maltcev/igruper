@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Room, RoomPlayer, Car, Part, RaceResult } from './types';
+import { View, Room, RoomPlayer, Car, Part, RaceResult, TradeOffer } from './types';
 import { supabase } from './services/supabase';
 import { LAST_RACE_YEAR } from './constants';
 import {
@@ -10,6 +10,7 @@ import {
 import { findActiveSession, signOut, getUserTrophies } from './services/auth';
 import { isSoundEnabled, setSoundEnabled, startMusic, pauseMusic, playEffect } from './services/sound';
 import { CarArtMode, getCarArtMode, setCarArtMode } from './services/carArt';
+import { fetchTradeOffers } from './services/trade';
 import type { User } from '@supabase/supabase-js';
 import Garage from './components/Garage';
 import Dealer from './components/Dealer';
@@ -22,6 +23,7 @@ import RaceResults from './components/RaceResults';
 import Players from './components/Players';
 import LoadingScreen from './components/LoadingScreen';
 import CatchupSupportNotice from './components/CatchupSupportNotice';
+import Trade from './components/Trade';
 
 const App = () => {
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -31,6 +33,7 @@ const App = () => {
   const [player, setPlayer] = useState<RoomPlayer | null>(null);
   const [currentView, setCurrentView] = useState<View>('MULTIPLAYER');
   const [purchaseCounts, setPurchaseCounts] = useState<Record<string, number>>({});
+  const [tradeOffers, setTradeOffers] = useState<TradeOffer[]>([]);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
   const [artMode, setArtMode] = useState<CarArtMode>(() => getCarArtMode());
@@ -181,10 +184,25 @@ const App = () => {
 
   const refreshPlayer = useCallback(async () => { if (!playerId) return; const p = await fetchPlayer(playerId); if (p) setPlayer(p); }, [playerId]);
   const refreshRoom = useCallback(async () => { if (!room) return; const { data } = await supabase.from('rooms').select('*').eq('id', room.id).single(); if (data) setRoom(data as Room); }, [room?.id]);
+  const refreshTradeOffers = useCallback(async () => {
+    if (!room) { setTradeOffers([]); return; }
+    const list = await fetchTradeOffers(room.id);
+    setTradeOffers(list);
+  }, [room?.id]);
 
   useEffect(() => { if (!playerId) return; refreshPlayer(); const ch = supabase.channel(`player:${playerId}`).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'room_players', filter: `id=eq.${playerId}` }, () => refreshPlayer()).subscribe(); return () => { supabase.removeChannel(ch); }; }, [playerId]);
   useEffect(() => { if (!room) return; const ch = supabase.channel(`room:${room.id}`).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${room.id}` }, () => refreshRoom()).subscribe(); return () => { supabase.removeChannel(ch); }; }, [room?.id]);
   useEffect(() => { if (!room) return; fetchPurchaseCounts(room.id).then(setPurchaseCounts); const ch = supabase.channel(`purchases:${room.id}`).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'purchase_log', filter: `room_id=eq.${room.id}` }, () => fetchPurchaseCounts(room.id).then(setPurchaseCounts)).subscribe(); return () => { supabase.removeChannel(ch); }; }, [room?.id]);
+  useEffect(() => {
+    if (!room || room.status !== 'PLAYING') { setTradeOffers([]); return; }
+    refreshTradeOffers();
+    const ch = supabase
+      .channel(`trades:${room.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'race_day_results', filter: `room_id=eq.${room.id}` }, () => refreshTradeOffers())
+      .subscribe();
+    const poll = setInterval(() => { refreshTradeOffers(); }, 5000);
+    return () => { clearInterval(poll); supabase.removeChannel(ch); };
+  }, [room?.id, room?.status, refreshTradeOffers]);
 
   const handleRoomJoined = (r: Room, pid: string) => { setRoom(r); setPlayerId(pid); };
   const handleRoomLeft = () => { setRoom(null); setPlayer(null); setPlayerId(''); setCurrentView('MULTIPLAYER'); };
@@ -244,6 +262,9 @@ const App = () => {
   const storage = player?.storage || [];
   const money = player?.money || 0;
   const shopVisits = player?.shop_visits || {};
+  const incomingTradeCount = tradeOffers.filter(
+    o => o.sellerId !== playerId && !o.declinedBy.includes(playerId),
+  ).length;
 
   if (authLoading || isLoadingSession || !minBootDone) {
     return <LoadingScreen ready={!authLoading && !isLoadingSession} />;
@@ -270,11 +291,41 @@ const App = () => {
             <span className="text-[#888]">🚗 {cars.filter(c => !c.lockedForTournament).length} авто</span>
             <span className="text-[#888]">📦 {storage.length} на складе</span>
           </div>
-          <button onClick={() => navigate('MULTIPLAYER')} className="retro-btn text-[#fff] text-[9px] py-1.5 px-4" style={{ backgroundColor: '#1a1a2e', border: '2px solid #ffaa00', color: '#ffaa00' }}>⌂ МЕНЮ</button>
+          <div className="flex items-center gap-2">
+            {incomingTradeCount > 0 && currentView !== 'TRADE' && (
+              <button
+                onClick={() => navigate('TRADE')}
+                className="retro-btn text-[8px] py-1.5 px-3 animate-pulse"
+                style={{
+                  backgroundColor: '#2c2200',
+                  border: '2px solid #ffdd00',
+                  color: '#ffdd00',
+                  boxShadow: '0 0 10px rgba(255, 221, 0, 0.7)',
+                }}
+              >
+                🤝 ТОРГОВЛЯ ({incomingTradeCount}) 🔥
+              </button>
+            )}
+            <button onClick={() => navigate('MULTIPLAYER')} className="retro-btn text-[#fff] text-[9px] py-1.5 px-4" style={{ backgroundColor: '#1a1a2e', border: '2px solid #ffaa00', color: '#ffaa00' }}>⌂ МЕНЮ</button>
+          </div>
         </div>
       )}
       <main className="flex-grow relative overflow-hidden">
-        {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
+        {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} incomingTradeCount={incomingTradeCount} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
+        {currentView === 'TRADE' && room && player && (
+          <Trade
+            roomId={room.id}
+            playerId={playerId}
+            username={player.username}
+            money={money}
+            cars={cars}
+            storage={storage}
+            offers={tradeOffers}
+            onRefreshOffers={refreshTradeOffers}
+            onRefreshPlayer={refreshPlayer}
+            onBack={() => navigate('MULTIPLAYER')}
+          />
+        )}
         {currentView === 'GARAGE' && (<Garage cars={cars} storage={storage} gameStage={gameStage} currentDay={room?.current_day || 0} onBack={() => navigate('MULTIPLAYER')} onRemovePart={handleRemovePart} onRemovePartToStorage={handleRemovePartToStorage} onInstallFromStorage={handleInstallFromStorage} onSellCar={handleSellCar} />)}
         {currentView === 'DEALER' && (<Dealer money={money} gameYear={gameYear} purchaseCounts={purchaseCounts} onBuyCar={handleBuyCar} onBack={() => navigate('MULTIPLAYER')} roomId={room?.id || ''} playerId={playerId} shopVisits={shopVisits} playerStorage={storage} onUseDiscount={handleUseDiscount} />)}
         {currentView === 'SHOP' && (<Marketplace money={money} gameYear={gameYear} cars={cars} shopVisits={shopVisits} onBuyPart={handleBuyPart} onRemovePart={handleJamshutRemove} onBack={() => navigate('MULTIPLAYER')} />)}
