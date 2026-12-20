@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Room, RoomPlayer, Car, Part, RaceResult, TradeOffer } from './types';
+import { View, Room, RoomPlayer, Car, Part, RaceResult, TradeOffer, ClaimedAchievement } from './types';
 import { supabase } from './services/supabase';
 import { LAST_RACE_YEAR } from './constants';
 import {
@@ -11,6 +11,7 @@ import { findActiveSession, signOut, getUserTrophies } from './services/auth';
 import { isSoundEnabled, setSoundEnabled, startMusic, pauseMusic, playEffect } from './services/sound';
 import { CarArtMode, getCarArtMode, setCarArtMode } from './services/carArt';
 import { fetchTradeOffers } from './services/trade';
+import { checkAndClaimPlayerAchievements, fetchClaimedAchievements } from './services/achievements';
 import type { User } from '@supabase/supabase-js';
 import Garage from './components/Garage';
 import Dealer from './components/Dealer';
@@ -23,6 +24,7 @@ import RaceResults from './components/RaceResults';
 import Players from './components/Players';
 import LoadingScreen from './components/LoadingScreen';
 import CatchupSupportNotice from './components/CatchupSupportNotice';
+import AchievementNotice from './components/AchievementNotice';
 import Trade from './components/Trade';
 
 const App = () => {
@@ -34,6 +36,8 @@ const App = () => {
   const [currentView, setCurrentView] = useState<View>('MULTIPLAYER');
   const [purchaseCounts, setPurchaseCounts] = useState<Record<string, number>>({});
   const [tradeOffers, setTradeOffers] = useState<TradeOffer[]>([]);
+  const [claimedAchievements, setClaimedAchievements] = useState<ClaimedAchievement[]>([]);
+  const [activeAchievementNotice, setActiveAchievementNotice] = useState<ClaimedAchievement | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
   const [artMode, setArtMode] = useState<CarArtMode>(() => getCarArtMode());
@@ -189,20 +193,60 @@ const App = () => {
     const list = await fetchTradeOffers(room.id);
     setTradeOffers(list);
   }, [room?.id]);
+  const refreshAchievements = useCallback(async () => {
+    if (!room) { setClaimedAchievements([]); return; }
+    const list = await fetchClaimedAchievements(room.id);
+    setClaimedAchievements(list);
+  }, [room?.id]);
 
   useEffect(() => { if (!playerId) return; refreshPlayer(); const ch = supabase.channel(`player:${playerId}`).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'room_players', filter: `id=eq.${playerId}` }, () => refreshPlayer()).subscribe(); return () => { supabase.removeChannel(ch); }; }, [playerId]);
   useEffect(() => { if (!room) return; const ch = supabase.channel(`room:${room.id}`).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${room.id}` }, () => refreshRoom()).subscribe(); return () => { supabase.removeChannel(ch); }; }, [room?.id]);
   useEffect(() => { if (!room) return; fetchPurchaseCounts(room.id).then(setPurchaseCounts); const ch = supabase.channel(`purchases:${room.id}`).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'purchase_log', filter: `room_id=eq.${room.id}` }, () => fetchPurchaseCounts(room.id).then(setPurchaseCounts)).subscribe(); return () => { supabase.removeChannel(ch); }; }, [room?.id]);
   useEffect(() => {
-    if (!room || room.status !== 'PLAYING') { setTradeOffers([]); return; }
+    if (!room || room.status !== 'PLAYING') { setTradeOffers([]); setClaimedAchievements([]); return; }
     refreshTradeOffers();
+    refreshAchievements();
     const ch = supabase
       .channel(`trades:${room.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'race_day_results', filter: `room_id=eq.${room.id}` }, () => refreshTradeOffers())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'race_day_results', filter: `room_id=eq.${room.id}` }, () => {
+        refreshTradeOffers();
+        refreshAchievements();
+      })
       .subscribe();
-    const poll = setInterval(() => { refreshTradeOffers(); }, 5000);
+    const poll = setInterval(() => {
+      refreshTradeOffers();
+      refreshAchievements();
+    }, 5000);
     return () => { clearInterval(poll); supabase.removeChannel(ch); };
-  }, [room?.id, room?.status, refreshTradeOffers]);
+  }, [room?.id, room?.status, refreshTradeOffers, refreshAchievements]);
+
+  // Автопроверка достижений 1–5 и 7–11 при любом изменении гаража или склада игрока
+  useEffect(() => {
+    if (!room || room.status !== 'PLAYING' || !player) return;
+    let cancelled = false;
+    checkAndClaimPlayerAchievements(room.id, player, claimedAchievements).then(newly => {
+      if (cancelled || newly.length === 0) return;
+      refreshAchievements();
+      refreshPlayer();
+    });
+    return () => { cancelled = true; };
+  }, [room?.id, room?.status, player?.garage, player?.storage, claimedAchievements, refreshAchievements, refreshPlayer]);
+
+  // Показ всплывающих уведомлений о полученных достижениях всем игрокам (в т.ч. оффлайн-игрокам при заходе)
+  useEffect(() => {
+    if (!playerId || !room || room.status !== 'PLAYING') {
+      setActiveAchievementNotice(null);
+      return;
+    }
+    const key = `achievements_seen_${room.id}_${playerId}`;
+    let seen: string[] = [];
+    try {
+      const raw = localStorage.getItem(key);
+      seen = raw ? JSON.parse(raw) : [];
+    } catch { seen = []; }
+    const nextUnseen = claimedAchievements.find(a => !seen.includes(a.achievementId)) || null;
+    setActiveAchievementNotice(nextUnseen);
+  }, [claimedAchievements, playerId, room?.id, room?.status]);
 
   const handleRoomJoined = (r: Room, pid: string) => { setRoom(r); setPlayerId(pid); };
   const handleRoomLeft = () => { setRoom(null); setPlayer(null); setPlayerId(''); setCurrentView('MULTIPLAYER'); };
@@ -282,6 +326,26 @@ const App = () => {
           }}
         />
       )}
+      {activeAchievementNotice && room && !catchupNotice && (
+        <AchievementNotice
+          achievement={activeAchievementNotice}
+          isCurrentPlayer={activeAchievementNotice.winnerId === playerId}
+          onClose={() => {
+            const key = `achievements_seen_${room.id}_${playerId}`;
+            let seen: string[] = [];
+            try {
+              const raw = localStorage.getItem(key);
+              seen = raw ? JSON.parse(raw) : [];
+            } catch { seen = []; }
+            if (!seen.includes(activeAchievementNotice.achievementId)) {
+              seen.push(activeAchievementNotice.achievementId);
+              try { localStorage.setItem(key, JSON.stringify(seen)); } catch { /* private mode */ }
+            }
+            const nextUnseen = claimedAchievements.find(a => !seen.includes(a.achievementId)) || null;
+            setActiveAchievementNotice(nextUnseen);
+          }}
+        />
+      )}
       {room && room.status === 'PLAYING' && currentView !== 'MULTIPLAYER' && (
         <div className="bg-[#0d0d20] p-2 text-[8px] flex justify-between items-center border-b-2 border-[#222]" style={{ boxShadow: '0 2px 0 #000' }}>
           <div className="flex items-center gap-3">
@@ -330,7 +394,7 @@ const App = () => {
         {currentView === 'DEALER' && (<Dealer money={money} gameYear={gameYear} purchaseCounts={purchaseCounts} onBuyCar={handleBuyCar} onBack={() => navigate('MULTIPLAYER')} roomId={room?.id || ''} playerId={playerId} shopVisits={shopVisits} playerStorage={storage} onUseDiscount={handleUseDiscount} />)}
         {currentView === 'SHOP' && (<Marketplace money={money} gameYear={gameYear} cars={cars} shopVisits={shopVisits} onBuyPart={handleBuyPart} onRemovePart={handleJamshutRemove} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'WORKLIST' && (<RaceCenter phase={room?.phase === 'RACE_SETUP' ? 'RACE_DAY' : 'PREPARATION'} epochRevealed={room?.current_day !== undefined && room.current_day > 3} cars={cars} gameYear={gameYear} roomId={room?.id} playerId={playerId} currentDay={room?.current_day} raceWeather={room?.race_weather} tournamentState={room?.tournament_state} onBack={() => navigate('MULTIPLAYER')} onRaceComplete={handleRaceComplete} playerMoney={money} onMoneyChange={handleMoneyChange} />)}
-        {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} />}
+        {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} claimedAchievements={claimedAchievements} />}
         {currentView === 'SCHEDULE' && (<RaceSchedule gameYear={gameYear} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'PLAYERS' && room && (<Players roomId={room.id} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'RACE_RESULTS' && room && (<RaceResults roomId={room.id} currentDay={room.current_day} gameYear={room.current_year} playerId={playerId} authUser={authUser} onTrophyAwarded={setAuthUser} onExitFinishedGame={handleExitFinishedGame} onBack={() => navigate('MULTIPLAYER')} />)}

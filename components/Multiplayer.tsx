@@ -12,6 +12,7 @@ import {
 import { simulateRace, getEffectiveStats } from '../services/gameEngine';
 import { RACES_DATA, TOURNAMENTS_DATA, getRewards, FINAL_YEAR, LAST_RACE_YEAR, LAST_RACE_TRACKS, getLastRaceRewards } from '../constants';
 import { generatePrizesForRace } from '../services/prizeService';
+import { recordLastPlaceAndCheckLatecomer } from '../services/achievements';
 import { signIn, signUp, getUserName, getUserTrophies, getRemainingRoomCreations, consumeRoomCreationSlot } from '../services/auth';
 import type { User } from '@supabase/supabase-js';
 import Chat from './Chat';
@@ -709,6 +710,9 @@ const Multiplayer: React.FC<MultiplayerProps> = ({ room, player, playerId, authU
                 : 0,
             })),
           }], 'SUNNY');
+
+          // Достижение #6 «Опоздун»: 3 раза подряд последнее место в турнирной таблице
+          await recordLastPlaceAndCheckLatecomer(room.id, lastPlayer);
         }
 
         // --- Установка турнира на новый год ---

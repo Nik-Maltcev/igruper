@@ -221,6 +221,17 @@ export interface TradeOffer {
   createdAt: string;
 }
 
+export interface ClaimedAchievement {
+  id: string;            // UUID строки в БД (race_day_results.id)
+  achievementId: string; // ID достижения (french_tickler, oldtimer, ...)
+  title: string;
+  description: string;
+  winnerId: string;
+  winnerName: string;
+  reward: number;
+  claimedAt: string;
+}
+
 export interface RaceDayResult {
   id?: string;
   room_id: string;

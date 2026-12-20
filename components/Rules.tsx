@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
+import { ClaimedAchievement } from '../types';
+import { ACHIEVEMENTS, ACHIEVEMENT_REWARD } from '../services/achievements';
 
 interface RulesProps {
   onBack: () => void;
+  claimedAchievements?: ClaimedAchievement[];
 }
 
-type Section = 'general' | 'races' | 'cards' | 'tuning' | 'weather' | 'misc';
+type Section = 'general' | 'races' | 'cards' | 'tuning' | 'weather' | 'misc' | 'achievements';
 
 const SECTIONS: { id: Section; title: string }[] = [
   { id: 'general', title: 'ОБЩИЕ ПОЛОЖЕНИЯ' },
@@ -13,6 +16,7 @@ const SECTIONS: { id: Section; title: string }[] = [
   { id: 'tuning', title: 'ТЮНИНГ' },
   { id: 'weather', title: 'ВЛИЯНИЕ ОСАДКОВ' },
   { id: 'misc', title: 'РАЗНОЕ' },
+  { id: 'achievements', title: '🏆 ДОСТИЖЕНИЯ' },
 ];
 
 const P: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
@@ -23,8 +27,9 @@ const Note: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="bg-[#2a2a00] border border-[#ffaa00] p-2 text-[8px] text-[#ffdd00] leading-relaxed">{children}</div>
 );
 
-const Rules: React.FC<RulesProps> = ({ onBack }) => {
+const Rules: React.FC<RulesProps> = ({ onBack, claimedAchievements = [] }) => {
   const [tab, setTab] = useState<Section>('general');
+  const claimedMap = new Map(claimedAchievements.map(a => [a.achievementId, a]));
 
   const tbl = "text-[7px] border border-[#222] p-1.5";
   const hdr = "text-[6px] border border-[#222] p-1.5 text-[#555] uppercase bg-[#111]";
@@ -174,6 +179,64 @@ const Rules: React.FC<RulesProps> = ({ onBack }) => {
             </tbody>
           </table>
           <P>Таким образом, купленные в начале игры редкие машины со временем станут хорошим капиталовложением. Но не спешите продавать их все: требования на старые эпохи могут быть и в конце игры.</P>
+        </>}
+
+        {/* ══════════ ДОСТИЖЕНИЯ ══════════ */}
+        {tab === 'achievements' && <>
+          <Note>
+            За каждое достижение выдаётся награда <b>${ACHIEVEMENT_REWARD.toLocaleString('ru-RU')}</b>, но получить её может только <b>один игрок</b> — первый выполнивший минимальное условие. Полученное достижение помечается <span className="text-[#ff5555] font-bold">красным</span> и больше не выдаётся никому (даже если победитель позже продаст машины).
+          </Note>
+          <div className="space-y-2 mt-2">
+            {ACHIEVEMENTS.map(ach => {
+              const claimed = claimedMap.get(ach.id);
+              return (
+                <div
+                  key={ach.id}
+                  className="p-2.5 border-2 transition-colors"
+                  style={
+                    claimed
+                      ? {
+                          backgroundColor: '#2a0b0b',
+                          borderColor: '#ff4444',
+                        }
+                      : {
+                          backgroundColor: '#0e0e22',
+                          borderColor: '#2c2c4a',
+                        }
+                  }
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div
+                      className="text-[9px] font-bold flex items-center gap-1.5"
+                      style={{ color: claimed ? '#ff6666' : '#ffdd00' }}
+                    >
+                      <span>{ach.icon}</span>
+                      <span>{ach.num}. {ach.title}</span>
+                    </div>
+                    {claimed ? (
+                      <span
+                        className="text-[7px] px-2 py-0.5 font-bold border border-[#ff4444] text-[#ff8888] bg-[#3a0d0d]"
+                      >
+                        🔴 ПОЛУЧЕНО: {claimed.winnerName}
+                      </span>
+                    ) : (
+                      <span
+                        className="text-[7px] px-2 py-0.5 font-bold border border-[#00aa55] text-[#00ff88] bg-[#0a2216]"
+                      >
+                        💰 +${ACHIEVEMENT_REWARD.toLocaleString('ru-RU')}
+                      </span>
+                    )}
+                  </div>
+                  <p
+                    className="text-[8px] mt-1 leading-relaxed"
+                    style={{ color: claimed ? '#cc8888' : '#ccc' }}
+                  >
+                    {ach.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
         </>}
 
       </div>
