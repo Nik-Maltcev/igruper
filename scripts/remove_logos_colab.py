@@ -29,17 +29,19 @@ ZIP_PATH = Path("/content/debadged_cf.zip")
 PREVIEW_PATH = Path("/content/logo_removal_preview.jpg")
 
 MODEL_ID = "IDEA-Research/grounding-dino-tiny"
-# GroundingDINO expects lowercase dot-separated phrases
-TEXT_PROMPT = "car logo. brand emblem. hood badge. grille emblem. license plate text."
-BOX_THRESHOLD = 0.24
-TEXT_THRESHOLD = 0.22
+# GroundingDINO expects lowercase dot-separated phrases — strictly logos/badges only!
+TEXT_PROMPT = "car logo. brand emblem."
+BOX_THRESHOLD = 0.34
+TEXT_THRESHOLD = 0.28
 
-# Safety guards: logos/badges/plate text on 560x280 cards are ALWAYS small.
-# Never touch large regions (headlights/windshield/whole grille/car body).
-MAX_BOX_W_RATIO = 0.16   # <= 90 px on 560px wide card
-MAX_BOX_H_RATIO = 0.18   # <= 50 px on 280px tall card
-MAX_BOX_AREA_RATIO = 0.022
-MIN_BOX_PX = 4
+# Strict surgical guards: on a 560x280 card, a real brand badge is ALWAYS 8..36 px wide
+# and roughly square/oval. Headlights, kidney grilles, and license plates are much wider/flatter.
+MAX_BOX_W_PX = 36
+MAX_BOX_H_PX = 32
+MIN_BOX_PX = 6
+MIN_ASPECT = 0.50
+MAX_ASPECT = 2.20
+MAX_BOXES_PER_CAR = 2
 
 
 def inpaint_boxes(img_bgr: np.ndarray, boxes: list[tuple[int, int, int, int]]) -> np.ndarray:
@@ -90,21 +92,34 @@ def main():
             target_sizes=[(h, w)],
         )[0]
 
-        kept_boxes = []
+        img_np = np.array(pil_img)
+        candidates = []
         for box, score in zip(results["boxes"].tolist(), results["scores"].tolist()):
             x1, y1, x2, y2 = [int(round(v)) for v in box]
+            x1, y1 = max(0, x1), max(0, y1)
+            x2, y2 = min(w - 1, x2), min(h - 1, y2)
             bw, bh = x2 - x1, y2 - y1
             if bw < MIN_BOX_PX or bh < MIN_BOX_PX:
                 continue
-            if bw > w * MAX_BOX_W_RATIO or bh > h * MAX_BOX_H_RATIO:
+            if bw > MAX_BOX_W_PX or bh > MAX_BOX_H_PX:
                 continue
-            if (bw * bh) > (w * h * MAX_BOX_AREA_RATIO):
+            aspect = bw / max(bh, 1)
+            if aspect < MIN_ASPECT or aspect > MAX_ASPECT:
                 continue
-            # Ignore top 10% and bottom 8% margins (neon ceiling/floor reflections)
-            cy = (y1 + y2) / 2.0
-            if cy < h * 0.12 or cy > h * 0.92:
+            # Ignore top/bottom/side edges (neon strips, reflections, wheels at bottom)
+            cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+            if cy < h * 0.22 or cy > h * 0.78 or cx < w * 0.10 or cx > w * 0.90:
                 continue
-            kept_boxes.append((x1, y1, x2, y2))
+            # Skip glowing bright headlights (>35% near-white saturated pixels)
+            patch = img_np[y1:y2 + 1, x1:x2 + 1]
+            if patch.size > 0:
+                bright_ratio = float(np.mean(patch.max(axis=2) > 240))
+                if bright_ratio > 0.35:
+                    continue
+            candidates.append((score, (x1, y1, x2, y2)))
+
+        candidates.sort(key=lambda t: -t[0])
+        kept_boxes = [b for _, b in candidates[:MAX_BOXES_PER_CAR]]
 
         if kept_boxes:
             img_bgr = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
