@@ -29,18 +29,18 @@ ZIP_PATH = Path("/content/debadged_cf.zip")
 PREVIEW_PATH = Path("/content/logo_removal_preview.jpg")
 
 MODEL_ID = "IDEA-Research/grounding-dino-tiny"
-# GroundingDINO expects lowercase dot-separated phrases — strictly logos/badges only!
-TEXT_PROMPT = "car logo. brand emblem."
-BOX_THRESHOLD = 0.34
-TEXT_THRESHOLD = 0.28
+# GroundingDINO expects lowercase dot-separated phrases — catch diamonds, roundels, shields, bowties!
+TEXT_PROMPT = "car logo. brand emblem. diamond logo. round badge. shield emblem."
+BOX_THRESHOLD = 0.22
+TEXT_THRESHOLD = 0.20
 
-# Strict surgical guards: on a 560x280 card, a real brand badge is ALWAYS 8..36 px wide
-# and roughly square/oval. Headlights, kidney grilles, and license plates are much wider/flatter.
-MAX_BOX_W_PX = 36
-MAX_BOX_H_PX = 32
+# Strict surgical guards: on a 560x280 card, a real brand badge is ALWAYS 6..40 px wide
+# and roughly square/oval. Headlights, kidney grilles, and license plates are much wider/brighter.
+MAX_BOX_W_PX = 40
+MAX_BOX_H_PX = 36
 MIN_BOX_PX = 6
 MIN_ASPECT = 0.50
-MAX_ASPECT = 2.20
+MAX_ASPECT = 2.10
 MAX_BOXES_PER_CAR = 2
 
 
@@ -110,11 +110,12 @@ def main():
             cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
             if cy < h * 0.22 or cy > h * 0.78 or cx < w * 0.10 or cx > w * 0.90:
                 continue
-            # Skip glowing bright headlights (>35% near-white saturated pixels)
+            # Skip glowing bright headlights (whole patch is bright light),
+            # while allowing chrome Renault diamonds & BMW roundels on dark grilles!
             patch = img_np[y1:y2 + 1, x1:x2 + 1]
             if patch.size > 0:
-                bright_ratio = float(np.mean(patch.max(axis=2) > 240))
-                if bright_ratio > 0.35:
+                mean_luma = float(np.mean(patch))
+                if mean_luma > 190.0:
                     continue
             candidates.append((score, (x1, y1, x2, y2)))
 
