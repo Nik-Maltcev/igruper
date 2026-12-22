@@ -35,7 +35,7 @@ const CarImage: React.FC<CarImageProps> = ({ car, className = 'w-full h-full obj
   let isArchetype = false;
 
   if (mode === 'photo') {
-    src = stage === 0 ? car.image : placeholderSrc;
+    src = stage === 0 && car.image ? car.image : placeholderSrc;
   } else if (mode === 'synth') {
     if (stage === 0 && synthSrc) {
       src = synthSrc;

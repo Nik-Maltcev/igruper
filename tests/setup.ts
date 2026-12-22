@@ -7,6 +7,7 @@ vi.mock('../services/supabase', () => ({
       signUp: vi.fn(),
       signInWithPassword: vi.fn(),
       signOut: vi.fn(),
+      updateUser: vi.fn(),
     },
     from: vi.fn(() => ({
       select: vi.fn().mockReturnThis(),
