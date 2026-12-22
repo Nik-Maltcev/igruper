@@ -198,6 +198,9 @@ export function getAllowedDealersCount(
   playerId: string,
 ): number {
   if (players.length === 0) return 4;
+  // Первый автосалон 1960 года после квалификации: баллов ещё ни у кого нет,
+  // поэтому всем игрокам доступны все 4 автосалона (АЛЬФА, БЕТА, ГАММА, ДЕЛЬТА).
+  if (players.every(p => (p.points || 0) === 0)) return 4;
   const sorted = [...players].sort((a, b) => b.points - a.points);
   const myRank = sorted.findIndex(p => p.id === playerId) + 1;
   if (myRank === 0) return 4;

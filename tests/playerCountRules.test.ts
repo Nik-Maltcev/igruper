@@ -61,4 +61,29 @@ describe('Dynamic player count rules (on player exit)', () => {
     expect(getAllowedDealersCount(sevenPlayers, 'p4')).toBe(2);
     expect(getAllowedDealersCount(sevenPlayers.slice(0, 6), 'p4')).toBe(3);
   });
+
+  it('gives all 4 dealers to everyone when all players have 0 points (first 1960 dealer after qualification)', () => {
+    const zeroPointsPlayers = [
+      { id: 'p1', points: 0 },
+      { id: 'p2', points: 0 },
+      { id: 'p3', points: 0 },
+      { id: 'p4', points: 0 },
+    ];
+    expect(getAllowedDealersCount(zeroPointsPlayers, 'p1')).toBe(4);
+    expect(getAllowedDealersCount(zeroPointsPlayers, 'p2')).toBe(4);
+    expect(getAllowedDealersCount(zeroPointsPlayers, 'p3')).toBe(4);
+    expect(getAllowedDealersCount(zeroPointsPlayers, 'p4')).toBe(4);
+
+    // Once points appear on the next stage, standard ranking rules apply
+    const scoredPlayers = [
+      { id: 'p1', points: 10 },
+      { id: 'p2', points: 6 },
+      { id: 'p3', points: 3 },
+      { id: 'p4', points: 0 },
+    ];
+    expect(getAllowedDealersCount(scoredPlayers, 'p1')).toBe(1);
+    expect(getAllowedDealersCount(scoredPlayers, 'p2')).toBe(2);
+    expect(getAllowedDealersCount(scoredPlayers, 'p3')).toBe(3);
+    expect(getAllowedDealersCount(scoredPlayers, 'p4')).toBe(4);
+  });
 });
