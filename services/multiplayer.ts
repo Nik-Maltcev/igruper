@@ -194,14 +194,16 @@ export async function leaveRoom(roomId: string, playerId: string) {
 // Сколько автосалонов доступно игроку на текущем этапе по его рейтингу и актуальному числу игроков.
 // Если игроков стало меньше 3 (например, 3 → 2), действуют правила для 3 игроков.
 export function getAllowedDealersCount(
-  players: Pick<RoomPlayer, 'id' | 'points'>[],
+  players: (Pick<RoomPlayer, 'id' | 'points'> & { pending_rewards?: { points?: number } | null })[],
   playerId: string,
 ): number {
   if (players.length === 0) return 4;
+  const effPoints = (p: Pick<RoomPlayer, 'points'> & { pending_rewards?: { points?: number } | null }) =>
+    (p.points || 0) + (p.pending_rewards?.points || 0);
   // Первый автосалон 1960 года после квалификации: баллов ещё ни у кого нет,
   // поэтому всем игрокам доступны все 4 автосалона (АЛЬФА, БЕТА, ГАММА, ДЕЛЬТА).
-  if (players.every(p => (p.points || 0) === 0)) return 4;
-  const sorted = [...players].sort((a, b) => b.points - a.points);
+  if (players.every(p => effPoints(p) === 0)) return 4;
+  const sorted = [...players].sort((a, b) => effPoints(b) - effPoints(a));
   const myRank = sorted.findIndex(p => p.id === playerId) + 1;
   if (myRank === 0) return 4;
   const total = getEffectivePlayerCount(players.length);

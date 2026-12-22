@@ -30,12 +30,46 @@ import { recordLastPlaceAndCheckLatecomer } from './achievements';
 // Единая защита от одновременного запуска в одной вкладке (ручной клик + таймер 22:00)
 const inFlightRooms = new Set<string>();
 
+// Вспомогательная функция: начисляет невостребованные pending_rewards (если игрок так и не досмотрел прошлый гоночный день)
+async function flushPendingRewards(roomId: string, maxDayExclusive?: number): Promise<void> {
+  const leftoverPlayers = await fetchPlayers(roomId);
+  for (const p of leftoverPlayers) {
+    const pend = p.pending_rewards;
+    if (!pend) continue;
+    if (maxDayExclusive !== undefined && pend.day >= maxDayExclusive) continue;
+    const updates: {
+      money: number;
+      points: number;
+      pending_rewards: null;
+      storage?: (Part | PrizeDiscount)[];
+    } = {
+      money: p.money + (pend.money || 0),
+      points: p.points + (pend.points || 0),
+      pending_rewards: null,
+    };
+    if (pend.prizes?.length) {
+      updates.storage = [...(p.storage || []), ...pend.prizes];
+    }
+    await updatePlayerState(p.id, updates);
+
+    const prizeNames = (pend.prizes || []).map((z: any) => z.name).filter(Boolean);
+    const extras = [...(pend.notes || []), ...prizeNames.map((n: string) => `🎁 ${n}`)];
+    await sendSystemMessage(
+      roomId,
+      `💰 ${p.username}: награды за день ${pend.day} начислены автоматически: +$${(pend.money || 0).toLocaleString()} +${pend.points || 0} очк.${extras.length ? ' · ' + extras.join(' · ') : ''}`,
+    );
+  }
+}
+
 export async function advanceRoomDay(room: Room): Promise<boolean> {
   if (!room || inFlightRooms.has(room.id)) return false;
   inFlightRooms.add(room.id);
   try {
-    // --- Если сейчас фаза RACE_SETUP — запускаем гонки и раздаём призы ---
+    // --- Если сейчас фаза RACE_SETUP — запускаем гонки, сохраняем результаты/призы И сразу переходим на следующий день ---
     if (room.phase === 'RACE_SETUP') {
+      // Сначала начисляем зависшие награды с более ранних дней (если кто-то пропустил прошлый гоночный день)
+      await flushPendingRewards(room.id, room.current_day);
+
       const activePlayers = await fetchPlayers(room.id);
       const entries = await fetchRaceEntries(room.id, room.current_day);
 
@@ -416,41 +450,26 @@ export async function advanceRoomDay(room: Room): Promise<boolean> {
         return true;
       }
 
-      await updateRoomPhase(room.id, 'RESULTS');
       await sendSystemMessage(room.id, `🏁 Гоночный день завершен. Смотрите результаты!`);
-      return true;
+      // Очищаем погоду прошедшего гоночного дня и сразу переходим к следующему дню (например, Вторник -> Среда),
+      // чтобы игра не зависала на гоночном дне до следующего 22:00.
+      // Награды дня остаются в pending_rewards и начислятся при просмотре «РЕЗУЛЬТАТЫ ГОНОК»
+      // (или автоматически при следующем переходе дня).
+      await supabase.from('rooms').update({ race_weather: null }).eq('id', room.id);
     }
 
-    // Если фаза RESULTS — переходим к следующему дню
+    // Если фаза RESULTS (старые комнаты или финал) — переходим к следующему дню
     if (room.phase === 'RESULTS') {
       if (isFinalRaceDay(room.current_day, room.current_year)) {
         return false;
       }
       await supabase.from('rooms').update({ race_weather: null }).eq('id', room.id);
+      await flushPendingRewards(room.id);
+    }
 
-      const leftoverPlayers = await fetchPlayers(room.id);
-      for (const p of leftoverPlayers) {
-        const pend = p.pending_rewards;
-        if (!pend) continue;
-        const updates: {
-          money: number;
-          points: number;
-          pending_rewards: null;
-          storage?: (Part | PrizeDiscount)[];
-        } = {
-          money: p.money + (pend.money || 0),
-          points: p.points + (pend.points || 0),
-          pending_rewards: null,
-        };
-        if (pend.prizes?.length) {
-          updates.storage = [...(p.storage || []), ...pend.prizes];
-        }
-        await updatePlayerState(p.id, updates);
-
-        const prizeNames = (pend.prizes || []).map((z: any) => z.name).filter(Boolean);
-        const extras = [...(pend.notes || []), ...prizeNames.map((n: string) => `🎁 ${n}`)];
-        await sendSystemMessage(room.id, `💰 ${p.username}: награды за день ${pend.day} начислены автоматически: +$${(pend.money || 0).toLocaleString()} +${pend.points || 0} очк.${extras.length ? ' · ' + extras.join(' · ') : ''}`);
-      }
+    // На обычных (негоночных) днях при переходе к следующему дню начисляем невостребованные награды прошлых гонок
+    if (room.phase !== 'RACE_SETUP' && room.phase !== 'RESULTS') {
+      await flushPendingRewards(room.id, room.current_day);
     }
 
     const nextDay = room.current_day + 1;
@@ -486,7 +505,8 @@ export async function advanceRoomDay(room: Room): Promise<boolean> {
         nextYear += 2;
 
         const catchupPlayers = await fetchPlayers(room.id);
-        const sortedPlayers = [...catchupPlayers].sort((a, b) => b.points - a.points);
+        const effPts = (p: any) => (p.points || 0) + (p.pending_rewards?.points || 0);
+        const sortedPlayers = [...catchupPlayers].sort((a, b) => effPts(b) - effPts(a));
         if (sortedPlayers.length > 0) {
           const leader = sortedPlayers[0];
           const lastPlayer = sortedPlayers[sortedPlayers.length - 1];
@@ -531,7 +551,7 @@ export async function advanceRoomDay(room: Room): Promise<boolean> {
             secondLastPlayer: validSecondLast ? (secondToLast?.username || '') : '',
             rows: sortedPlayers.map((p: any) => ({
               username: p.username,
-              points: p.points || 0,
+              points: effPts(p),
               delta: p.id === lastPlayer.id ? sponsorBonus + leaderToLast
                 : (validSecondLast && secondToLast && p.id === secondToLast.id) ? leaderToSecondLast
                 : (leaderTax && p.id === leader.id) ? -leaderPays
