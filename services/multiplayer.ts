@@ -665,6 +665,69 @@ export function shouldAutoAdvanceDay(dayStartedAt: string | null | undefined, no
   return new Date(dayStartedAt) < deadline;
 }
 
+// Проверяет, прошёл ли дедлайн 22:00 для текущей фазы (в т.ч. если все игроки были оффлайн в 22:00
+// и кто-то зашёл позже вечером или на следующий день).
+// Если фаза началась до 22:00 — дедлайн в 22:00 этого же дня; если в 22:00 или позже — в 22:00 следующего дня.
+export function isPastAutoAdvanceDeadline(dayStartedAt: string | null | undefined, now: Date): boolean {
+  if (!dayStartedAt) return now.getHours() >= 22;
+  const started = new Date(dayStartedAt);
+  if (Number.isNaN(started.getTime())) return now.getHours() >= 22;
+  const deadline = new Date(started);
+  deadline.setHours(22, 0, 0, 0);
+  if (started >= deadline) {
+    deadline.setDate(deadline.getDate() + 1);
+  }
+  return now >= deadline;
+}
+
+// Атомарная блокировка авто-перехода дня в 22:00 через optimistic concurrency на rooms.day_started_at:
+// если несколько игроков онлайн одновременно, замок получит ровно один клиент.
+export async function tryClaimAutoAdvanceLock(
+  roomId: string,
+  expectedDay: number,
+  expectedPhase: RoomPhase,
+  expectedStartedAt: string | null | undefined,
+): Promise<boolean> {
+  const lockIso = new Date().toISOString();
+  let q = supabase
+    .from('rooms')
+    .update({ day_started_at: lockIso })
+    .eq('id', roomId)
+    .eq('current_day', expectedDay)
+    .eq('phase', expectedPhase);
+
+  if (expectedStartedAt) {
+    q = q.eq('day_started_at', expectedStartedAt);
+  } else {
+    q = q.is('day_started_at', null);
+  }
+
+  const { data, error } = await q.select('id');
+  return !error && Array.isArray(data) && data.length > 0;
+}
+
+// Находит номер последнего завершённого гоночного дня в комнате (с реальными результатами гонок).
+// Нужен, чтобы игрок, зашедший после 22:00 или на следующий день, сразу увидел прошедшие гонки и призы.
+export async function fetchLatestCompletedRaceDay(roomId: string): Promise<number | null> {
+  const { data, error } = await supabase
+    .from('race_day_results')
+    .select('day, race_id, results')
+    .eq('room_id', roomId)
+    .gt('day', 0)
+    .order('day', { ascending: false })
+    .limit(40);
+
+  if (error || !data) return null;
+  for (const row of data) {
+    const rid = String(row.race_id || '');
+    if (rid === 'catchup-support' || rid === 'game-finale') continue;
+    if (Array.isArray(row.results) && row.results.length > 0) {
+      return Number(row.day);
+    }
+  }
+  return null;
+}
+
 // Финальный гоночный день чемпионата: понедельник этапа «Последний заезд» (после сезона 2022)
 export function isFinalRaceDay(currentDay: number, currentYear: number): boolean {
   if (!currentDay || currentDay <= 0) return false;

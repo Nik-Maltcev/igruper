@@ -6,7 +6,9 @@ import {
   fetchPlayer, fetchPurchaseCounts,
   buyPart, buyCar, removePart, removePartToStorage, installFromStorage,
   getScheduleDay, fetchRaceDayResults, consumeDiscountsForPlayer, leaveRoom,
+  isPastAutoAdvanceDeadline, tryClaimAutoAdvanceLock, fetchLatestCompletedRaceDay, isFinalRaceDay,
 } from './services/multiplayer';
+import { advanceRoomDay } from './services/dayAdvancer';
 import { findActiveSession, signOut, getUserTrophies } from './services/auth';
 import { isSoundEnabled, setSoundEnabled, startMusic, pauseMusic, playEffect } from './services/sound';
 import { CarArtMode, getCarArtMode, setCarArtMode } from './services/carArt';
@@ -38,6 +40,10 @@ const App = () => {
   const [tradeOffers, setTradeOffers] = useState<TradeOffer[]>([]);
   const [claimedAchievements, setClaimedAchievements] = useState<ClaimedAchievement[]>([]);
   const [activeAchievementNotice, setActiveAchievementNotice] = useState<ClaimedAchievement | null>(null);
+  const [latestCompletedRaceDay, setLatestCompletedRaceDay] = useState<number | null>(null);
+  const [resultsTargetDay, setResultsTargetDay] = useState<number | null>(null);
+  const [seenRaceDay, setSeenRaceDay] = useState<number>(0);
+  const initialOfflineReplayRef = useRef<string | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
   const [artMode, setArtMode] = useState<CarArtMode>(() => getCarArtMode());
@@ -248,6 +254,99 @@ const App = () => {
     setActiveAchievementNotice(nextUnseen);
   }, [claimedAchievements, playerId, room?.id, room?.status]);
 
+  const getStoredSeenRaceDay = useCallback((rid: string, pid: string): number => {
+    try {
+      const v1 = Number(localStorage.getItem(`last_seen_race_day_${rid}_${pid}`)) || 0;
+      const v2 = Number(localStorage.getItem(`results_seen_${pid}`)) || 0;
+      return Math.max(v1, v2);
+    } catch {
+      return 0;
+    }
+  }, []);
+
+  const markRaceDaySeen = useCallback((rid: string, pid: string, day: number) => {
+    const next = Math.max(getStoredSeenRaceDay(rid, pid), day);
+    try {
+      localStorage.setItem(`last_seen_race_day_${rid}_${pid}`, String(next));
+      localStorage.setItem(`results_seen_${pid}`, String(next));
+    } catch { /* private mode */ }
+    setSeenRaceDay(next);
+  }, [getStoredSeenRaceDay]);
+
+  const checkAndRunAutoAdvance = useCallback(async (rid: string): Promise<boolean> => {
+    const { data: fresh } = await supabase.from('rooms').select('*').eq('id', rid).single();
+    if (!fresh || fresh.status !== 'PLAYING') return false;
+    if (fresh.phase === 'RESULTS' && isFinalRaceDay(fresh.current_day, fresh.current_year)) return false;
+    if (!isPastAutoAdvanceDeadline(fresh.day_started_at, new Date())) return false;
+
+    const locked = await tryClaimAutoAdvanceLock(fresh.id, fresh.current_day, fresh.phase, fresh.day_started_at);
+    if (!locked) return false;
+
+    const ok = await advanceRoomDay(fresh as Room);
+    if (ok) {
+      await Promise.all([refreshRoom(), refreshPlayer()]);
+    }
+    return ok;
+  }, [refreshRoom, refreshPlayer]);
+
+  // При заходе в игру (оффлайн -> онлайн): сначала догоняем пропущенный дедлайн 22:00 (если все были оффлайн),
+  // затем проверяем, есть ли непросмотренные результаты прошедшего гоночного дня — и сразу запускаем визуализацию!
+  useEffect(() => {
+    if (!room || room.status !== 'PLAYING' || !playerId) {
+      setLatestCompletedRaceDay(null);
+      setResultsTargetDay(null);
+      initialOfflineReplayRef.current = null;
+      return;
+    }
+    const key = `${room.id}:${playerId}`;
+    const storedSeen = getStoredSeenRaceDay(room.id, playerId);
+    setSeenRaceDay(storedSeen);
+
+    if (initialOfflineReplayRef.current === key) return;
+    initialOfflineReplayRef.current = key;
+
+    let cancelled = false;
+    (async () => {
+      await checkAndRunAutoAdvance(room.id);
+      const latestDay = await fetchLatestCompletedRaceDay(room.id);
+      if (cancelled) return;
+      setLatestCompletedRaceDay(latestDay);
+      if (latestDay !== null && latestDay > storedSeen) {
+        setResultsTargetDay(latestDay);
+        setCurrentView('RACE_RESULTS');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [room?.id, room?.status, playerId, getStoredSeenRaceDay, checkAndRunAutoAdvance]);
+
+  // Глобальный таймер 22:00 (работает на любом экране и у любого онлайн-игрока с атомарным замком в БД)
+  useEffect(() => {
+    if (!room || room.status !== 'PLAYING') return;
+    const timer = setInterval(() => {
+      checkAndRunAutoAdvance(room.id);
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [room?.id, room?.status, checkAndRunAutoAdvance]);
+
+  // Обновляем последний завершённый гоночный день, когда комната переходит в RESULTS или меняет день
+  useEffect(() => {
+    if (!room || room.status !== 'PLAYING') return;
+    fetchLatestCompletedRaceDay(room.id).then(day => {
+      if (day !== null) setLatestCompletedRaceDay(day);
+    });
+  }, [room?.id, room?.status, room?.phase, room?.current_day]);
+
+  const openRaceResults = useCallback((day?: number) => {
+    if (!room) return;
+    const target = day ?? (
+      latestCompletedRaceDay !== null && latestCompletedRaceDay > seenRaceDay
+        ? latestCompletedRaceDay
+        : (room.phase === 'RESULTS' ? room.current_day : (latestCompletedRaceDay ?? room.current_day))
+    );
+    setResultsTargetDay(target);
+    setCurrentView('RACE_RESULTS');
+  }, [room, latestCompletedRaceDay, seenRaceDay]);
+
   const handleRoomJoined = (r: Room, pid: string) => { setRoom(r); setPlayerId(pid); };
   const handleRoomLeft = () => { setRoom(null); setPlayer(null); setPlayerId(''); setCurrentView('MULTIPLAYER'); };
   // Выход после финального награждения: удаляем запись игрока из завершённой комнаты
@@ -309,6 +408,11 @@ const App = () => {
   const incomingTradeCount = tradeOffers.filter(
     o => o.sellerId !== playerId && !o.declinedBy.includes(playerId),
   ).length;
+  const unseenRaceDay =
+    room && room.status === 'PLAYING' && latestCompletedRaceDay !== null && latestCompletedRaceDay > seenRaceDay
+      ? latestCompletedRaceDay
+      : null;
+  const hasRaceResultsReady = !!(room && room.status === 'PLAYING' && (room.phase === 'RESULTS' || unseenRaceDay !== null));
 
   if (authLoading || isLoadingSession || !minBootDone) {
     return <LoadingScreen ready={!authLoading && !isLoadingSession} />;
@@ -356,6 +460,20 @@ const App = () => {
             <span className="text-[#888]">📦 {storage.length} на складе</span>
           </div>
           <div className="flex items-center gap-2">
+            {hasRaceResultsReady && currentView !== 'RACE_RESULTS' && (
+              <button
+                onClick={() => openRaceResults()}
+                className="retro-btn text-[8px] py-1.5 px-3 animate-pulse"
+                style={{
+                  backgroundColor: '#002c1e',
+                  border: '2px solid #00ffaa',
+                  color: '#00ffaa',
+                  boxShadow: '0 0 10px rgba(0, 255, 170, 0.7)',
+                }}
+              >
+                🏁 РЕЗУЛЬТАТЫ ГОНОК
+              </button>
+            )}
             {incomingTradeCount > 0 && currentView !== 'TRADE' && (
               <button
                 onClick={() => navigate('TRADE')}
@@ -375,7 +493,7 @@ const App = () => {
         </div>
       )}
       <main className="flex-grow relative overflow-hidden">
-        {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} incomingTradeCount={incomingTradeCount} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
+        {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} incomingTradeCount={incomingTradeCount} unseenRaceDay={unseenRaceDay} onOpenRaceResults={openRaceResults} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
         {currentView === 'TRADE' && room && player && (
           <Trade
             roomId={room.id}
@@ -397,7 +515,29 @@ const App = () => {
         {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} claimedAchievements={claimedAchievements} />}
         {currentView === 'SCHEDULE' && (<RaceSchedule gameYear={gameYear} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'PLAYERS' && room && (<Players roomId={room.id} onBack={() => navigate('MULTIPLAYER')} />)}
-        {currentView === 'RACE_RESULTS' && room && (<RaceResults roomId={room.id} currentDay={room.current_day} gameYear={room.current_year} playerId={playerId} authUser={authUser} onTrophyAwarded={setAuthUser} onExitFinishedGame={handleExitFinishedGame} onBack={() => navigate('MULTIPLAYER')} />)}
+        {currentView === 'RACE_RESULTS' && room && (() => {
+          const targetDay = resultsTargetDay ?? room.current_day;
+          const targetYear =
+            targetDay < room.current_day && getScheduleDay(room.current_day).dayNum === 10 && room.current_year > 1960
+              ? room.current_year - 2
+              : room.current_year;
+          return (
+            <RaceResults
+              roomId={room.id}
+              currentDay={targetDay}
+              gameYear={targetYear}
+              playerId={playerId}
+              authUser={authUser}
+              onTrophyAwarded={setAuthUser}
+              onExitFinishedGame={handleExitFinishedGame}
+              onBack={() => {
+                if (playerId) markRaceDaySeen(room.id, playerId, targetDay);
+                refreshPlayer();
+                navigate('MULTIPLAYER');
+              }}
+            />
+          );
+        })()}
       </main>
     </div>
   );

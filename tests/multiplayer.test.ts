@@ -8,6 +8,7 @@ import {
   POWER_CATEGORY_ROMAN,
   getPowerCategoryIndex,
   shouldAutoAdvanceDay,
+  isPastAutoAdvanceDeadline,
 } from '../services/multiplayer';
 
 // ═══════════════════════════════════════════════════════
@@ -314,5 +315,31 @@ describe('shouldAutoAdvanceDay', () => {
   it('allows advance when day_started_at is missing (legacy rooms)', () => {
     expect(shouldAutoAdvanceDay(null, now)).toBe(true);
     expect(shouldAutoAdvanceDay(undefined, now)).toBe(true);
+  });
+});
+
+describe('isPastAutoAdvanceDeadline (22:00 auto-launch + offline next-day catch-up)', () => {
+  it('does NOT trigger before 22:00 on the same day', () => {
+    const started = new Date(2026, 8, 25, 14, 0, 0).toISOString();
+    expect(isPastAutoAdvanceDeadline(started, new Date(2026, 8, 25, 21, 59, 59))).toBe(false);
+  });
+
+  it('triggers right at 22:00 and later that evening (even after 22:05)', () => {
+    const started = new Date(2026, 8, 25, 14, 0, 0).toISOString();
+    expect(isPastAutoAdvanceDeadline(started, new Date(2026, 8, 25, 22, 0, 0))).toBe(true);
+    expect(isPastAutoAdvanceDeadline(started, new Date(2026, 8, 25, 23, 45, 0))).toBe(true);
+  });
+
+  it('triggers the NEXT MORNING when all players were offline at 22:00', () => {
+    const started = new Date(2026, 8, 25, 11, 0, 0).toISOString();
+    expect(isPastAutoAdvanceDeadline(started, new Date(2026, 8, 26, 9, 15, 0))).toBe(true);
+  });
+
+  it('does NOT double-advance after phase already transitioned at 22:00:10', () => {
+    const startedAfter22 = new Date(2026, 8, 25, 22, 0, 10).toISOString();
+    expect(isPastAutoAdvanceDeadline(startedAfter22, new Date(2026, 8, 25, 22, 5, 0))).toBe(false);
+    expect(isPastAutoAdvanceDeadline(startedAfter22, new Date(2026, 8, 26, 18, 0, 0))).toBe(false);
+    // Triggers on the NEXT day at 22:00
+    expect(isPastAutoAdvanceDeadline(startedAfter22, new Date(2026, 8, 26, 22, 0, 0))).toBe(true);
   });
 });
