@@ -122,6 +122,11 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
   // Авто-переход в 22:00 работает глобально в App.tsx для любого онлайн-игрока с атомарным замком.
   const advanceDay = useCallback(async () => {
     if (!room) return;
+    if (room.phase === 'RACE_SETUP') {
+      if (!window.confirm('Запустить гонки сейчас? После запуска записаться на них будет нельзя.')) {
+        return;
+      }
+    }
     await advanceRoomDay(room);
   }, [room]);
 

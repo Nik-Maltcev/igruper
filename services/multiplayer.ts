@@ -675,6 +675,9 @@ export function isPastAutoAdvanceDeadline(dayStartedAt: string | null | undefine
   if (!dayStartedAt) return now.getHours() >= 22;
   const started = new Date(dayStartedAt);
   if (Number.isNaN(started.getTime())) return now.getHours() >= 22;
+  // Защита от мгновенного перескока из-за рассинхрона часов на устройстве:
+  // фаза должна проработать минимум 60 секунд прежде чем сработает авто-переход.
+  if (now.getTime() - started.getTime() < 60_000) return false;
   const deadline = new Date(started);
   deadline.setHours(22, 0, 0, 0);
   if (started >= deadline) {
