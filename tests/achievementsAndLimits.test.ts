@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ACHIEVEMENTS } from '../services/achievements';
-import { getRemainingRoomCreations, consumeRoomCreationSlot, awardTrophy } from '../services/auth';
+import { getRemainingRoomCreations, consumeRoomCreationSlot, awardTrophy, isAdminUser } from '../services/auth';
 import { supabase } from '../services/supabase';
 import type { Car, Part, PrizeDiscount } from '../types';
 
@@ -167,5 +167,19 @@ describe('Room creation limit & trophy unlock (services/auth.ts)', () => {
     const tr = await awardTrophy(res1.user, 'r1');
     expect(tr.awarded).toBe(true);
     expect(getRemainingRoomCreations(tr.user)).toBe(1);
+  });
+
+  it('grants 10 base room creation slots to admin emails (case-insensitive) and 1 to regular users', () => {
+    const admin1: any = { id: 'a1', email: 'Lexeialexei@yandex.ru', user_metadata: {} };
+    const admin2: any = { id: 'a2', email: 'nikmaltcev98@gmail.com', user_metadata: { rooms_created: 3 } };
+    const regular: any = { id: 'r1', email: 'player@example.com', user_metadata: {} };
+
+    expect(isAdminUser(admin1)).toBe(true);
+    expect(isAdminUser(admin2)).toBe(true);
+    expect(isAdminUser(regular)).toBe(false);
+
+    expect(getRemainingRoomCreations(admin1)).toBe(10);
+    expect(getRemainingRoomCreations(admin2)).toBe(7);
+    expect(getRemainingRoomCreations(regular)).toBe(1);
   });
 });

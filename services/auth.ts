@@ -42,10 +42,24 @@ export function getUserRoomsCreated(user: User | null | undefined): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
-// 1 базовая возможность создать комнату + по 1 дополнительной за каждую победу в чемпионате (кубок).
+export const ADMIN_EMAILS = new Set([
+  'lexeialexei@yandex.ru',
+  'nikmaltcev98@gmail.com',
+]);
+
+export const ADMIN_BASE_ROOM_LIMIT = 10;
+
+export function isAdminUser(user: User | null | undefined): boolean {
+  const email = (user?.email || '').trim().toLowerCase();
+  return email.length > 0 && ADMIN_EMAILS.has(email);
+}
+
+// Обычным игрокам: 1 базовая возможность создать комнату + 1 за каждый кубок 🏆.
+// Админам (по email): 10 базовых возможностей + 1 за каждый кубок 🏆.
 export function getRemainingRoomCreations(user: User | null | undefined): number {
   if (!user) return 0;
-  const allowed = 1 + getUserTrophies(user);
+  const base = isAdminUser(user) ? ADMIN_BASE_ROOM_LIMIT : 1;
+  const allowed = base + getUserTrophies(user);
   const used = getUserRoomsCreated(user);
   return Math.max(0, allowed - used);
 }
@@ -74,7 +88,8 @@ export async function consumeRoomCreationSlot(
   });
 
   if (error || !data?.user) {
-    return { user, remaining: Math.max(0, 1 + getUserTrophies(user) - nextUsed) };
+    const base = isAdminUser(user) ? ADMIN_BASE_ROOM_LIMIT : 1;
+    return { user, remaining: Math.max(0, base + getUserTrophies(user) - nextUsed) };
   }
 
   return { user: data.user, remaining: getRemainingRoomCreations(data.user) };
