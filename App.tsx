@@ -421,7 +421,7 @@ const App = () => {
   return (
     <div className="min-h-screen bg-[#0a0a1a] text-[#e0e0e0] flex flex-col">
       {topRightControls}
-      {catchupNotice && room && (
+      {catchupNotice && room && currentView !== 'RACE_RESULTS' && (
         <CatchupSupportNotice
           data={catchupNotice}
           onClose={() => {
@@ -430,7 +430,7 @@ const App = () => {
           }}
         />
       )}
-      {activeAchievementNotice && room && !catchupNotice && (
+      {activeAchievementNotice && room && !catchupNotice && currentView !== 'RACE_RESULTS' && (
         <AchievementNotice
           achievement={activeAchievementNotice}
           isCurrentPlayer={activeAchievementNotice.winnerId === playerId}
