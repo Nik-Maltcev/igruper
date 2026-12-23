@@ -8,7 +8,7 @@ import {
 } from '../services/multiplayer';
 import { advanceRoomDay } from '../services/dayAdvancer';
 import { LAST_RACE_YEAR } from '../constants';
-import { signIn, signUp, getUserName, getUserTrophies, getRemainingRoomCreations, consumeRoomCreationSlot, isAdminUser } from '../services/auth';
+import { signIn, signUp, getUserName, getUserTrophies, getRemainingRoomCreations, consumeRoomCreationSlot, isAdminUser, ActiveRoomSession } from '../services/auth';
 import type { User } from '@supabase/supabase-js';
 import Chat from './Chat';
 
@@ -17,9 +17,12 @@ interface MultiplayerProps {
   player: RoomPlayer | null;
   playerId: string;
   authUser: User | null;
+  activeSessions?: ActiveRoomSession[];
   incomingTradeCount?: number;
   unseenRaceDay?: number | null;
   onOpenRaceResults?: (day?: number) => void;
+  onSelectSession?: (session: ActiveRoomSession) => void;
+  onSwitchRoom?: () => void;
   onRoomJoined: (room: Room, playerId: string) => void;
   onRoomLeft: () => void;
   onLogout: () => void;
@@ -31,8 +34,8 @@ interface MultiplayerProps {
 type Step = 'AUTH' | 'LOBBY_SELECT' | 'ROOM' | 'GAME';
 
 const Multiplayer: React.FC<MultiplayerProps> = ({
-  room, player, playerId, authUser, incomingTradeCount = 0,
-  unseenRaceDay = null, onOpenRaceResults,
+  room, player, playerId, authUser, activeSessions = [], incomingTradeCount = 0,
+  unseenRaceDay = null, onOpenRaceResults, onSelectSession, onSwitchRoom,
   onRoomJoined, onRoomLeft, onLogout, onAuthSuccess, onNavigate, onBack,
 }) => {
   const [email, setEmail] = useState('');
@@ -281,6 +284,47 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
               </p>
               <button className="text-[#888] text-[7px] underline" onClick={onLogout}>ВЫЙТИ ИЗ АККАУНТА</button>
             </div>
+
+            {activeSessions.length > 0 && (
+              <div className="pixel-card p-2.5 bg-[#0e1428] border-[#00aaff]/60 space-y-2">
+                <div className="text-[8px] text-[#00ddff]">
+                  📋 МОИ АКТИВНЫЕ КОМНАТЫ ({activeSessions.length})
+                </div>
+                <div className="space-y-1.5">
+                  {activeSessions.map((s) => (
+                    <div
+                      key={s.roomId}
+                      className="flex flex-wrap items-center justify-between gap-2 bg-[#0a0d1c] border border-[#2a3355] p-2"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="text-[9px] text-[#fff]">
+                          Комната <b className="text-[#ffdd00]">{s.roomCode}</b>{' '}
+                          {s.isHost && <span title="Хост">👑</span>}
+                          <span className="ml-2 text-[7px] text-[#00ffaa]">
+                            {s.status === 'PLAYING'
+                              ? `В ИГРЕ · День ${s.currentDay} · ${s.currentYear >= LAST_RACE_YEAR ? 'ФИНАЛ' : s.currentYear}`
+                              : s.status === 'WAITING'
+                                ? 'ЛОББИ (ОЖИДАНИЕ)'
+                                : 'ЗАВЕРШЕНА'}
+                          </span>
+                        </div>
+                        <div className="text-[7px] text-[#888]">
+                          💰 ${s.money.toLocaleString()} | 🏆 {s.points} очк.
+                        </div>
+                      </div>
+                      <button
+                        className="retro-btn text-[8px] py-1 px-3"
+                        style={{ backgroundColor: '#003824', border: '2px solid #00ffaa', color: '#00ffaa' }}
+                        onClick={() => onSelectSession?.(s)}
+                      >
+                        ▶ ВОЙТИ
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <button
@@ -331,10 +375,19 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
             </div>
 
             {room.status === 'WAITING' && (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {me?.is_host && (
                   <button className="retro-btn" onClick={handleStartGame} disabled={players.length < 3}>
                     СТАРТ ({players.length}/3+)
+                  </button>
+                )}
+                {onSwitchRoom && (
+                  <button
+                    className="retro-btn"
+                    style={{ borderColor: '#00aaff', color: '#00ddff' }}
+                    onClick={onSwitchRoom}
+                  >
+                    ⇄ МОИ КОМНАТЫ
                   </button>
                 )}
                 <button className="retro-btn text-[#ff8888]" onClick={handleLeaveGame}>ВЫЙТИ</button>
@@ -415,6 +468,16 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                   {me?.is_host && isAdminUser(authUser) && !isFinaleResults && (
                     <button className="retro-btn text-[#ffaa00]" style={{ border: '2px solid #ffaa00' }} onClick={advanceDay}>
                       {room.phase === 'RACE_SETUP' ? '▶ ЗАПУСТИТЬ ГОНКИ' : '⏩ СЛЕДУЮЩИЙ ДЕНЬ'}
+                    </button>
+                  )}
+                  {/* Переключение между комнатами без потери прогресса */}
+                  {onSwitchRoom && (
+                    <button
+                      className="retro-btn"
+                      style={{ border: '2px solid #00aaff', color: '#00ddff' }}
+                      onClick={onSwitchRoom}
+                    >
+                      ⇄ МОИ КОМНАТЫ
                     </button>
                   )}
                   {/* Кнопка выхода из игры */}

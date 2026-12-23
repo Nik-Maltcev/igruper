@@ -9,7 +9,7 @@ import {
   isPastAutoAdvanceDeadline, tryClaimAutoAdvanceLock, fetchLatestCompletedRaceDay, isFinalRaceDay,
 } from './services/multiplayer';
 import { advanceRoomDay } from './services/dayAdvancer';
-import { findActiveSession, signOut, getUserTrophies } from './services/auth';
+import { findActiveSessions, signOut, getUserTrophies, ActiveRoomSession } from './services/auth';
 import { isSoundEnabled, setSoundEnabled, startMusic, pauseMusic, playEffect } from './services/sound';
 import { CarArtMode, getCarArtMode, setCarArtMode } from './services/carArt';
 import { fetchTradeOffers } from './services/trade';
@@ -35,6 +35,7 @@ const App = () => {
   const [room, setRoom] = useState<Room | null>(null);
   const [playerId, setPlayerId] = useState<string>('');
   const [player, setPlayer] = useState<RoomPlayer | null>(null);
+  const [activeSessions, setActiveSessions] = useState<ActiveRoomSession[]>([]);
   const [currentView, setCurrentView] = useState<View>('MULTIPLAYER');
   const [purchaseCounts, setPurchaseCounts] = useState<Record<string, number>>({});
   const [tradeOffers, setTradeOffers] = useState<TradeOffer[]>([]);
@@ -179,18 +180,52 @@ const App = () => {
 
   const handleAuthSuccess = useCallback((user: User) => { setAuthUser(user); }, []);
 
+  const refreshActiveSessions = useCallback(async (uid?: string) => {
+    const id = uid || authUser?.id;
+    if (!id) { setActiveSessions([]); return []; }
+    const list = await findActiveSessions(id);
+    setActiveSessions(list);
+    return list;
+  }, [authUser?.id]);
+
+  const openSessionRoom = useCallback(async (session: Pick<ActiveRoomSession, 'playerId' | 'roomId'>) => {
+    const [{ data: p }, { data: r }] = await Promise.all([
+      supabase.from('room_players').select('*').eq('id', session.playerId).single(),
+      supabase.from('rooms').select('*').eq('id', session.roomId).single(),
+    ]);
+    if (p && r) {
+      setPlayerId(session.playerId);
+      setPlayer(p as any);
+      setRoom(r as Room);
+      setCurrentView('MULTIPLAYER');
+      if (authUser?.id) {
+        try { localStorage.setItem(`last_active_room_${authUser.id}`, session.roomId); } catch {}
+      }
+    }
+  }, [authUser?.id]);
+
   useEffect(() => {
     if (authLoading) return;
-    if (!authUser) { setRoom(null); setPlayer(null); setPlayerId(''); setIsLoadingSession(false); return; }
-    findActiveSession(authUser.id).then(async (s) => {
-      if (s) {
-        const { data: p } = await supabase.from('room_players').select('*').eq('id', s.playerId).single();
-        const { data: r } = await supabase.from('rooms').select('*').eq('id', s.roomId).single();
-        if (p && r) { setPlayerId(s.playerId); setPlayer(p as any); setRoom(r as Room); }
+    if (!authUser) {
+      setRoom(null); setPlayer(null); setPlayerId(''); setActiveSessions([]);
+      setIsLoadingSession(false);
+      return;
+    }
+    findActiveSessions(authUser.id).then(async (sessions) => {
+      setActiveSessions(sessions);
+      if (sessions.length === 1) {
+        await openSessionRoom(sessions[0]);
+      } else if (sessions.length > 1) {
+        let lastId: string | null = null;
+        try { lastId = localStorage.getItem(`last_active_room_${authUser.id}`); } catch {}
+        const preferred = lastId ? sessions.find(s => s.roomId === lastId) : null;
+        if (preferred) {
+          await openSessionRoom(preferred);
+        }
       }
       setIsLoadingSession(false);
     });
-  }, [authUser, authLoading]);
+  }, [authUser, authLoading, openSessionRoom]);
 
   const refreshPlayer = useCallback(async () => { if (!playerId) return; const p = await fetchPlayer(playerId); if (p) setPlayer(p); }, [playerId]);
   const refreshRoom = useCallback(async () => { if (!room) return; const { data } = await supabase.from('rooms').select('*').eq('id', room.id).single(); if (data) setRoom(data as Room); }, [room?.id]);
@@ -347,8 +382,29 @@ const App = () => {
     setCurrentView('RACE_RESULTS');
   }, [room, latestCompletedRaceDay, seenRaceDay]);
 
-  const handleRoomJoined = (r: Room, pid: string) => { setRoom(r); setPlayerId(pid); };
-  const handleRoomLeft = () => { setRoom(null); setPlayer(null); setPlayerId(''); setCurrentView('MULTIPLAYER'); };
+  const handleRoomJoined = (r: Room, pid: string) => {
+    setRoom(r);
+    setPlayerId(pid);
+    if (authUser?.id) {
+      try { localStorage.setItem(`last_active_room_${authUser.id}`, r.id); } catch {}
+      refreshActiveSessions(authUser.id);
+    }
+  };
+  const handleRoomLeft = () => {
+    if (authUser?.id) {
+      try { localStorage.removeItem(`last_active_room_${authUser.id}`); } catch {}
+      refreshActiveSessions(authUser.id);
+    }
+    setRoom(null); setPlayer(null); setPlayerId(''); setCurrentView('MULTIPLAYER');
+  };
+  // Переключение между комнатами без выхода из текущей игры (прогресс сохраняется!)
+  const handleSwitchRoom = () => {
+    if (authUser?.id) {
+      try { localStorage.removeItem(`last_active_room_${authUser.id}`); } catch {}
+      refreshActiveSessions(authUser.id);
+    }
+    setRoom(null); setPlayer(null); setPlayerId(''); setCurrentView('MULTIPLAYER');
+  };
   // Выход после финального награждения: удаляем запись игрока из завершённой комнаты
   // и возвращаем его в аккаунт вне комнаты (LOBBY_SELECT)
   const handleExitFinishedGame = async () => {
@@ -493,7 +549,7 @@ const App = () => {
         </div>
       )}
       <main className="flex-grow relative overflow-hidden">
-        {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} incomingTradeCount={incomingTradeCount} unseenRaceDay={unseenRaceDay} onOpenRaceResults={openRaceResults} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
+        {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} activeSessions={activeSessions} incomingTradeCount={incomingTradeCount} unseenRaceDay={unseenRaceDay} onOpenRaceResults={openRaceResults} onSelectSession={openSessionRoom} onSwitchRoom={handleSwitchRoom} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
         {currentView === 'TRADE' && room && player && (
           <Trade
             roomId={room.id}

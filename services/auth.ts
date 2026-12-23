@@ -128,6 +128,65 @@ export async function awardTrophy(
   return { user: data.user, awarded: true, trophies: nextTrophies };
 }
 
+export interface ActiveRoomSession {
+  playerId: string;
+  roomId: string;
+  roomCode: string;
+  status: 'WAITING' | 'PLAYING' | 'FINISHED';
+  currentDay: number;
+  currentYear: number;
+  phase: string;
+  isHost: boolean;
+  money: number;
+  points: number;
+}
+
+export async function findActiveSessions(authUid: string): Promise<ActiveRoomSession[]> {
+  try {
+    const { data: playerRows } = await supabase
+      .from('room_players')
+      .select('id, room_id, is_host, money, points')
+      .eq('auth_uid', authUid);
+    if (!playerRows || playerRows.length === 0) return [];
+
+    const roomIds = Array.from(new Set(playerRows.map((p: any) => p.room_id).filter(Boolean)));
+    if (roomIds.length === 0) return [];
+
+    const { data: roomRows } = await supabase
+      .from('rooms')
+      .select('id, code, status, current_day, current_year, phase, created_at')
+      .in('id', roomIds)
+      .order('created_at', { ascending: false });
+    if (!roomRows || roomRows.length === 0) return [];
+
+    const byRoomId = new Map<string, any>();
+    for (const p of playerRows) {
+      if (!byRoomId.has(p.room_id)) byRoomId.set(p.room_id, p);
+    }
+
+    const sessions: ActiveRoomSession[] = [];
+    for (const r of roomRows) {
+      const p = byRoomId.get(r.id);
+      if (!p) continue;
+      sessions.push({
+        playerId: p.id,
+        roomId: r.id,
+        roomCode: r.code || '????',
+        status: (r.status || 'WAITING') as ActiveRoomSession['status'],
+        currentDay: Number(r.current_day) || 1,
+        currentYear: Number(r.current_year) || 1960,
+        phase: r.phase || 'LOBBY',
+        isHost: !!p.is_host,
+        money: Number(p.money) || 0,
+        points: Number(p.points) || 0,
+      });
+    }
+    return sessions;
+  } catch {
+    return [];
+  }
+}
+
 export async function findActiveSession(authUid: string): Promise<{ playerId: string; roomId: string } | null> {
   try {
     const { data } = await supabase

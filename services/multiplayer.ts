@@ -83,23 +83,23 @@ export async function joinRoom(code: string, username: string, authUid?: string)
 
   if (findErr || !room) return { error: 'Комната не найдена' };
 
-  // Если игра уже началась — проверяем есть ли игрок с таким auth_uid или ником (переподключение)
-  if (room.status !== 'WAITING') {
-    // Сначала ищем по auth_uid (приоритет)
-    if (authUid) {
-      const { data: existingByAuth } = await supabase
-        .from('room_players')
-        .select('*')
-        .eq('room_id', room.id)
-        .eq('auth_uid', authUid)
-        .single();
+  // Если игрок с таким auth_uid уже в этой комнате (и в WAITING, и в PLAYING) — просто переподключаем без дубля
+  if (authUid) {
+    const { data: existingByAuth } = await supabase
+      .from('room_players')
+      .select('*')
+      .eq('room_id', room.id)
+      .eq('auth_uid', authUid)
+      .limit(1)
+      .maybeSingle();
 
-      if (existingByAuth) {
-        return { room: room as Room, playerId: existingByAuth.id };
-      }
+    if (existingByAuth) {
+      return { room: room as Room, playerId: existingByAuth.id };
     }
+  }
 
-    // Фоллбэк: ищем по username
+  // Если игра уже началась — проверяем фоллбэк по нику (переподключение)
+  if (room.status !== 'WAITING') {
     const { data: existing } = await supabase
       .from('room_players')
       .select('*')
