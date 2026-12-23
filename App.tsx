@@ -28,6 +28,7 @@ import LoadingScreen from './components/LoadingScreen';
 import CatchupSupportNotice from './components/CatchupSupportNotice';
 import AchievementNotice from './components/AchievementNotice';
 import Trade from './components/Trade';
+import BugReportWidget from './components/BugReportWidget';
 
 const App = () => {
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -595,6 +596,7 @@ const App = () => {
           );
         })()}
       </main>
+      <BugReportWidget authUser={authUser} playerName={player?.username} room={room} currentView={currentView} />
     </div>
   );
 };
