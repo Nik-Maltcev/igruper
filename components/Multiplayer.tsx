@@ -8,7 +8,7 @@ import {
 } from '../services/multiplayer';
 import { advanceRoomDay } from '../services/dayAdvancer';
 import { LAST_RACE_YEAR } from '../constants';
-import { signIn, signUp, getUserName, getUserTrophies, getRemainingRoomCreations, consumeRoomCreationSlot } from '../services/auth';
+import { signIn, signUp, getUserName, getUserTrophies, getRemainingRoomCreations, consumeRoomCreationSlot, isAdminUser } from '../services/auth';
 import type { User } from '@supabase/supabase-js';
 import Chat from './Chat';
 
@@ -118,15 +118,15 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
     return () => clearInterval(interval);
   }, [room?.status]);
 
-  // Ручной перевод дня хостом (кнопки "+12 ЧАСОВ", "ЗАПУСТИТЬ ГОНКИ", "СЛЕДУЮЩИЙ ДЕНЬ").
+  // Ручной перевод дня (только для админов-хостов, с двойным подтверждением).
   // Авто-переход в 22:00 работает глобально в App.tsx для любого онлайн-игрока с атомарным замком.
   const advanceDay = useCallback(async () => {
     if (!room) return;
-    if (room.phase === 'RACE_SETUP') {
-      if (!window.confirm('Запустить гонки сейчас? После запуска записаться на них будет нельзя.')) {
-        return;
-      }
-    }
+    const firstMsg = room.phase === 'RACE_SETUP'
+      ? 'Запустить гонки и перейти к следующему дню сейчас? После запуска записаться будет нельзя.'
+      : 'Переключить игровой день досрочно (не дожидаясь 22:00)?';
+    if (!window.confirm(firstMsg)) return;
+    if (!window.confirm('ВЫ ТОЧНО БЛИН УВЕРЕНЫ??')) return;
     await advanceRoomDay(room);
   }, [room]);
 
@@ -350,7 +350,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                   {currentSchedule && <div>Сегодня: <b>{currentSchedule.label}</b> ({currentSchedule.activity})</div>}
                   <div className="flex items-center gap-2">
                     До 22:00: <b>{timeLeft || '—'}</b>
-                    {me?.is_host && !isFinaleResults && (
+                    {me?.is_host && isAdminUser(authUser) && !isFinaleResults && (
                       <button onClick={advanceDay} className="text-[8px] px-2 py-0.5 retro-btn" style={{ backgroundColor: '#663300', border: '1px solid #ffaa00', color: '#ffaa00' }}>
                         +12 ЧАСОВ ⏩
                       </button>
@@ -411,8 +411,8 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                       {isFinaleResults ? '🏆 РЕЗУЛЬТАТЫ И ФИНАЛ' : '🏁 РЕЗУЛЬТАТЫ ГОНОК'}
                     </button>
                   )}
-                  {/* Task 16: кнопка перемотки дня только для хоста */}
-                  {me?.is_host && !isFinaleResults && (
+                  {/* Кнопка ручной перемотки дня — только для админов-хостов (с двойным подтверждением) */}
+                  {me?.is_host && isAdminUser(authUser) && !isFinaleResults && (
                     <button className="retro-btn text-[#ffaa00]" style={{ border: '2px solid #ffaa00' }} onClick={advanceDay}>
                       {room.phase === 'RACE_SETUP' ? '▶ ЗАПУСТИТЬ ГОНКИ' : '⏩ СЛЕДУЮЩИЙ ДЕНЬ'}
                     </button>
