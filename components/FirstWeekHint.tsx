@@ -28,8 +28,46 @@ export function getFirstWeekHintText(
   day: number,
   phase: Room['phase'],
   currentView: View,
-): { title: string; text: string } | null {
-  if (day <= 0 || day > FIRST_WEEK_MAX_DAY) return null;
+  tournamentState?: Room['tournament_state'] | null,
+): { title: string; text: string; isTournament?: boolean } | null {
+  if (day <= 0) return null;
+
+  // Подсказка перед турниром (работает в любую эпоху, когда в году идёт турнир и ещё не завершён 1-й участок)
+  if (tournamentState && (tournamentState.completedSections || 0) === 0) {
+    const sched = getScheduleDay(day);
+    const isPreTournamentDay =
+      phase === 'DEALER' ||
+      sched.dayNum === 4 || // Понедельник (тюнинг перед турниром)
+      sched.dayNum === 5;   // Вторник (старт 1-го участка в 22:00)
+
+    if (
+      isPreTournamentDay &&
+      (currentView === 'MULTIPLAYER' || currentView === 'WORKLIST' || currentView === 'DEALER' || currentView === 'SHOP' || currentView === 'GARAGE')
+    ) {
+      const tName = tournamentState.tournamentName;
+      if (phase === 'DEALER' || currentView === 'DEALER') {
+        return {
+          title: `🏆 В ЭТОМ ГОДУ ТУРНИР «${tName}»!`,
+          text: 'На турнир допускаются ТОЛЬКО машины с меткой «Автоспорт»! Присмотри подходящее авто в салоне. В понедельник его можно прокачать, а со вторника оно уедет на всю неделю (Вт → Чт → Сб) — тюнинговать и ставить в обычные гонки его будет нельзя.',
+          isTournament: true,
+        };
+      }
+      if (sched.dayNum === 4) {
+        return {
+          title: `🏆 ЗАВТРА СТАРТ ТУРНИРА «${tName}»!`,
+          text: 'Сегодня последний день тюнинга перед турниром! Подготовь машину с меткой «Автоспорт» в Магазине и запиши её в Гоночном центре — после старта во вторник в 22:00 она будет занята на всю неделю (3 участка: Вт, Чт, Сб), награждение по сумме времени в субботу.',
+          isTournament: true,
+        };
+      }
+      return {
+        title: `🏆 СЕГОДНЯ СТАРТ ТУРНИРА «${tName}» (22:00)!`,
+        text: 'Успей записать машину с меткой «Автоспорт» в Гоночном центре до 22:00! Она пройдёт 3 участка (Вт, Чт, Сб) — на это время авто нельзя тюнинговать и ставить на другие гонки. Призы начислятся в субботу по сумме времени всех 3 участков.',
+        isTournament: true,
+      };
+    }
+  }
+
+  if (day > FIRST_WEEK_MAX_DAY) return null;
 
   if (currentView === 'GARAGE') {
     return {
@@ -135,24 +173,26 @@ export function getFirstWeekHintText(
 }
 
 const FirstWeekHint: React.FC<FirstWeekHintProps> = ({ room, currentView, onDisable }) => {
-  const hint = getFirstWeekHintText(room.current_day, room.phase, currentView);
+  const hint = getFirstWeekHintText(room.current_day, room.phase, currentView, room.tournament_state);
   if (!hint) return null;
+
+  const isTourn = !!hint.isTournament;
 
   return (
     <div className="px-3 pt-2 max-w-4xl mx-auto w-full">
       <div
         className="p-2.5 flex flex-wrap items-start justify-between gap-2 text-[8px]"
         style={{
-          backgroundColor: '#121b2e',
-          border: '2px solid #00aaff',
-          boxShadow: '0 0 10px rgba(0, 170, 255, 0.2)',
+          backgroundColor: isTourn ? '#1e1033' : '#121b2e',
+          border: `2px solid ${isTourn ? '#aa44ff' : '#00aaff'}`,
+          boxShadow: isTourn ? '0 0 12px rgba(170, 68, 255, 0.3)' : '0 0 10px rgba(0, 170, 255, 0.2)',
         }}
       >
         <div className="flex-1 min-w-[220px] space-y-1">
-          <div className="text-[7px] font-bold text-[#00ddff]">
-            💡 {hint.title}
+          <div className="text-[7px] font-bold" style={{ color: isTourn ? '#dd99ff' : '#00ddff' }}>
+            {isTourn ? hint.title : `💡 ${hint.title}`}
           </div>
-          <div className="text-[#dceeff] leading-relaxed">
+          <div className="leading-relaxed" style={{ color: isTourn ? '#f0e2ff' : '#dceeff' }}>
             {hint.text}
           </div>
         </div>
