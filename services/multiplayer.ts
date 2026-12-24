@@ -155,6 +155,27 @@ export async function joinRoom(code: string, username: string, authUid?: string)
 
   if (joinErr) return { error: joinErr.message };
 
+  // Защита от гонки при двойном клике: если для того же auth_uid в комнате
+  // вдруг вставилось больше одной строки — оставляем первую и удаляем дубликаты
+  if (authUid) {
+    const { data: sameAuthRows } = await supabase
+      .from('room_players')
+      .select('id')
+      .eq('room_id', room.id)
+      .eq('auth_uid', authUid);
+
+    if (sameAuthRows && sameAuthRows.length > 1) {
+      const keepId = sameAuthRows[0].id;
+      const dupIds = sameAuthRows.slice(1).map((r: any) => r.id);
+      for (const dupId of dupIds) {
+        await supabase.from('room_players').delete().eq('id', dupId);
+      }
+      if (keepId !== playerId) {
+        return { room: room as Room, playerId: keepId };
+      }
+    }
+  }
+
   await sendSystemMessage(room.id, `${username} присоединился`);
 
   return { room: room as Room, playerId };

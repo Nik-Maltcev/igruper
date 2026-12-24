@@ -57,6 +57,8 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [timeLeft, setTimeLeft] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
+  const [joiningRoom, setJoiningRoom] = useState(false);
+  const [creatingRoom, setCreatingRoom] = useState(false);
   const [resultsSeen, setResultsSeen] = useState<boolean>(() => {
     const seen = localStorage.getItem(`results_seen_${playerId}`);
     return seen === String(room?.current_day);
@@ -196,23 +198,42 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
       setError('ЛИМИТ СОЗДАНИЯ КОМНАТ ИСЧЕРПАН. ПОБЕДИТЕ В ЧЕМПИОНАТЕ 🏆, ЧТОБЫ ПОЛУЧИТЬ ЕЩЁ ОДНУ ВОЗМОЖНОСТЬ!');
       return;
     }
-    const displayName = getUserName(freshUser);
-    const result = await createRoom(displayName, freshUser.id);
-    if ('error' in result) { setError(result.error); return; }
-    const { user: updatedUser } = await consumeRoomCreationSlot(freshUser, result.room.id);
-    onAuthSuccess(updatedUser);
-    onRoomJoined(result.room, result.playerId);
-    setStep('ROOM');
+    if (creatingRoom) return;
+    setCreatingRoom(true);
+    try {
+      const displayName = getUserName(freshUser);
+      const result = await createRoom(displayName, freshUser.id);
+      if ('error' in result) { setError(result.error); return; }
+      const { user: updatedUser } = await consumeRoomCreationSlot(freshUser, result.room.id);
+      onAuthSuccess(updatedUser);
+      onRoomJoined(result.room, result.playerId);
+      setStep('ROOM');
+    } finally {
+      setCreatingRoom(false);
+    }
   };
 
   const handleJoin = async () => {
-    if (!roomCodeInput.trim() || !authUser) return;
+    if (joiningRoom || !roomCodeInput.trim() || !authUser) return;
     setError(null);
-    const displayName = getUserName(authUser);
-    const result = await joinRoom(roomCodeInput.trim(), displayName, authUser.id);
-    if ('error' in result) { setError(result.error); return; }
-    onRoomJoined(result.room, result.playerId);
-    setStep('ROOM');
+    setJoiningRoom(true);
+    try {
+      const displayName = getUserName(authUser);
+      const result = await joinRoom(roomCodeInput.trim(), displayName, authUser.id);
+      if ('error' in result) { setError(result.error); return; }
+      onRoomJoined(result.room, result.playerId);
+      setStep('ROOM');
+    } finally {
+      setJoiningRoom(false);
+    }
+  };
+
+  const handleKickPlayer = async (target: RoomPlayer) => {
+    if (!room || !me?.is_host || room.status !== 'WAITING' || target.is_host) return;
+    if (!window.confirm(`Удалить игрока «${target.username}» из комнаты?`)) return;
+    await apiLeaveRoom(room.id, target.id);
+    const updated = await fetchPlayers(room.id);
+    setPlayers(updated);
   };
 
   const handleStartGame = async () => {
@@ -420,9 +441,9 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                 <button
                   className={`retro-btn ${remainingRoomCreations <= 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
                   onClick={handleCreate}
-                  disabled={remainingRoomCreations <= 0}
+                  disabled={remainingRoomCreations <= 0 || creatingRoom}
                 >
-                  СОЗДАТЬ КОМНАТУ ({remainingRoomCreations})
+                  {creatingRoom ? 'СОЗДАНИЕ...' : `СОЗДАТЬ КОМНАТУ (${remainingRoomCreations})`}
                 </button>
               </div>
               {remainingRoomCreations <= 0 && (
@@ -436,10 +457,14 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                 className="flex-1 bg-[#0f0f1f] border border-[#333] p-2 text-[#fff] uppercase"
                 value={roomCodeInput}
                 onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
+                onKeyDown={(e) => { if (e.key === 'Enter') handleJoin(); }}
                 placeholder="КОД КОМНАТЫ"
                 maxLength={6}
+                disabled={joiningRoom}
               />
-              <button className="retro-btn" onClick={handleJoin}>ВОЙТИ</button>
+              <button className="retro-btn" onClick={handleJoin} disabled={joiningRoom || !roomCodeInput.trim()}>
+                {joiningRoom ? 'ВХОД...' : 'ВОЙТИ'}
+              </button>
             </div>
           </div>
         )}
@@ -457,9 +482,21 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
             <div className="pixel-card p-2 bg-[#0f0f1f]">
               <div className="text-[#aaa] mb-1">Игроки:</div>
               {[...players].sort((a, b) => b.points - a.points).map((p) => (
-                <div key={p.id} className="flex justify-between text-[#ddd]">
+                <div key={p.id} className="flex items-center justify-between gap-2 text-[#ddd] py-0.5">
                   <span>{p.username} {p.is_host ? '👑' : ''}</span>
-                  <span className="text-[#888]">💰 {p.money.toLocaleString()} | 🏆 {p.points}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="text-[#888]">💰 {p.money.toLocaleString()} | 🏆 {p.points}</span>
+                    {room.status === 'WAITING' && me?.is_host && !p.is_host && (
+                      <button
+                        type="button"
+                        onClick={() => handleKickPlayer(p)}
+                        className="text-[8px] px-1.5 py-0.5 border border-[#ff4444]/70 text-[#ff6666] hover:bg-[#330000]"
+                        title={`Удалить ${p.username} из лобби`}
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </span>
                 </div>
               ))}
             </div>
