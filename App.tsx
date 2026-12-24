@@ -29,6 +29,7 @@ import CatchupSupportNotice from './components/CatchupSupportNotice';
 import AchievementNotice from './components/AchievementNotice';
 import Trade from './components/Trade';
 import BugReportWidget from './components/BugReportWidget';
+import OnboardingTour from './components/OnboardingTour';
 
 const App = () => {
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -42,6 +43,7 @@ const App = () => {
   const [tradeOffers, setTradeOffers] = useState<TradeOffer[]>([]);
   const [claimedAchievements, setClaimedAchievements] = useState<ClaimedAchievement[]>([]);
   const [activeAchievementNotice, setActiveAchievementNotice] = useState<ClaimedAchievement | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [latestCompletedRaceDay, setLatestCompletedRaceDay] = useState<number | null>(null);
   const [resultsTargetDay, setResultsTargetDay] = useState<number | null>(null);
   const [seenRaceDay, setSeenRaceDay] = useState<number>(0);
@@ -273,6 +275,22 @@ const App = () => {
     });
     return () => { cancelled = true; };
   }, [room?.id, room?.status, player?.garage, player?.storage, claimedAchievements, refreshAchievements, refreshPlayer]);
+
+  // Автопоказ 8-шагового обучения для новых игроков при первом входе в игру
+  useEffect(() => {
+    if (!authUser || !room || room.status !== 'PLAYING') return;
+    const key = `onboarding_done_${authUser.id}`;
+    try {
+      if (!localStorage.getItem(key)) setShowOnboarding(true);
+    } catch { /* private mode */ }
+  }, [authUser?.id, room?.status]);
+
+  const closeOnboarding = useCallback(() => {
+    setShowOnboarding(false);
+    if (authUser?.id) {
+      try { localStorage.setItem(`onboarding_done_${authUser.id}`, '1'); } catch { /* private mode */ }
+    }
+  }, [authUser?.id]);
 
   // Показ всплывающих уведомлений о полученных достижениях всем игрокам (в т.ч. оффлайн-игрокам при заходе)
   useEffect(() => {
@@ -569,7 +587,7 @@ const App = () => {
         {currentView === 'DEALER' && (<Dealer money={money} gameYear={gameYear} purchaseCounts={purchaseCounts} onBuyCar={handleBuyCar} onBack={() => navigate('MULTIPLAYER')} roomId={room?.id || ''} playerId={playerId} shopVisits={shopVisits} playerStorage={storage} onUseDiscount={handleUseDiscount} />)}
         {currentView === 'SHOP' && (<Marketplace money={money} gameYear={gameYear} cars={cars} shopVisits={shopVisits} onBuyPart={handleBuyPart} onRemovePart={handleJamshutRemove} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'WORKLIST' && (<RaceCenter phase={room?.phase === 'RACE_SETUP' ? 'RACE_DAY' : 'PREPARATION'} epochRevealed={room?.current_day !== undefined && room.current_day > 3} cars={cars} gameYear={gameYear} roomId={room?.id} playerId={playerId} currentDay={room?.current_day} raceWeather={room?.race_weather} tournamentState={room?.tournament_state} onBack={() => navigate('MULTIPLAYER')} onRaceComplete={handleRaceComplete} playerMoney={money} onMoneyChange={handleMoneyChange} />)}
-        {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} claimedAchievements={claimedAchievements} />}
+        {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} claimedAchievements={claimedAchievements} onStartOnboarding={() => setShowOnboarding(true)} />}
         {currentView === 'SCHEDULE' && (<RaceSchedule gameYear={gameYear} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'PLAYERS' && room && (<Players roomId={room.id} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'RACE_RESULTS' && room && (() => {
@@ -596,6 +614,9 @@ const App = () => {
           );
         })()}
       </main>
+      {showOnboarding && currentView !== 'RACE_RESULTS' && !catchupNotice && !activeAchievementNotice && (
+        <OnboardingTour onClose={closeOnboarding} />
+      )}
       <BugReportWidget authUser={authUser} playerName={player?.username} room={room} currentView={currentView} />
     </div>
   );

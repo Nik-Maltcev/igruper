@@ -5,6 +5,7 @@ import { ACHIEVEMENTS, ACHIEVEMENT_REWARD } from '../services/achievements';
 interface RulesProps {
   onBack: () => void;
   claimedAchievements?: ClaimedAchievement[];
+  onStartOnboarding?: () => void;
 }
 
 type Section = 'general' | 'races' | 'cards' | 'tuning' | 'weather' | 'misc' | 'achievements';
@@ -27,7 +28,7 @@ const Note: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="bg-[#2a2a00] border border-[#ffaa00] p-2 text-[8px] text-[#ffdd00] leading-relaxed">{children}</div>
 );
 
-const Rules: React.FC<RulesProps> = ({ onBack, claimedAchievements = [] }) => {
+const Rules: React.FC<RulesProps> = ({ onBack, claimedAchievements = [], onStartOnboarding }) => {
   const [tab, setTab] = useState<Section>('general');
   const claimedMap = new Map(claimedAchievements.map(a => [a.achievementId, a]));
 
@@ -36,9 +37,20 @@ const Rules: React.FC<RulesProps> = ({ onBack, claimedAchievements = [] }) => {
 
   return (
     <div className="p-3 max-w-4xl mx-auto">
-      <div className="flex justify-between items-center mb-3">
+      <div className="flex justify-between items-center mb-3 gap-2">
         <h2 className="text-sm retro-title">📖 ПРАВИЛА</h2>
-        <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3" style={{backgroundColor:'#1a1a2e', border:'2px solid #555'}}>НАЗАД</button>
+        <div className="flex items-center gap-2">
+          {onStartOnboarding && (
+            <button
+              onClick={onStartOnboarding}
+              className="retro-btn text-[8px] py-1 px-3"
+              style={{ backgroundColor: '#122638', border: '2px solid #00aaff', color: '#00ddff' }}
+            >
+              🎓 ОБУЧЕНИЕ
+            </button>
+          )}
+          <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3" style={{backgroundColor:'#1a1a2e', border:'2px solid #555'}}>НАЗАД</button>
+        </div>
       </div>
 
       {/* Подвкладки */}
