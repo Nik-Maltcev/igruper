@@ -57,12 +57,13 @@ describe('carArt archetype & mode', () => {
     expect(h1).toBe(h2);
 
     const seen: string[] = [];
+    expect(getCarArtMode()).toBe('synth');
     const unsub = subscribeCarArtMode((m) => seen.push(m));
     setCarArtMode('photo');
     expect(getCarArtMode()).toBe('photo');
-    setCarArtMode('retro');
-    expect(getCarArtMode()).toBe('retro');
+    setCarArtMode('synth');
+    expect(getCarArtMode()).toBe('synth');
     unsub();
-    expect(seen).toEqual(['photo', 'retro']);
+    expect(seen).toEqual(['photo', 'synth']);
   });
 });

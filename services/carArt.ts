@@ -19,11 +19,9 @@ export type CarArchetype =
 
 const STORAGE_KEY = 'skm_car_art_mode';
 
+// Единый стиль карточек — синтвейв-пак (Cloudflare, /retro_cars_cf/<id>.jpg).
 function readInitialMode(): CarArtMode {
-  if (typeof localStorage === 'undefined') return 'retro';
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved === 'photo' || saved === 'synth' || saved === 'retro') return saved;
-  return 'retro';
+  return 'synth';
 }
 
 let currentMode: CarArtMode = readInitialMode();

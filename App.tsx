@@ -11,7 +11,6 @@ import {
 import { advanceRoomDay } from './services/dayAdvancer';
 import { findActiveSessions, signOut, getUserTrophies, ActiveRoomSession } from './services/auth';
 import { isSoundEnabled, setSoundEnabled, startMusic, pauseMusic, playEffect } from './services/sound';
-import { CarArtMode, getCarArtMode, setCarArtMode } from './services/carArt';
 import { fetchTradeOffers } from './services/trade';
 import { checkAndClaimPlayerAchievements, fetchClaimedAchievements } from './services/achievements';
 import type { User } from '@supabase/supabase-js';
@@ -50,7 +49,6 @@ const App = () => {
   const initialOfflineReplayRef = useRef<string | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
-  const [artMode, setArtMode] = useState<CarArtMode>(() => getCarArtMode());
   // Минимальное время показа загрузочного экрана, чтобы не мигал
   const [minBootDone, setMinBootDone] = useState(false);
   useEffect(() => {
@@ -112,20 +110,6 @@ const App = () => {
     if (next && currentViewRef.current !== 'RACE_RESULTS') startMusic();
   };
 
-  const handleToggleArtMode = () => {
-    const next: CarArtMode =
-      artMode === 'retro' ? 'synth' : artMode === 'synth' ? 'photo' : 'retro';
-    setCarArtMode(next);
-    setArtMode(next);
-  };
-
-  const artButtonMeta: Record<CarArtMode, { label: string; border: string; color: string }> = {
-    retro: { label: '🎨 АРТ 1', border: '#00ffaa', color: '#00ffaa' },
-    synth: { label: '🌌 АРТ 2', border: '#ff44cc', color: '#ff66dd' },
-    photo: { label: '📷 ФОТО', border: '#5555ff', color: '#aaaaff' },
-  };
-  const artBtn = artButtonMeta[artMode];
-
   // Значок кубка чемпиона в аккаунте (виден сбоку всегда, в т.ч. в других комнатах и новых играх)
   const trophies = getUserTrophies(authUser);
   const topRightControls = (
@@ -148,18 +132,6 @@ const App = () => {
           <span className="font-bold">{trophies}</span>
         </div>
       )}
-      <button
-        onClick={handleToggleArtMode}
-        className="retro-btn text-[8px] py-1 px-2"
-        style={{
-          backgroundColor: '#1a1a2e',
-          border: `2px solid ${artBtn.border}`,
-          color: artBtn.color,
-        }}
-        title="Переключить стиль карточек авто: АРТ 1 (32-bit) / АРТ 2 (синтвейв) / Оригинальные фото"
-      >
-        {artBtn.label}
-      </button>
       <button
         onClick={handleToggleSound}
         className="retro-btn text-[8px] py-1 px-2"
