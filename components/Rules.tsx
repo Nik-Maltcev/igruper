@@ -6,6 +6,8 @@ interface RulesProps {
   onBack: () => void;
   claimedAchievements?: ClaimedAchievement[];
   onStartOnboarding?: () => void;
+  hintsEnabled?: boolean;
+  onToggleHints?: () => void;
 }
 
 type Section = 'general' | 'races' | 'cards' | 'tuning' | 'weather' | 'misc' | 'achievements';
@@ -28,7 +30,7 @@ const Note: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="bg-[#2a2a00] border border-[#ffaa00] p-2 text-[8px] text-[#ffdd00] leading-relaxed">{children}</div>
 );
 
-const Rules: React.FC<RulesProps> = ({ onBack, claimedAchievements = [], onStartOnboarding }) => {
+const Rules: React.FC<RulesProps> = ({ onBack, claimedAchievements = [], onStartOnboarding, hintsEnabled = true, onToggleHints }) => {
   const [tab, setTab] = useState<Section>('general');
   const claimedMap = new Map(claimedAchievements.map(a => [a.achievementId, a]));
 
@@ -37,9 +39,23 @@ const Rules: React.FC<RulesProps> = ({ onBack, claimedAchievements = [], onStart
 
   return (
     <div className="p-3 max-w-4xl mx-auto">
-      <div className="flex justify-between items-center mb-3 gap-2">
+      <div className="flex flex-wrap justify-between items-center mb-3 gap-2">
         <h2 className="text-sm retro-title">📖 ПРАВИЛА</h2>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {onToggleHints && (
+            <button
+              onClick={onToggleHints}
+              className="retro-btn text-[8px] py-1 px-2.5"
+              style={{
+                backgroundColor: hintsEnabled ? '#122638' : '#1a1a2e',
+                border: `2px solid ${hintsEnabled ? '#00aaff' : '#555'}`,
+                color: hintsEnabled ? '#00ddff' : '#888',
+              }}
+              title="Включить или отключить подсказки первой недели"
+            >
+              💡 ПОДСКАЗКИ: {hintsEnabled ? 'ВКЛ' : 'ВЫКЛ'}
+            </button>
+          )}
           {onStartOnboarding && (
             <button
               onClick={onStartOnboarding}

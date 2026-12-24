@@ -29,6 +29,7 @@ import AchievementNotice from './components/AchievementNotice';
 import Trade from './components/Trade';
 import BugReportWidget from './components/BugReportWidget';
 import OnboardingTour from './components/OnboardingTour';
+import FirstWeekHint, { areFirstWeekHintsEnabled, setFirstWeekHintsEnabled } from './components/FirstWeekHint';
 
 const App = () => {
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -43,6 +44,7 @@ const App = () => {
   const [claimedAchievements, setClaimedAchievements] = useState<ClaimedAchievement[]>([]);
   const [activeAchievementNotice, setActiveAchievementNotice] = useState<ClaimedAchievement | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [firstWeekHintsOn, setFirstWeekHintsOn] = useState<boolean>(() => areFirstWeekHintsEnabled());
   const [latestCompletedRaceDay, setLatestCompletedRaceDay] = useState<number | null>(null);
   const [resultsTargetDay, setResultsTargetDay] = useState<number | null>(null);
   const [seenRaceDay, setSeenRaceDay] = useState<number>(0);
@@ -263,6 +265,14 @@ const App = () => {
       try { localStorage.setItem(`onboarding_done_${authUser.id}`, '1'); } catch { /* private mode */ }
     }
   }, [authUser?.id]);
+
+  const handleToggleFirstWeekHints = useCallback((next?: boolean) => {
+    setFirstWeekHintsOn((prev) => {
+      const value = typeof next === 'boolean' ? next : !prev;
+      setFirstWeekHintsEnabled(value);
+      return value;
+    });
+  }, []);
 
   // Показ всплывающих уведомлений о полученных достижениях всем игрокам (в т.ч. оффлайн-игрокам при заходе)
   useEffect(() => {
@@ -540,6 +550,13 @@ const App = () => {
         </div>
       )}
       <main className="flex-grow relative overflow-hidden">
+        {room && room.status === 'PLAYING' && firstWeekHintsOn && currentView !== 'RACE_RESULTS' && (
+          <FirstWeekHint
+            room={room}
+            currentView={currentView}
+            onDisable={() => handleToggleFirstWeekHints(false)}
+          />
+        )}
         {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} activeSessions={activeSessions} incomingTradeCount={incomingTradeCount} unseenRaceDay={unseenRaceDay} onOpenRaceResults={openRaceResults} onSelectSession={openSessionRoom} onSwitchRoom={handleSwitchRoom} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
         {currentView === 'TRADE' && room && player && (
           <Trade
@@ -559,7 +576,7 @@ const App = () => {
         {currentView === 'DEALER' && (<Dealer money={money} gameYear={gameYear} purchaseCounts={purchaseCounts} onBuyCar={handleBuyCar} onBack={() => navigate('MULTIPLAYER')} roomId={room?.id || ''} playerId={playerId} shopVisits={shopVisits} playerStorage={storage} onUseDiscount={handleUseDiscount} />)}
         {currentView === 'SHOP' && (<Marketplace money={money} gameYear={gameYear} cars={cars} shopVisits={shopVisits} onBuyPart={handleBuyPart} onRemovePart={handleJamshutRemove} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'WORKLIST' && (<RaceCenter phase={room?.phase === 'RACE_SETUP' ? 'RACE_DAY' : 'PREPARATION'} epochRevealed={room?.current_day !== undefined && room.current_day > 3} cars={cars} gameYear={gameYear} roomId={room?.id} playerId={playerId} currentDay={room?.current_day} raceWeather={room?.race_weather} tournamentState={room?.tournament_state} onBack={() => navigate('MULTIPLAYER')} onRaceComplete={handleRaceComplete} playerMoney={money} onMoneyChange={handleMoneyChange} />)}
-        {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} claimedAchievements={claimedAchievements} onStartOnboarding={() => setShowOnboarding(true)} />}
+        {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} claimedAchievements={claimedAchievements} onStartOnboarding={() => setShowOnboarding(true)} hintsEnabled={firstWeekHintsOn} onToggleHints={() => handleToggleFirstWeekHints()} />}
         {currentView === 'SCHEDULE' && (<RaceSchedule gameYear={gameYear} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'PLAYERS' && room && (<Players roomId={room.id} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'RACE_RESULTS' && room && (() => {
