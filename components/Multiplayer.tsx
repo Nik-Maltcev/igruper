@@ -93,21 +93,27 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
     );
   }
 
-  // Realtime: players list
+  // Realtime + страховочный поллинг списка игроков (чтобы новые участники появлялись даже без WebSocket)
   useEffect(() => {
     if (!room) return;
+    const refresh = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchPlayers(room.id).then(setPlayers);
+    };
     const channel = supabase
       .channel(`mp-players:${room.id}`)
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'room_players',
         filter: `room_id=eq.${room.id}`,
-      }, () => {
-        fetchPlayers(room.id).then(setPlayers);
-      })
+      }, refresh)
       .subscribe();
     fetchPlayers(room.id).then(setPlayers);
-    return () => { supabase.removeChannel(channel); };
-  }, [room?.id]);
+    const poll = setInterval(refresh, room.status === 'WAITING' ? 3000 : 10000);
+    return () => {
+      clearInterval(poll);
+      supabase.removeChannel(channel);
+    };
+  }, [room?.id, room?.status]);
 
   // Timer to 22:00 MSK (UTC+3)
   useEffect(() => {

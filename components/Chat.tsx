@@ -15,9 +15,54 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
   const [collapsed, setCollapsed] = useState(true); // Свёрнут по умолчанию
   const [unread, setUnread] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const collapsedRef = useRef(collapsed);
+  const knownIdsRef = useRef<Set<string>>(new Set());
+  const initializedRef = useRef(false);
 
   useEffect(() => {
-    fetchChatMessages(roomId).then(setMessages);
+    collapsedRef.current = collapsed;
+    if (!collapsed) {
+      setUnread(0);
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 30);
+    }
+  }, [collapsed]);
+
+  useEffect(() => {
+    initializedRef.current = false;
+    knownIdsRef.current = new Set();
+
+    const syncMessages = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const fresh = await fetchChatMessages(roomId);
+      if (!fresh) return;
+      if (!initializedRef.current) {
+        fresh.forEach(m => knownIdsRef.current.add(m.id));
+        initializedRef.current = true;
+        setMessages(fresh);
+        return;
+      }
+      let newFromOthers = 0;
+      for (const m of fresh) {
+        if (!knownIdsRef.current.has(m.id)) {
+          knownIdsRef.current.add(m.id);
+          if (m.player_id !== playerId) newFromOthers++;
+        }
+      }
+      if (newFromOthers > 0 && collapsedRef.current) {
+        setUnread(prev => prev + newFromOthers);
+      }
+      setMessages(prev => {
+        // Сохраняем локальные оптимистичные сообщения, если сервер ещё не вернул их
+        const pendingOpt = prev.filter(
+          m => m.id.startsWith('opt-') && !fresh.some(f => f.player_id === m.player_id && f.message === m.message),
+        );
+        const next = pendingOpt.length > 0 ? [...fresh, ...pendingOpt] : fresh;
+        if (next.length === prev.length && next.every((m, i) => m.id === prev[i]?.id)) return prev;
+        return next;
+      });
+    };
+
+    syncMessages();
 
     const channel = supabase
       .channel(`chat:${roomId}`)
@@ -28,7 +73,10 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
         filter: `room_id=eq.${roomId}`,
       }, (payload) => {
         const msg = payload.new as ChatMessage;
+        const alreadyKnown = knownIdsRef.current.has(msg.id);
+        knownIdsRef.current.add(msg.id);
         setMessages(prev => {
+          if (prev.some(m => m.id === msg.id)) return prev;
           const optIdx = prev.findIndex(m =>
             m.id.startsWith('opt-') && m.player_id === msg.player_id && m.message === msg.message
           );
@@ -39,16 +87,26 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
           }
           return [...prev, msg];
         });
-        if (collapsed) setUnread(prev => prev + 1);
+        if (!alreadyKnown && collapsedRef.current && msg.player_id !== playerId) {
+          setUnread(prev => prev + 1);
+        }
       })
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
-  }, [roomId, collapsed]);
+    // Страховочный поллинг раз в 3 сек — сообщения придут даже если WebSocket отвалился
+    const poll = setInterval(syncMessages, 3000);
+
+    return () => {
+      clearInterval(poll);
+      supabase.removeChannel(channel);
+    };
+  }, [roomId, playerId]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    if (!collapsed) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, collapsed]);
 
   const handleSend = async () => {
     const text = input.trim();
