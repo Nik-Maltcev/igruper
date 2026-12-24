@@ -391,15 +391,36 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
         }
     };
 
+    const handleSkip = async () => {
+        stopLoop();
+        await claimPendingRewards();
+        if (finaleStandings) {
+            setShowFinale(true);
+        } else {
+            onBack();
+        }
+    };
+
     return (
         <div className="p-4 max-w-6xl mx-auto text-white">
-            <div className="mb-4 flex justify-between items-end">
+            <div className="mb-4 flex flex-wrap justify-between items-end gap-2">
                 <div>
                     <h2 className="text-xl retro-title text-[#00ffaa]">🏆 РЕЗУЛЬТАТЫ ДНЯ {currentDay}</h2>
                     <div className="text-[10px] text-[#aaa]">Гонка {currentIdx + 1} из {results.length}: <span className="text-white">{currentRace.race_name}</span></div>
                 </div>
-                <div className="text-[12px] px-3 py-1 bg-[#1a1a2e] border border-[#333]">
-                    Погода: {currentRace.weather === 'SUNNY' ? '☀️ ЯСНО' : currentRace.weather === 'RAIN' ? '🌧️ ДОЖДЬ' : '⛈ ШТОРМ'}
+                <div className="flex items-center gap-2">
+                    <div className="text-[12px] px-3 py-1 bg-[#1a1a2e] border border-[#333]">
+                        Погода: {currentRace.weather === 'SUNNY' ? '☀️ ЯСНО' : currentRace.weather === 'RAIN' ? '🌧️ ДОЖДЬ' : '⛈ ШТОРМ'}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={handleSkip}
+                        className="retro-btn text-[8px] py-1.5 px-3"
+                        style={{ backgroundColor: '#1a1a2e', border: '2px solid #888', color: '#ddd' }}
+                        title="Пропустить оставшиеся повторы и забрать награды"
+                    >
+                        ⏭ ПРОПУСТИТЬ
+                    </button>
                 </div>
             </div>
 

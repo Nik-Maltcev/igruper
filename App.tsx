@@ -357,12 +357,15 @@ const App = () => {
       if (cancelled) return;
       setLatestCompletedRaceDay(latestDay);
       if (latestDay !== null && latestDay > storedSeen) {
+        // Сразу помечаем день просмотренным, чтобы повтор показался ровно 1 раз
+        // (даже если игрок обновит страницу или выйдет в меню до конца анимации).
+        markRaceDaySeen(room.id, playerId, latestDay);
         setResultsTargetDay(latestDay);
         setCurrentView('RACE_RESULTS');
       }
     })();
     return () => { cancelled = true; };
-  }, [room?.id, room?.status, playerId, getStoredSeenRaceDay, checkAndRunAutoAdvance]);
+  }, [room?.id, room?.status, playerId, getStoredSeenRaceDay, markRaceDaySeen, checkAndRunAutoAdvance]);
 
   // Глобальный таймер 22:00 (работает на любом экране и у любого онлайн-игрока с атомарным замком в БД)
   useEffect(() => {
