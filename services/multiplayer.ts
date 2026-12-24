@@ -83,16 +83,17 @@ export async function joinRoom(code: string, username: string, authUid?: string)
 
   if (findErr || !room) return { error: 'Комната не найдена' };
 
+  // Один запрос вместо 3 последовательных: получаем всех игроков комнаты (макс. 8 строк)
+  const { data: roomPlayers } = await supabase
+    .from('room_players')
+    .select('id, username, auth_uid')
+    .eq('room_id', room.id);
+
+  const currentPlayers = roomPlayers || [];
+
   // Если игрок с таким auth_uid уже в этой комнате (и в WAITING, и в PLAYING) — просто переподключаем без дубля
   if (authUid) {
-    const { data: existingByAuth } = await supabase
-      .from('room_players')
-      .select('*')
-      .eq('room_id', room.id)
-      .eq('auth_uid', authUid)
-      .limit(1)
-      .maybeSingle();
-
+    const existingByAuth = currentPlayers.find((p: any) => p.auth_uid === authUid);
     if (existingByAuth) {
       return { room: room as Room, playerId: existingByAuth.id };
     }
@@ -100,17 +101,11 @@ export async function joinRoom(code: string, username: string, authUid?: string)
 
   // Если игра уже началась — проверяем фоллбэк по нику (переподключение)
   if (room.status !== 'WAITING') {
-    const { data: existing } = await supabase
-      .from('room_players')
-      .select('*')
-      .eq('room_id', room.id)
-      .eq('username', username)
-      .single();
-
+    const existing = currentPlayers.find((p: any) => p.username === username);
     if (existing) {
       // Привязываем auth_uid если его не было
       if (authUid && !existing.auth_uid) {
-        await supabase.from('room_players').update({ auth_uid: authUid }).eq('id', existing.id);
+        supabase.from('room_players').update({ auth_uid: authUid }).eq('id', existing.id).then(() => {});
       }
       return { room: room as Room, playerId: existing.id };
     }
@@ -118,21 +113,14 @@ export async function joinRoom(code: string, username: string, authUid?: string)
   }
 
   // Проверяем количество игроков
-  const { count } = await supabase
-    .from('room_players')
-    .select('*', { count: 'exact', head: true })
-    .eq('room_id', room.id);
-
-  if (count !== null && count >= room.max_players) return { error: `Комната полна (${count}/${room.max_players})` };
+  if (currentPlayers.length >= room.max_players) {
+    return { error: `Комната полна (${currentPlayers.length}/${room.max_players})` };
+  }
 
   // Проверяем уникальность никнейма
-  const { data: existingName } = await supabase
-    .from('room_players')
-    .select('username')
-    .eq('room_id', room.id)
-    .eq('username', username);
-
-  if (existingName && existingName.length > 0) return { error: 'Никнейм уже занят в этой комнате' };
+  if (currentPlayers.some((p: any) => p.username === username)) {
+    return { error: 'Никнейм уже занят в этой комнате' };
+  }
 
   const playerId = crypto.randomUUID();
   const starterCars = getStarterCars();
@@ -155,28 +143,25 @@ export async function joinRoom(code: string, username: string, authUid?: string)
 
   if (joinErr) return { error: joinErr.message };
 
-  // Защита от гонки при двойном клике: если для того же auth_uid в комнате
-  // вдруг вставилось больше одной строки — оставляем первую и удаляем дубликаты
+  // Фоновая страховка от дубля при гонке и системное сообщение — не тормозят вход игрока
   if (authUid) {
-    const { data: sameAuthRows } = await supabase
+    supabase
       .from('room_players')
       .select('id')
       .eq('room_id', room.id)
-      .eq('auth_uid', authUid);
-
-    if (sameAuthRows && sameAuthRows.length > 1) {
-      const keepId = sameAuthRows[0].id;
-      const dupIds = sameAuthRows.slice(1).map((r: any) => r.id);
-      for (const dupId of dupIds) {
-        await supabase.from('room_players').delete().eq('id', dupId);
-      }
-      if (keepId !== playerId) {
-        return { room: room as Room, playerId: keepId };
-      }
-    }
+      .eq('auth_uid', authUid)
+      .then(({ data: sameAuthRows }) => {
+        if (sameAuthRows && sameAuthRows.length > 1) {
+          for (const row of sameAuthRows.slice(1)) {
+            if (row.id !== playerId) {
+              supabase.from('room_players').delete().eq('id', row.id).then(() => {});
+            }
+          }
+        }
+      });
   }
 
-  await sendSystemMessage(room.id, `${username} присоединился`);
+  sendSystemMessage(room.id, `${username} присоединился`).catch(() => {});
 
   return { room: room as Room, playerId };
 }
