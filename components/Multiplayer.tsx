@@ -8,7 +8,7 @@ import {
 } from '../services/multiplayer';
 import { advanceRoomDay } from '../services/dayAdvancer';
 import { LAST_RACE_YEAR } from '../constants';
-import { signIn, signUp, getUserName, getUserTrophies, getRemainingRoomCreations, consumeRoomCreationSlot, isAdminUser, ActiveRoomSession } from '../services/auth';
+import { signIn, signUp, resetPassword, getUserName, getUserTrophies, getRemainingRoomCreations, consumeRoomCreationSlot, isAdminUser, ActiveRoomSession } from '../services/auth';
 import type { User } from '@supabase/supabase-js';
 import Chat from './Chat';
 
@@ -40,8 +40,11 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
 }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState('');
   const [isRegister, setIsRegister] = useState(false);
+  const [isResetMode, setIsResetMode] = useState(false);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [step, setStep] = useState<Step>(() => {
     if (room && room.status === 'PLAYING') return 'GAME';
     if (room) return 'ROOM';
@@ -147,7 +150,23 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
   // Handlers
   const handleAuth = async () => {
     setError(null);
+    setInfoMessage(null);
     if (!email.trim()) { setError('ВВЕДИТЕ EMAIL'); return; }
+
+    if (isResetMode) {
+      setAuthLoading(true);
+      try {
+        const res = await resetPassword(email.trim());
+        if (res.error) { setError(res.error); return; }
+        setInfoMessage('Письмо со ссылкой для сброса пароля отправлено на вашу почту! Проверьте «Входящие» и «Спам».');
+      } catch (e: any) {
+        setError(e.message || 'Неизвестная ошибка');
+      } finally {
+        setAuthLoading(false);
+      }
+      return;
+    }
+
     if (!password || password.length < 6) { setError('ПАРОЛЬ МИНИМУМ 6 СИМВОЛОВ'); return; }
     setAuthLoading(true);
     try {
@@ -232,23 +251,45 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
         </div>
 
         {step === 'AUTH' && (
-          <div className="space-y-2">
-            <p className="text-[#aaa]">{isRegister ? 'Регистрация' : 'Вход в аккаунт'}</p>
+          <form
+            className="space-y-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAuth();
+            }}
+          >
+            <p className="text-[#aaa]">
+              {isResetMode ? 'Сброс пароля' : isRegister ? 'Регистрация' : 'Вход в аккаунт'}
+            </p>
             <input
               className="w-full bg-[#0f0f1f] border border-[#333] p-2 text-[#fff]"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email"
               type="email"
+              autoComplete="email"
             />
-            <input
-              className="w-full bg-[#0f0f1f] border border-[#333] p-2 text-[#fff]"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Пароль"
-              type="password"
-            />
-            {isRegister && (
+            {!isResetMode && (
+              <div className="relative flex items-center">
+                <input
+                  className="w-full bg-[#0f0f1f] border border-[#333] p-2 pr-10 text-[#fff]"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Пароль"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={isRegister ? 'new-password' : 'current-password'}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2 text-[12px] text-[#aaa] hover:text-[#fff] select-none"
+                  title={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                >
+                  {showPassword ? '🙈' : '👁'}
+                </button>
+              </div>
+            )}
+            {isRegister && !isResetMode && (
               <input
                 className="w-full bg-[#0f0f1f] border border-[#333] p-2 text-[#fff]"
                 value={username}
@@ -258,14 +299,64 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
               />
             )}
             <div className="flex gap-2">
-              <button className="retro-btn" onClick={handleAuth} disabled={authLoading}>
-                {authLoading ? 'ЗАГРУЗКА...' : isRegister ? 'ЗАРЕГИСТРИРОВАТЬСЯ' : 'ВОЙТИ'}
+              <button type="submit" className="retro-btn" disabled={authLoading}>
+                {authLoading
+                  ? 'ЗАГРУЗКА...'
+                  : isResetMode
+                    ? 'ОТПРАВИТЬ ССЫЛКУ'
+                    : isRegister
+                      ? 'ЗАРЕГИСТРИРОВАТЬСЯ'
+                      : 'ВОЙТИ'}
               </button>
             </div>
-            <button className="text-[#888] underline" onClick={() => { setIsRegister(!isRegister); setError(null); }}>
-              {isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Регистрация'}
-            </button>
-          </div>
+            {infoMessage && (
+              <div className="p-2 border border-[#00ff88] bg-[#0a2216] text-[#00ff88] leading-relaxed">
+                {infoMessage}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-4 pt-1">
+              {!isResetMode ? (
+                <>
+                  <button
+                    type="button"
+                    className="text-[#888] hover:text-[#ccc] underline"
+                    onClick={() => {
+                      setIsRegister(!isRegister);
+                      setError(null);
+                      setInfoMessage(null);
+                    }}
+                  >
+                    {isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Регистрация'}
+                  </button>
+                  {!isRegister && (
+                    <button
+                      type="button"
+                      className="text-[#ffaa44] hover:text-[#ffdd88] underline"
+                      onClick={() => {
+                        setIsResetMode(true);
+                        setError(null);
+                        setInfoMessage(null);
+                      }}
+                    >
+                      Забыли пароль?
+                    </button>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="text-[#888] hover:text-[#ccc] underline"
+                  onClick={() => {
+                    setIsResetMode(false);
+                    setError(null);
+                    setInfoMessage(null);
+                  }}
+                >
+                  ← Вернуться ко входу
+                </button>
+              )}
+            </div>
+          </form>
         )}
 
         {step === 'LOBBY_SELECT' && authUser && (

@@ -9,7 +9,7 @@ import {
   isPastAutoAdvanceDeadline, tryClaimAutoAdvanceLock, fetchLatestCompletedRaceDay, isFinalRaceDay,
 } from './services/multiplayer';
 import { advanceRoomDay } from './services/dayAdvancer';
-import { findActiveSessions, signOut, getUserTrophies, ActiveRoomSession } from './services/auth';
+import { findActiveSessions, signOut, getUserTrophies, updateAccountPassword, ActiveRoomSession } from './services/auth';
 import { isSoundEnabled, setSoundEnabled, startMusic, pauseMusic, playEffect } from './services/sound';
 import { fetchTradeOffers } from './services/trade';
 import { checkAndClaimPlayerAchievements, fetchClaimedAchievements } from './services/achievements';
@@ -45,6 +45,11 @@ const App = () => {
   const [activeAchievementNotice, setActiveAchievementNotice] = useState<ClaimedAchievement | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [firstWeekHintsOn, setFirstWeekHintsOn] = useState<boolean>(() => areFirstWeekHintsEnabled());
+  const [showPasswordRecovery, setShowPasswordRecovery] = useState(false);
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [passwordRecoveryStatus, setPasswordRecoveryStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [savingNewPassword, setSavingNewPassword] = useState(false);
   const [latestCompletedRaceDay, setLatestCompletedRaceDay] = useState<number | null>(null);
   const [resultsTargetDay, setResultsTargetDay] = useState<number | null>(null);
   const [seenRaceDay, setSeenRaceDay] = useState<number>(0);
@@ -149,8 +154,12 @@ const App = () => {
       setAuthUser(session?.user ?? null);
       setAuthLoading(false);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_ev, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((ev, session) => {
       setAuthUser(session?.user ?? null);
+      if (ev === 'PASSWORD_RECOVERY') {
+        setShowPasswordRecovery(true);
+        setPasswordRecoveryStatus(null);
+      }
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -605,6 +614,85 @@ const App = () => {
       </main>
       {showOnboarding && currentView !== 'RACE_RESULTS' && !catchupNotice && !activeAchievementNotice && (
         <OnboardingTour onClose={closeOnboarding} />
+      )}
+      {showPasswordRecovery && (
+        <div className="fixed inset-0 bg-black/85 flex items-center justify-center p-4" style={{ zIndex: 140 }}>
+          <form
+            className="pixel-card p-5 w-full max-w-sm space-y-3 text-[8px]"
+            style={{ backgroundColor: '#0e0e24', borderColor: '#ffaa00', borderWidth: '2px' }}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setPasswordRecoveryStatus(null);
+              if (newPasswordInput.length < 6) {
+                setPasswordRecoveryStatus({ type: 'err', text: 'Пароль должен быть минимум 6 символов.' });
+                return;
+              }
+              setSavingNewPassword(true);
+              try {
+                const res = await updateAccountPassword(newPasswordInput);
+                if (res.error) {
+                  setPasswordRecoveryStatus({ type: 'err', text: res.error });
+                } else {
+                  setNewPasswordInput('');
+                  setPasswordRecoveryStatus({ type: 'ok', text: 'Новый пароль сохранён! Можно продолжать игру.' });
+                  setTimeout(() => setShowPasswordRecovery(false), 1200);
+                }
+              } finally {
+                setSavingNewPassword(false);
+              }
+            }}
+          >
+            <h3 className="text-[10px] text-[#ffdd00]">🔑 ЗАДАЙТЕ НОВЫЙ ПАРОЛЬ</h3>
+            <div className="relative flex items-center">
+              <input
+                type={showNewPassword ? 'text' : 'password'}
+                value={newPasswordInput}
+                onChange={(e) => setNewPasswordInput(e.target.value)}
+                placeholder="Новый пароль (от 6 символов)"
+                className="w-full bg-[#090918] border border-[#444] p-2 pr-10 text-[#fff]"
+                autoComplete="new-password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword((v) => !v)}
+                className="absolute right-2 text-[12px] text-[#aaa] hover:text-[#fff]"
+                title={showNewPassword ? 'Скрыть пароль' : 'Показать пароль'}
+              >
+                {showNewPassword ? '🙈' : '👁'}
+              </button>
+            </div>
+            {passwordRecoveryStatus && (
+              <div
+                className="p-2 border"
+                style={{
+                  borderColor: passwordRecoveryStatus.type === 'ok' ? '#00ff88' : '#ff4444',
+                  color: passwordRecoveryStatus.type === 'ok' ? '#00ff88' : '#ff6666',
+                  backgroundColor: passwordRecoveryStatus.type === 'ok' ? '#0a2216' : '#260d0d',
+                }}
+              >
+                {passwordRecoveryStatus.text}
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPasswordRecovery(false)}
+                className="retro-btn text-[8px] py-1.5 px-3"
+                style={{ backgroundColor: '#1a1a2e', border: '1px solid #555', color: '#aaa' }}
+              >
+                ЗАКРЫТЬ
+              </button>
+              <button
+                type="submit"
+                disabled={savingNewPassword}
+                className="retro-btn text-[8px] py-1.5 px-3"
+                style={{ backgroundColor: '#003818', border: '2px solid #00ff88', color: '#00ff88' }}
+              >
+                {savingNewPassword ? 'СОХРАНЕНИЕ...' : 'СОХРАНИТЬ'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
       <BugReportWidget authUser={authUser} playerName={player?.username} room={room} currentView={currentView} />
     </div>

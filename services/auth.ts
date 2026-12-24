@@ -1,17 +1,45 @@
 import { supabase } from './supabase';
 import type { User } from '@supabase/supabase-js';
 
+export function formatAuthError(message: string | undefined | null): string {
+  const raw = (message || '').trim();
+  const low = raw.toLowerCase();
+  if (!raw) return 'Неизвестная ошибка авторизации';
+  if (low.includes('invalid login credentials')) {
+    return 'Неверный email или пароль. Проверьте раскладку, Caps Lock или нажмите «Забыли пароль?».';
+  }
+  if (low.includes('user already registered')) {
+    return 'Этот email уже зарегистрирован. Нажмите «Войти» или «Забыли пароль?».';
+  }
+  if (low.includes('email not confirmed')) {
+    return 'Email не подтверждён. Проверьте почту и папку «Спам».';
+  }
+  if (low.includes('password should be at least') || low.includes('weak password')) {
+    return 'Пароль должен содержать минимум 6 символов.';
+  }
+  if (low.includes('unable to validate email') || low.includes('invalid email')) {
+    return 'Некорректный формат email.';
+  }
+  if (low.includes('rate limit') || low.includes('too many requests') || low.includes('for security purposes')) {
+    return 'Слишком много попыток. Подождите минуту и попробуйте снова.';
+  }
+  if (low.includes('same password') || low.includes('different from the old password')) {
+    return 'Новый пароль должен отличаться от старого.';
+  }
+  return raw;
+}
+
 export async function signUp(email: string, password: string, username: string): Promise<{ user?: User; error?: string }> {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: { data: { username } },
   });
-  if (error) return { error: error.message };
+  if (error) return { error: formatAuthError(error.message) };
   if (data.user && !data.session) {
     const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({ email, password });
     if (signInErr) {
-      return { error: 'Registrация OK, но нужно подтвердить email.' };
+      return { error: 'Регистрация прошла, но нужно подтвердить email.' };
     }
     return { user: signInData.user ?? undefined };
   }
@@ -20,8 +48,21 @@ export async function signUp(email: string, password: string, username: string):
 
 export async function signIn(email: string, password: string): Promise<{ user?: User; error?: string }> {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: error.message };
+  if (error) return { error: formatAuthError(error.message) };
   return { user: data.user ?? undefined };
+}
+
+export async function resetPassword(email: string): Promise<{ error?: string }> {
+  const redirectTo = typeof window !== 'undefined' ? window.location.origin : undefined;
+  const { error } = await supabase.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
+  if (error) return { error: formatAuthError(error.message) };
+  return {};
+}
+
+export async function updateAccountPassword(newPassword: string): Promise<{ error?: string }> {
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) return { error: formatAuthError(error.message) };
+  return {};
 }
 
 export async function signOut(): Promise<void> {

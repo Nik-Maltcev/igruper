@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { getUserName } from '../services/auth';
+import { describe, it, expect } from 'vitest';
+import { getUserName, formatAuthError } from '../services/auth';
 import type { User } from '@supabase/supabase-js';
 
 // ═══════════════════════════════════════════════════════
@@ -62,5 +62,14 @@ describe('getUserName', () => {
     } as unknown as User;
     // Empty string is falsy, so should fall back
     expect(getUserName(user)).toBe('test');
+  });
+});
+
+describe('formatAuthError', () => {
+  it('translates common Supabase auth errors to Russian', () => {
+    expect(formatAuthError('Invalid login credentials')).toContain('Неверный email или пароль');
+    expect(formatAuthError('User already registered')).toContain('уже зарегистрирован');
+    expect(formatAuthError('Password should be at least 6 characters')).toContain('минимум 6 символов');
+    expect(formatAuthError('Email rate limit exceeded')).toContain('Слишком много попыток');
   });
 });
