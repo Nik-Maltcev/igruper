@@ -342,4 +342,13 @@ describe('isPastAutoAdvanceDeadline (22:00 auto-launch + offline next-day catch-
     // Triggers on the NEXT day at 22:00
     expect(isPastAutoAdvanceDeadline(startedAfter22, new Date(2026, 8, 26, 22, 0, 0))).toBe(true);
   });
+
+  it('uses strictly Moscow time (UTC+3 = 19:00 UTC) regardless of player timezone', () => {
+    // Phase started at 15:00 MSK (12:00 UTC)
+    const started = '2026-09-25T12:00:00.000Z';
+    // 21:59:59 MSK = 18:59:59 UTC -> NOT yet
+    expect(isPastAutoAdvanceDeadline(started, new Date('2026-09-25T18:59:59.000Z'))).toBe(false);
+    // 22:00:00 MSK = 19:00:00 UTC -> triggers!
+    expect(isPastAutoAdvanceDeadline(started, new Date('2026-09-25T19:00:00.000Z'))).toBe(true);
+  });
 });

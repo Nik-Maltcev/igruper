@@ -670,22 +670,42 @@ export function shouldAutoAdvanceDay(dayStartedAt: string | null | undefined, no
   return new Date(dayStartedAt) < deadline;
 }
 
-// Проверяет, прошёл ли дедлайн 22:00 для текущей фазы (в т.ч. если все игроки были оффлайн в 22:00
+// Москва круглый год UTC+3 (без перехода на летнее время): 22:00 МСК = 19:00 UTC.
+const MSK_OFFSET_MS = 3 * 60 * 60 * 1000;
+
+// Возвращает ближайший момент 22:00 МСК строго ПОСЛЕ ref (в миллисекундах UTC).
+export function getNextMoscow22Ms(ref: Date): number {
+  const msk = new Date(ref.getTime() + MSK_OFFSET_MS);
+  const deadlineMsk = Date.UTC(
+    msk.getUTCFullYear(),
+    msk.getUTCMonth(),
+    msk.getUTCDate(),
+    22, 0, 0, 0,
+  );
+  let deadlineUtc = deadlineMsk - MSK_OFFSET_MS;
+  if (ref.getTime() >= deadlineUtc) {
+    deadlineUtc += 24 * 60 * 60 * 1000;
+  }
+  return deadlineUtc;
+}
+
+// Проверяет, прошёл ли дедлайн 22:00 МСК для текущей фазы (в т.ч. если все игроки были оффлайн в 22:00
 // и кто-то зашёл позже вечером или на следующий день).
-// Если фаза началась до 22:00 — дедлайн в 22:00 этого же дня; если в 22:00 или позже — в 22:00 следующего дня.
+// Работает строго по московскому времени (UTC+3), независимо от часового пояса устройства игрока!
 export function isPastAutoAdvanceDeadline(dayStartedAt: string | null | undefined, now: Date): boolean {
-  if (!dayStartedAt) return now.getHours() >= 22;
+  if (!dayStartedAt) {
+    const mskHour = new Date(now.getTime() + MSK_OFFSET_MS).getUTCHours();
+    return mskHour >= 22;
+  }
   const started = new Date(dayStartedAt);
-  if (Number.isNaN(started.getTime())) return now.getHours() >= 22;
+  if (Number.isNaN(started.getTime())) {
+    const mskHour = new Date(now.getTime() + MSK_OFFSET_MS).getUTCHours();
+    return mskHour >= 22;
+  }
   // Защита от мгновенного перескока из-за рассинхрона часов на устройстве:
   // фаза должна проработать минимум 60 секунд прежде чем сработает авто-переход.
   if (now.getTime() - started.getTime() < 60_000) return false;
-  const deadline = new Date(started);
-  deadline.setHours(22, 0, 0, 0);
-  if (started >= deadline) {
-    deadline.setDate(deadline.getDate() + 1);
-  }
-  return now >= deadline;
+  return now.getTime() >= getNextMoscow22Ms(started);
 }
 
 // Атомарная блокировка авто-перехода дня в 22:00 через optimistic concurrency на rooms.day_started_at:

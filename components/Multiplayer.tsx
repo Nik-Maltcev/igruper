@@ -4,7 +4,7 @@ import { Room, RoomPlayer, View } from '../types';
 import {
   createRoom, joinRoom, fetchPlayers, startGame,
   getScheduleDay, leaveRoom as apiLeaveRoom,
-  isFinalRaceDay,
+  isFinalRaceDay, getNextMoscow22Ms,
 } from '../services/multiplayer';
 import { advanceRoomDay } from '../services/dayAdvancer';
 import { LAST_RACE_YEAR } from '../constants';
@@ -107,20 +107,19 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
     return () => { supabase.removeChannel(channel); };
   }, [room?.id]);
 
-  // Timer to 22:00
+  // Timer to 22:00 MSK (UTC+3)
   useEffect(() => {
     if (!room || room.status !== 'PLAYING') return;
-    const interval = setInterval(() => {
+    const tick = () => {
       const now = new Date();
-      const target = new Date();
-      target.setHours(22, 0, 0, 0);
-      if (now >= target) target.setDate(target.getDate() + 1);
-      const diff = target.getTime() - now.getTime();
+      const diff = Math.max(0, getNextMoscow22Ms(now) - now.getTime());
       const h = Math.floor(diff / 3600000);
       const m = Math.floor((diff % 3600000) / 60000);
       const s = Math.floor((diff % 60000) / 1000);
       setTimeLeft(`${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`);
-    }, 1000);
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, [room?.status]);
 
@@ -493,7 +492,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                   <div>Фаза: <b>{room.phase}</b></div>
                   {currentSchedule && <div>Сегодня: <b>{currentSchedule.label}</b> ({currentSchedule.activity})</div>}
                   <div className="flex items-center gap-2">
-                    До 22:00: <b>{timeLeft || '—'}</b>
+                    До 22:00 МСК: <b>{timeLeft || '—'}</b>
                     {me?.is_host && isAdminUser(authUser) && !isFinaleResults && (
                       <button onClick={advanceDay} className="text-[8px] px-2 py-0.5 retro-btn" style={{ backgroundColor: '#663300', border: '1px solid #ffaa00', color: '#ffaa00' }}>
                         +12 ЧАСОВ ⏩
