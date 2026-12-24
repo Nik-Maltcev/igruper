@@ -409,7 +409,7 @@ const Trade: React.FC<TradeProps> = ({
             {pickerTab === 'part' && (
               sellableParts.length === 0 ? (
                 <div className="text-[#666] py-2">
-                  На складе нет деталей (снимите деталь на склад в Гараже или используйте призовую деталь).
+                  На складе нет деталей (призовые детали можно выиграть в Бонусной гонке Мировой Серии).
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
