@@ -24,6 +24,7 @@ interface RaceCenterProps {
 }
 
 const STAT_HEADERS = ['Мощность', 'Крут.момент', 'Скорость', 'Разгон', 'Управляемость', 'Проходимость'];
+const STAT_HEADERS_SHORT = ['Мощн', 'Мом', 'Скор', 'Разг', 'Упр', 'Прох'];
 const STAT_KEYS = ['power', 'torque', 'topSpeed', 'acceleration', 'handling', 'offroad'] as const;
 
 interface RaceRewardInfo {
@@ -716,9 +717,9 @@ if (!targetRace) {
 const RaceCard: React.FC<{ race: any; entryButton?: React.ReactNode; rewards?: RaceRewardInfo }> = ({ race, entryButton, rewards }) => {
   return (
     <div className="pixel-card p-0 overflow-hidden" style={{ borderColor: '#555', borderWidth: '2px' }}>
-      <div className="flex items-stretch" style={{ minHeight: '72px' }}>
+      <div className="flex flex-col md:flex-row items-stretch md:min-h-[72px]">
         {/* Левая часть: название */}
-        <div className="flex flex-col justify-center px-3 py-2 min-w-[160px] max-w-[200px] border-r border-[#222]">
+        <div className="flex flex-col justify-center px-3 py-2 w-full md:w-auto md:min-w-[160px] md:max-w-[200px] border-b md:border-b-0 md:border-r border-[#222]">
           <div className="text-[10px] text-white leading-tight" style={{ textShadow: '1px 1px 0 #000' }}>{race.name}</div>
           {race.requirement && (
             <div className="text-[7px] text-[#ffaa00] mt-1">{race.requirement}</div>
@@ -726,19 +727,22 @@ const RaceCard: React.FC<{ race: any; entryButton?: React.ReactNode; rewards?: R
         </div>
 
         {/* Таблица весов */}
-        <div className="flex-grow flex flex-col justify-center">
+        <div className="flex-grow flex flex-col justify-center overflow-x-auto">
           <table className="w-full text-center" style={{ borderCollapse: 'collapse' }}>
             <thead>
               <tr>
                 {STAT_HEADERS.map((h, hi) => (
-                  <th key={hi} className="text-[8px] text-[#ddd] px-2 py-1 font-normal border-b border-[#333]">{h}</th>
+                  <th key={hi} className="text-[7px] md:text-[8px] text-[#ddd] px-1 md:px-2 py-1 font-normal border-b border-[#333] whitespace-nowrap">
+                    <span className="hidden md:inline">{h}</span>
+                    <span className="md:hidden">{STAT_HEADERS_SHORT[hi]}</span>
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               <tr>
                 {STAT_KEYS.map((k, ki) => (
-                  <td key={ki} className="text-[11px] px-2 py-1" style={{ color: weightColor(race.weights[k]) }}>
+                  <td key={ki} className="text-[10px] md:text-[11px] px-1 md:px-2 py-1" style={{ color: weightColor(race.weights[k]) }}>
                     {race.weights[k]}
                   </td>
                 ))}

@@ -25,6 +25,7 @@ interface PlayersProps {
 }
 
 const STAT_HEADERS = ['Мощность', 'Крут.момент', 'Скорость', 'Разгон', 'Управляемость', 'Проходимость'];
+const STAT_HEADERS_SHORT = ['Мощн', 'Мом', 'Скор', 'Разг', 'Упр', 'Прох'];
 const STAT_KEYS = ['power', 'torque', 'topSpeed', 'acceleration', 'handling', 'offroad'] as const;
 const STAT_UNITS = ['лс', 'Нм', '', 'с', '', ''];
 
@@ -96,8 +97,8 @@ const Players: React.FC<PlayersProps> = ({ roomId, onBack }) => {
                         style={{ borderColor: CLASS_COLORS[getCarClass(car) || ''] || '#333', borderWidth: '4px' }}>
 
                         {/* Верхняя часть: имя+теги | картинка | статы */}
-                        <div className="flex items-stretch" style={{ minHeight: '168px' }}>
-                          <div className="flex flex-col justify-center px-3 py-2 min-w-[140px] max-w-[160px] border-r border-[#222]">
+                        <div className="flex flex-col md:flex-row items-stretch md:min-h-[168px]">
+                          <div className="flex flex-col justify-center px-3 py-2 pr-12 md:pr-3 w-full md:w-auto md:min-w-[140px] md:max-w-[160px] border-b md:border-b-0 md:border-r border-[#222]">
                             <div className="text-[10px] text-white leading-tight mb-1" style={{ textShadow: '1px 1px 0 #000' }}>{car.name}</div>
                             <div className="text-[7px] text-white leading-relaxed">
                               <CarTags car={car} />
@@ -115,16 +116,19 @@ const Players: React.FC<PlayersProps> = ({ roomId, onBack }) => {
                             </div>
                           </div>
 
-                          <div className="w-[336px] min-w-[336px] bg-[#111] border-r border-[#222] relative overflow-hidden">
+                          <div className="w-full aspect-[2/1] md:aspect-auto md:w-[336px] md:min-w-[336px] bg-[#111] border-b md:border-b-0 md:border-r border-[#222] relative overflow-hidden">
                             <CarImage car={car} className="w-full h-full object-cover" />
                           </div>
 
-                          <div className="flex-grow flex flex-col justify-center">
+                          <div className="flex-grow flex flex-col justify-center overflow-x-auto">
                             <table className="w-full text-center" style={{ borderCollapse: 'collapse' }}>
                               <thead>
                                 <tr>
                                   {STAT_HEADERS.map((h, hi) => (
-                                    <th key={hi} className="text-[8px] text-[#ddd] px-2 py-1 font-normal border-b border-[#333]">{h}</th>
+                                    <th key={hi} className="text-[7px] md:text-[8px] text-[#ddd] px-1 md:px-2 py-1 font-normal border-b border-[#333] whitespace-nowrap">
+                                      <span className="hidden md:inline">{h}</span>
+                                      <span className="md:hidden">{STAT_HEADERS_SHORT[hi]}</span>
+                                    </th>
                                   ))}
                                 </tr>
                               </thead>
@@ -135,9 +139,9 @@ const Players: React.FC<PlayersProps> = ({ roomId, onBack }) => {
                                     const eff = effective[k];
                                     const boosted = eff !== base;
                                     return (
-                                      <td key={ki} className="text-[10px] px-2 py-1 border-b border-[#1a1a2e]" style={{ color: boosted ? '#ffff00' : '#fff' }}>
+                                      <td key={ki} className="text-[8px] md:text-[10px] px-1 md:px-2 py-1 border-b border-[#1a1a2e] whitespace-nowrap" style={{ color: boosted ? '#ffff00' : '#fff' }}>
                                         {k === 'acceleration' ? eff.toFixed(2) : eff}
-                                        {STAT_UNITS[ki] && <span className="text-[7px] text-[#999] ml-0.5">{STAT_UNITS[ki]}</span>}
+                                        {STAT_UNITS[ki] && <span className="text-[6px] md:text-[7px] text-[#999] ml-0.5">{STAT_UNITS[ki]}</span>}
                                         {boosted && <span className="text-[#ffff00] ml-0.5">★</span>}
                                       </td>
                                     );
@@ -145,7 +149,7 @@ const Players: React.FC<PlayersProps> = ({ roomId, onBack }) => {
                                 </tr>
                                 <tr>
                                   {STAT_KEYS.map((k, ki) => (
-                                    <td key={ki} className="text-[9px] px-2 py-1" style={{ color: coeffColor((co as any)[k] || 1) }}>
+                                    <td key={ki} className="text-[8px] md:text-[9px] px-1 md:px-2 py-1" style={{ color: coeffColor((co as any)[k] || 1) }}>
                                       {((co as any)[k] || 1).toFixed(1)}
                                     </td>
                                   ))}

@@ -88,7 +88,7 @@ const BugReportWidget: React.FC<BugReportWidgetProps> = ({
           setFeedback(null);
           if (isAdmin) loadReports();
         }}
-        className="retro-btn text-[8px] py-1.5 px-3 flex items-center gap-1.5"
+        className="retro-btn text-[8px] py-1.5 px-2.5 sm:px-3 flex items-center gap-1.5"
         style={{
           position: 'fixed',
           bottom: 10,
@@ -102,7 +102,8 @@ const BugReportWidget: React.FC<BugReportWidgetProps> = ({
         title="Сообщить об ошибке или предложить улучшение"
       >
         <span>🐛</span>
-        <span>Нашли багу? Сообщите нам!</span>
+        <span className="hidden sm:inline">Нашли багу? Сообщите нам!</span>
+        <span className="sm:hidden">Баг?</span>
       </button>
 
       {open && (

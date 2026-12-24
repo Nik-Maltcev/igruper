@@ -144,7 +144,8 @@ const App = () => {
         className="retro-btn text-[8px] py-1 px-2"
         style={{ backgroundColor: '#1a1a2e', border: '2px solid #ffaa00', color: soundOn ? '#00ff00' : '#888' }}
         title="Звук вкл/выкл">
-        {soundOn ? '🔊 ЗВУК ВКЛ' : '🔇 ЗВУК ВЫКЛ'}
+        <span>{soundOn ? '🔊' : '🔇'}</span>
+        <span className="hidden sm:inline">{soundOn ? ' ЗВУК ВКЛ' : ' ЗВУК ВЫКЛ'}</span>
       </button>
     </div>
   );
@@ -520,19 +521,19 @@ const App = () => {
         />
       )}
       {room && room.status === 'PLAYING' && currentView !== 'MULTIPLAYER' && (
-        <div className="bg-[#0d0d20] p-2 text-[8px] flex justify-between items-center border-b-2 border-[#222]" style={{ boxShadow: '0 2px 0 #000' }}>
-          <div className="flex items-center gap-3">
+        <div className="bg-[#0d0d20] p-2 pr-14 sm:pr-40 text-[8px] flex flex-wrap justify-between items-center gap-2 border-b-2 border-[#222]" style={{ boxShadow: '0 2px 0 #000' }}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-[#00aaff]">ЭПОХА: {gameYear >= LAST_RACE_YEAR ? 'ПОСЛЕДНИЙ ЗАЕЗД' : gameYear}</span>
             <span className="text-[#00ff00]">💰 ${money.toLocaleString()}</span>
             <span className="text-[#ffaa00]">🏆 {player?.points || 0} очков</span>
             <span className="text-[#888]">🚗 {cars.filter(c => !c.lockedForTournament).length} авто</span>
             <span className="text-[#888]">📦 {storage.length} на складе</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {hasRaceResultsReady && currentView !== 'RACE_RESULTS' && (
               <button
                 onClick={() => openRaceResults()}
-                className="retro-btn text-[8px] py-1.5 px-3 animate-pulse"
+                className="retro-btn text-[8px] py-1.5 px-2.5 sm:px-3 animate-pulse"
                 style={{
                   backgroundColor: '#002c1e',
                   border: '2px solid #00ffaa',
@@ -546,7 +547,7 @@ const App = () => {
             {incomingTradeCount > 0 && currentView !== 'TRADE' && (
               <button
                 onClick={() => navigate('TRADE')}
-                className="retro-btn text-[8px] py-1.5 px-3 animate-pulse"
+                className="retro-btn text-[8px] py-1.5 px-2.5 sm:px-3 animate-pulse"
                 style={{
                   backgroundColor: '#2c2200',
                   border: '2px solid #ffdd00',
@@ -557,11 +558,11 @@ const App = () => {
                 🤝 ТОРГОВЛЯ ({incomingTradeCount}) 🔥
               </button>
             )}
-            <button onClick={() => navigate('MULTIPLAYER')} className="retro-btn text-[#fff] text-[9px] py-1.5 px-4" style={{ backgroundColor: '#1a1a2e', border: '2px solid #ffaa00', color: '#ffaa00' }}>⌂ МЕНЮ</button>
+            <button onClick={() => navigate('MULTIPLAYER')} className="retro-btn text-[#fff] text-[8px] sm:text-[9px] py-1.5 px-3 sm:px-4" style={{ backgroundColor: '#1a1a2e', border: '2px solid #ffaa00', color: '#ffaa00' }}>⌂ МЕНЮ</button>
           </div>
         </div>
       )}
-      <main className="flex-grow relative overflow-hidden">
+      <main className="flex-grow relative overflow-x-hidden pb-16">
         {room && room.status === 'PLAYING' && firstWeekHintsOn && currentView !== 'RACE_RESULTS' && (
           <FirstWeekHint
             room={room}

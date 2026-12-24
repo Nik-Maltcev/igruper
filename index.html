@@ -108,6 +108,28 @@
       @keyframes lsFill { from { width: 0%; } to { width: 92%; } }
       .ls-pct { font-size: 10px; color: #ff9de2; min-width: 44px; text-shadow: 0 0 8px #ff2a6d; }
       .ls-phrase { font-size: 9px; color: #c8b6ff; letter-spacing: 2px; text-shadow: 0 0 8px rgba(181, 55, 242, .8); }
+      /* Mobile responsiveness */
+      html, body {
+        max-width: 100%;
+        overflow-x: hidden;
+      }
+      @media (max-width: 768px) {
+        body {
+          zoom: 1;
+        }
+        .retro-btn {
+          padding: 9px 12px;
+          font-size: 9px;
+        }
+        .ls-title {
+          font-size: 28px;
+          letter-spacing: 3px;
+        }
+        .ls-sub {
+          font-size: 9px;
+          letter-spacing: 5px;
+        }
+      }
     </style>
   <script type="importmap">
 {

@@ -28,6 +28,7 @@ const DEALERS = [
 ];
 
 const STAT_HEADERS = ['Мощность', 'Крут.момент', 'Скорость', 'Разгон', 'Управляемость', 'Проходимость'];
+const STAT_HEADERS_SHORT = ['Мощн', 'Мом', 'Скор', 'Разг', 'Упр', 'Прох'];
 const STAT_KEYS = ['power', 'torque', 'topSpeed', 'acceleration', 'handling', 'offroad'] as const;
 const STAT_UNITS = ['лс', 'Нм', '', 'с', '', ''];
 
@@ -99,7 +100,7 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
           </div>
           <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3" style={{backgroundColor:'#1a1a2e', border:'2px solid #555'}}>НАЗАД</button>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           {DEALERS.map(d => {
             const count = availableCars.filter((c: any) => c.dealer === d.id).length;
             const isVisited = visitedDealers.includes(d.id);
@@ -151,9 +152,9 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
               className={`pixel-card p-0 flex flex-col overflow-hidden ${soldOut ? 'opacity-40' : ''}`}
               style={{borderColor: CLASS_COLORS[car.carClass] || '#333', borderWidth: '3px'}}>
 
-              <div className="flex items-stretch" style={{minHeight: '168px'}}>
+              <div className="flex flex-col md:flex-row items-stretch md:min-h-[168px]">
               {/* Левая часть: имя + теги */}
-              <div className="flex flex-col justify-center px-3 py-2 min-w-[140px] max-w-[160px] border-r border-[#222]">
+              <div className="flex flex-col justify-center px-3 py-2 pr-12 md:pr-3 w-full md:w-auto md:min-w-[140px] md:max-w-[160px] border-b md:border-b-0 md:border-r border-[#222]">
                 <div className="text-[10px] text-white leading-tight mb-1" style={{textShadow:'1px 1px 0 #000'}}>{car.name}</div>
                 <div className="text-[7px] text-white leading-relaxed">
                   <CarTags car={car} />
@@ -162,20 +163,23 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
               </div>
 
               {/* Картинка */}
-              <div className="w-[336px] min-w-[336px] bg-[#111] border-r border-[#222] relative overflow-hidden">
+              <div className="w-full aspect-[2/1] md:aspect-auto md:w-[336px] md:min-w-[336px] bg-[#111] border-b md:border-b-0 md:border-r border-[#222] relative overflow-hidden">
                 <CarImage car={car} className="w-full h-full object-cover" />
                 {/* Количество */}
                 <div className="absolute bottom-0 right-0 bg-[#000]/80 px-2 py-0.5 text-[8px]" style={{color: soldOut ? '#ff4444' : '#ffaa00'}}>наличие {remaining}</div>
               </div>
 
               {/* Таблица характеристик + коэффициенты */}
-              <div className="flex-grow flex flex-col justify-center">
+              <div className="flex-grow flex flex-col justify-center overflow-x-auto">
                 <table className="w-full text-center" style={{borderCollapse:'collapse'}}>
                   {/* Заголовки */}
                   <thead>
                     <tr>
                       {STAT_HEADERS.map((h, hi) => (
-                        <th key={hi} className="text-[8px] text-[#ddd] px-2 py-1 font-normal border-b border-[#333]">{h}</th>
+                        <th key={hi} className="text-[7px] md:text-[8px] text-[#ddd] px-1 md:px-2 py-1 font-normal border-b border-[#333] whitespace-nowrap">
+                          <span className="hidden md:inline">{h}</span>
+                          <span className="md:hidden">{STAT_HEADERS_SHORT[hi]}</span>
+                        </th>
                       ))}
                     </tr>
                   </thead>
@@ -183,16 +187,16 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
                     {/* Значения */}
                     <tr>
                       {STAT_KEYS.map((k, ki) => (
-                        <td key={ki} className="text-[10px] px-2 py-1 border-b border-[#1a1a2e]" style={{color: '#fff'}}>
+                        <td key={ki} className="text-[8px] md:text-[10px] px-1 md:px-2 py-1 border-b border-[#1a1a2e] whitespace-nowrap" style={{color: '#fff'}}>
                           {k === 'acceleration' ? car.stats[k].toFixed(1) : car.stats[k]}
-                          {STAT_UNITS[ki] && <span className="text-[7px] text-[#999] ml-0.5">{STAT_UNITS[ki]}</span>}
+                          {STAT_UNITS[ki] && <span className="text-[6px] md:text-[7px] text-[#999] ml-0.5">{STAT_UNITS[ki]}</span>}
                         </td>
                       ))}
                     </tr>
                     {/* Коэффициенты */}
                     <tr>
                       {STAT_KEYS.map((k, ki) => (
-                        <td key={ki} className="text-[9px] px-2 py-1" style={{color: coeffColor(co[k] || 1)}}>
+                        <td key={ki} className="text-[8px] md:text-[9px] px-1 md:px-2 py-1" style={{color: coeffColor(co[k] || 1)}}>
                           {(co[k] || 1).toFixed(1)}
                         </td>
                       ))}

@@ -71,7 +71,7 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
     return (
       <button
         onClick={() => { setCollapsed(false); setUnread(0); }}
-        className="fixed bottom-4 right-4 z-50 px-4 py-2.5 text-[9px]"
+        className="fixed bottom-2.5 right-2.5 sm:bottom-4 sm:right-4 z-50 px-3 sm:px-4 py-2 sm:py-2.5 text-[8px] sm:text-[9px]"
         style={{
           backgroundColor: '#1a1a2e',
           border: '2px solid #5555ff',
@@ -86,8 +86,8 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col"
-      style={{ width: '380px', height: '480px', backgroundColor: '#0d0d20', border: '2px solid #5555ff', boxShadow: '4px 4px 0 #000' }}>
+    <div className="fixed bottom-2.5 right-2 sm:bottom-4 sm:right-4 z-50 flex flex-col"
+      style={{ width: 'min(380px, calc(100vw - 16px))', height: 'min(480px, calc(100vh - 80px))', backgroundColor: '#0d0d20', border: '2px solid #5555ff', boxShadow: '4px 4px 0 #000' }}>
       {/* Header */}
       <div className="flex justify-between items-center px-3 py-2 border-b border-[#333]"
         style={{ backgroundColor: '#111' }}>

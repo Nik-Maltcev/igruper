@@ -52,7 +52,7 @@ const CarStatsPanel: React.FC<{ car: Car | null; previewStats: CarStats | null; 
   if (!car) return null;
   const cur = getEffectiveStats(car);
   return (
-    <aside className="w-[170px] flex-shrink-0">
+    <aside className="w-full md:w-[170px] flex-shrink-0">
       <div className="pixel-card p-2" style={{ borderWidth: '2px', borderColor: previewStats ? '#ffaa00' : '#333' }}>
         <div className="w-full h-14 bg-[#111] overflow-hidden mb-2">
           <CarImage car={car} className="w-full h-full object-cover" />
@@ -213,7 +213,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
               const visited = shopVisits[car.id];
               return (
                 <button key={car.id} onClick={() => setSelectedCarId(car.id)}
-                  className="pixel-card p-3 flex items-center gap-3 hover:border-[#5555ff] transition-colors text-left">
+                  className="pixel-card p-3 flex flex-wrap sm:flex-nowrap items-center gap-3 hover:border-[#5555ff] transition-colors text-left">
                   <div className="w-20 h-12 bg-[#111] overflow-hidden flex-shrink-0">
                     <CarImage car={car} className="w-full h-full object-cover" />
                   </div>
@@ -266,7 +266,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
             <div className="text-[8px] text-[#444] mt-1">МАШИНА В СТОКЕ</div>
           </div>
         ) : (
-          <div className="flex gap-3 items-start">
+          <div className="flex flex-col-reverse md:flex-row gap-3 items-stretch md:items-start">
           <div className="flex-grow min-w-0 flex flex-col gap-2 pb-20">
             {(() => {
               // Интеркулер охлаждает турбину и компрессор: пока они стоят — не снимается
@@ -277,11 +277,11 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
               const intercoolerHeld = part.slot === 'intercooler' && hasForcedInduction;
               const removable = !isBore && !intercoolerHeld;
               return (
-                <div key={pIdx} className="pixel-card p-0 flex items-stretch overflow-hidden"
+                <div key={pIdx} className="pixel-card p-0 flex flex-col sm:flex-row items-stretch overflow-hidden"
                   onMouseEnter={() => { if (removable) setPreview({ kind: 'remove', index: pIdx }); }}
                   onMouseLeave={() => setPreview(null)}
                   style={{ borderWidth: '2px', borderColor: '#553300' }}>
-                  <div className="flex-grow px-3 py-2 border-r border-[#222]">
+                  <div className="flex-grow px-3 py-2 border-b sm:border-b-0 sm:border-r border-[#222]">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-[10px] text-white">{part.name}</span>
                       {part.slot && <span className="text-[7px] px-1.5 py-0.5 bg-[#1a1a2e] text-[#888] border border-[#333]">{part.slot}</span>}
@@ -300,7 +300,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
                       ))}
                     </div>
                   </div>
-                  <div className="flex items-center px-3 py-2 min-w-[140px]">
+                  <div className="flex items-center px-3 py-2 sm:min-w-[140px]">
                     {isBore ? (
                       <span className="text-[7px] text-[#ff4444]">🔒 НЕ СНИМАЕТСЯ</span>
                     ) : intercoolerHeld ? (
@@ -352,17 +352,17 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
             style={{ backgroundColor: '#1a1a2e', border: '2px solid #555' }}>← МАШИНЫ</button>
         </div>
 
-        <div className="flex gap-3 items-start">
+        <div className="flex flex-col-reverse md:flex-row gap-3 items-stretch md:items-start">
         <div className="flex-grow min-w-0 flex flex-col gap-3 pb-10">
           {unlockedShops.map((shop, idx) => {
             const locked = visitedBrand !== undefined && visitedBrand !== shop.brand;
             return (
               <button key={shop.brand} onClick={() => !locked && setSelectedShopIdx(idx)}
                 disabled={locked}
-                className={`pixel-card p-0 flex items-stretch overflow-hidden transition-colors ${locked ? 'opacity-30' : 'hover:border-[#5555ff]'}`}
+                className={`pixel-card p-0 flex flex-col sm:flex-row items-stretch overflow-hidden transition-colors text-left ${locked ? 'opacity-30' : 'hover:border-[#5555ff]'}`}
                 style={{ borderWidth: '3px', borderColor: locked ? '#222' : visitedBrand === shop.brand ? '#ffaa00' : '#333' }}>
                 {/* Левая часть: название + год */}
-                <div className="flex flex-col justify-center px-4 py-3 min-w-[160px] border-r border-[#222]">
+                <div className="flex flex-col justify-center px-4 py-3 w-full sm:w-auto sm:min-w-[160px] border-b sm:border-b-0 sm:border-r border-[#222]">
                   <div className="text-[11px] text-white" style={{ textShadow: '1px 1px 0 #000' }}>{shop.brand}</div>
                   <div className="text-[7px] text-[#555] mt-1">с {shop.unlockYear} года</div>
                   {visitedBrand === shop.brand && <div className="text-[7px] text-[#ffaa00] mt-1">← СЕГОДНЯ ТУТ</div>}
@@ -379,10 +379,10 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
                   )}
                 </div>
                 {/* Количество + стрелка */}
-                <div className="flex flex-col justify-center items-center px-4 min-w-[80px]">
+                <div className="flex flex-row sm:flex-col justify-between sm:justify-center items-center px-4 py-2 sm:py-0 border-t sm:border-t-0 border-[#222] sm:min-w-[80px]">
                   <div className="text-[10px] text-[#4488ff]">{shop.parts.length}</div>
                   <div className="text-[7px] text-[#555]">деталей</div>
-                  {!locked && <div className="text-[8px] text-[#555] mt-1">▶</div>}
+                  {!locked && <div className="text-[8px] text-[#555] sm:mt-1">▶</div>}
                 </div>
               </button>
             );
@@ -411,9 +411,9 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
                 setShowJamshut(true);
               }}
                 disabled={jamshutLocked}
-                className={`pixel-card p-0 flex items-stretch overflow-hidden transition-colors ${jamshutLocked ? 'opacity-30' : 'hover:border-[#ff8800]'}`}
+                className={`pixel-card p-0 flex flex-col sm:flex-row items-stretch overflow-hidden transition-colors text-left ${jamshutLocked ? 'opacity-30' : 'hover:border-[#ff8800]'}`}
                 style={{ borderWidth: '3px', borderColor: jamshutLocked ? '#222' : visitedBrand === JAMSHUT_BRAND ? '#ff8800' : '#553300' }}>
-                <div className="flex flex-col justify-center px-4 py-3 min-w-[160px] border-r border-[#222]">
+                <div className="flex flex-col justify-center px-4 py-3 w-full sm:w-auto sm:min-w-[160px] border-b sm:border-b-0 sm:border-r border-[#222]">
                   <div className="text-[11px] text-[#ff8800]" style={{ textShadow: '1px 1px 0 #000' }}>🔨 Jam Shoot</div>
                   <div className="text-[7px] text-[#888] mt-1">Снятие деталей</div>
                   {visitedBrand === JAMSHUT_BRAND && <div className="text-[7px] text-[#ff8800] mt-1">← СЕГОДНЯ ТУТ</div>}
@@ -421,7 +421,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
                 <div className="flex-grow px-3 py-2 flex items-center">
                   <span className="text-[8px] text-[#888]">Jam Shoot снимет деталь бесплатно, но заберёт её себе</span>
                 </div>
-                <div className="flex flex-col justify-center items-center px-4 min-w-[80px]">
+                <div className="hidden sm:flex flex-col justify-center items-center px-4 min-w-[80px]">
                   {!jamshutLocked && <div className="text-[8px] text-[#555]">▶</div>}
                 </div>
               </button>
@@ -450,7 +450,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
           style={{ backgroundColor: '#1a1a2e', border: '2px solid #555' }}>← МАГАЗИНЫ</button>
       </div>
 
-      <div className="flex gap-3 items-start">
+      <div className="flex flex-col-reverse md:flex-row gap-3 items-stretch md:items-start">
       <div className="flex-grow min-w-0 flex flex-col gap-2 pb-20">
         {currentShop.parts.map((part) => {
           const owned = ownedPartIds.has(part.id) || ownedPartNames.has(getPartBaseName(part.name));
@@ -460,13 +460,13 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
 
           return (
             <div key={part.id}
-              className={`pixel-card p-0 flex items-stretch overflow-hidden ${owned ? 'opacity-40' : blocked ? 'opacity-50' : ''}`}
+              className={`pixel-card p-0 flex flex-col sm:flex-row items-stretch overflow-hidden ${owned ? 'opacity-40' : blocked ? 'opacity-50' : ''}`}
               onMouseEnter={() => setPreview({ kind: 'buy', part })}
               onMouseLeave={() => setPreview(null)}
               style={{ borderWidth: '2px', borderColor: owned ? '#44ff44' : blocked ? '#ff4444' : '#333' }}>
 
               {/* Название + описание + характеристики */}
-              <div className="flex-grow px-3 py-2 border-r border-[#222]">
+              <div className="flex-grow px-3 py-2 border-b sm:border-b-0 sm:border-r border-[#222]">
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[10px] text-white">{part.name}</span>
                   {part.slot && <span className="text-[7px] px-1.5 py-0.5 bg-[#1a1a2e] text-[#888] border border-[#333]">{part.slot}</span>}
@@ -490,7 +490,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
               </div>
 
               {/* Цена + кнопка */}
-              <div className="flex items-center gap-3 px-3 py-2 min-w-[160px]">
+              <div className="flex items-center justify-between sm:justify-start gap-3 px-3 py-2 sm:min-w-[160px]">
                 <div className="text-[10px] text-[#00ff00]">${part.price.toLocaleString()}</div>
                 {owned ? (
                   <span className="text-[8px] text-[#44ff44]">✓</span>

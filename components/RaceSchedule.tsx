@@ -49,7 +49,7 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ gameYear, onBack }) => {
             style={{backgroundColor:'#1a1a2e', border:'2px solid #555'}}>← НАЗАД</button>
         </div>
 
-        <div className="pixel-card p-0 overflow-hidden" style={{borderWidth:'3px', borderColor:'#ff4444'}}>
+        <div className="pixel-card p-0 overflow-x-auto" style={{borderWidth:'3px', borderColor:'#ff4444'}}>
           <table className="w-full" style={{borderCollapse:'collapse'}}>
             <thead>
               <tr className="bg-[#1a0000]">
@@ -117,7 +117,7 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ gameYear, onBack }) => {
       </div>
 
       {/* Таблица */}
-      <div className="pixel-card p-0 overflow-hidden" style={{borderWidth:'3px'}}>
+      <div className="pixel-card p-0 overflow-x-auto" style={{borderWidth:'3px'}}>
         <table className="w-full" style={{borderCollapse:'collapse'}}>
           <thead>
             <tr className="bg-[#1a0000]">

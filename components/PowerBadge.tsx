@@ -15,14 +15,7 @@ const PowerBadge: React.FC<{ power: number }> = ({ power }) => {
   return (
     <div
       title={`Категория мощности: ${POWER_CATEGORY_ROMAN[idx]} (${cat.label})`}
-      style={{
-        position: 'absolute',
-        right: -14,
-        top: '50%',
-        transform: 'translateY(-50%)',
-        zIndex: 5,
-        pointerEvents: 'auto',
-      }}
+      className="absolute right-2 top-2 md:right-[-14px] md:top-1/2 md:-translate-y-1/2 z-[5] pointer-events-auto"
     >
       <div
         style={{
