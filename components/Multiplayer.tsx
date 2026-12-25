@@ -11,6 +11,8 @@ import { LAST_RACE_YEAR } from '../constants';
 import { signIn, signUp, resetPassword, getUserName, getUserTrophies, getRemainingRoomCreations, consumeRoomCreationSlot, refundRoomCreationSlot, isAdminUser, ActiveRoomSession } from '../services/auth';
 import type { User } from '@supabase/supabase-js';
 import Chat from './Chat';
+import DailyActionStatus from './DailyActionStatus';
+import { DailyStatusSummary } from '../services/dailyStatus';
 
 interface MultiplayerProps {
   room: Room | null;
@@ -20,6 +22,7 @@ interface MultiplayerProps {
   activeSessions?: ActiveRoomSession[];
   incomingTradeCount?: number;
   unseenRaceDay?: number | null;
+  dailyStatus?: DailyStatusSummary | null;
   onOpenRaceResults?: (day?: number) => void;
   onSelectSession?: (session: ActiveRoomSession) => void;
   onSwitchRoom?: () => void;
@@ -35,7 +38,7 @@ type Step = 'AUTH' | 'LOBBY_SELECT' | 'ROOM' | 'GAME';
 
 const Multiplayer: React.FC<MultiplayerProps> = ({
   room, player, playerId, authUser, activeSessions = [], incomingTradeCount = 0,
-  unseenRaceDay = null, onOpenRaceResults, onSelectSession, onSwitchRoom,
+  unseenRaceDay = null, dailyStatus = null, onOpenRaceResults, onSelectSession, onSwitchRoom,
   onRoomJoined, onRoomLeft, onLogout, onAuthSuccess, onNavigate, onBack,
 }) => {
   const [email, setEmail] = useState('');
@@ -581,6 +584,10 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                     )}
                   </div>
                 </div>
+
+                {dailyStatus && (
+                  <DailyActionStatus status={dailyStatus} onNavigate={onNavigate} />
+                )}
 
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                   <button className="retro-btn" onClick={() => onNavigate('GARAGE')}>ГАРАЖ</button>

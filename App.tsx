@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Room, RoomPlayer, Car, Part, RaceResult, TradeOffer, ClaimedAchievement } from './types';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { View, Room, RoomPlayer, Car, Part, RaceEntry, RaceResult, TradeOffer, ClaimedAchievement } from './types';
 import { supabase } from './services/supabase';
 import { LAST_RACE_YEAR } from './constants';
 import {
-  fetchPlayer, fetchPurchaseCounts,
+  fetchPlayer, fetchPlayers, fetchPurchaseCounts, fetchRaceEntries,
   buyPart, buyCar, removePart, removePartToStorage, installFromStorage,
   getScheduleDay, fetchRaceDayResults, consumeDiscountsForPlayer, leaveRoom,
   isPastAutoAdvanceDeadline, tryClaimAutoAdvanceLock, fetchLatestCompletedRaceDay, isFinalRaceDay,
@@ -30,6 +30,7 @@ import Trade from './components/Trade';
 import BugReportWidget from './components/BugReportWidget';
 import OnboardingTour from './components/OnboardingTour';
 import FirstWeekHint, { areFirstWeekHintsEnabled, setFirstWeekHintsEnabled } from './components/FirstWeekHint';
+import { computeDailyActionStatus } from './services/dailyStatus';
 
 const App = () => {
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -40,6 +41,8 @@ const App = () => {
   const [activeSessions, setActiveSessions] = useState<ActiveRoomSession[]>([]);
   const [currentView, setCurrentView] = useState<View>('MULTIPLAYER');
   const [purchaseCounts, setPurchaseCounts] = useState<Record<string, number>>({});
+  const [todayRaceEntries, setTodayRaceEntries] = useState<RaceEntry[]>([]);
+  const [roomPlayersForStatus, setRoomPlayersForStatus] = useState<RoomPlayer[]>([]);
   const [tradeOffers, setTradeOffers] = useState<TradeOffer[]>([]);
   const [claimedAchievements, setClaimedAchievements] = useState<ClaimedAchievement[]>([]);
   const [activeAchievementNotice, setActiveAchievementNotice] = useState<ClaimedAchievement | null>(null);
@@ -252,6 +255,35 @@ const App = () => {
   useEffect(() => { if (!playerId) return; refreshPlayer(); const ch = supabase.channel(`player:${playerId}`).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'room_players', filter: `id=eq.${playerId}` }, () => refreshPlayer()).subscribe(); return () => { supabase.removeChannel(ch); }; }, [playerId]);
   useEffect(() => { if (!room) return; const ch = supabase.channel(`room:${room.id}`).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${room.id}` }, () => refreshRoom()).subscribe(); return () => { supabase.removeChannel(ch); }; }, [room?.id]);
   useEffect(() => { if (!room) return; fetchPurchaseCounts(room.id).then(setPurchaseCounts); const ch = supabase.channel(`purchases:${room.id}`).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'purchase_log', filter: `room_id=eq.${room.id}` }, () => fetchPurchaseCounts(room.id).then(setPurchaseCounts)).subscribe(); return () => { supabase.removeChannel(ch); }; }, [room?.id]);
+
+  // Живая синхронизация заявок на гонки и списка игроков для счётчика «Что осталось сделать сегодня»
+  useEffect(() => {
+    if (!room || room.status !== 'PLAYING') {
+      setTodayRaceEntries([]);
+      setRoomPlayersForStatus([]);
+      return;
+    }
+    const loadStatusDeps = () => {
+      if (room.phase === 'RACE_SETUP') {
+        fetchRaceEntries(room.id, room.current_day).then(setTodayRaceEntries);
+      } else {
+        setTodayRaceEntries([]);
+      }
+      if (room.phase === 'DEALER') {
+        fetchPlayers(room.id).then(setRoomPlayersForStatus);
+      }
+    };
+    loadStatusDeps();
+    const ch = supabase
+      .channel(`daily-status:${room.id}:${room.current_day}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'race_entries', filter: `room_id=eq.${room.id}` }, loadStatusDeps)
+      .subscribe();
+    const poll = setInterval(loadStatusDeps, 4000);
+    return () => {
+      clearInterval(poll);
+      supabase.removeChannel(ch);
+    };
+  }, [room?.id, room?.status, room?.phase, room?.current_day, currentView]);
   useEffect(() => {
     if (!room || room.status !== 'PLAYING') { setTradeOffers([]); setClaimedAchievements([]); return; }
     refreshTradeOffers();
@@ -505,6 +537,16 @@ const App = () => {
       ? latestCompletedRaceDay
       : null;
   const hasRaceResultsReady = !!(room && room.status === 'PLAYING' && (room.phase === 'RESULTS' || unseenRaceDay !== null));
+  const dailyStatus = useMemo(() => {
+    if (!room || room.status !== 'PLAYING' || !player) return null;
+    return computeDailyActionStatus({
+      room,
+      player,
+      allPlayers: roomPlayersForStatus,
+      raceEntries: todayRaceEntries,
+      purchaseCounts,
+    });
+  }, [room, player, roomPlayersForStatus, todayRaceEntries, purchaseCounts]);
 
   if (authLoading || isLoadingSession || !minBootDone) {
     return <LoadingScreen ready={!authLoading && !isLoadingSession} />;
@@ -550,6 +592,19 @@ const App = () => {
             <span className="text-[#ffaa00]">🏆 {player?.points || 0} очков</span>
             <span className="text-[#888]">🚗 {cars.filter(c => !c.lockedForTournament).length} авто</span>
             <span className="text-[#888]">📦 {storage.length} на складе</span>
+            {dailyStatus && (
+              <span
+                className="px-1.5 py-0.5 border font-bold"
+                style={{
+                  backgroundColor: dailyStatus.allDone ? '#0a2417' : '#241b06',
+                  borderColor: dailyStatus.allDone ? '#00cc66' : '#ffbb33',
+                  color: dailyStatus.allDone ? '#00ff88' : '#ffdd55',
+                }}
+                title={dailyStatus.lines.join('\n')}
+              >
+                {dailyStatus.shortBadge}
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {hasRaceResultsReady && currentView !== 'RACE_RESULTS' && (
@@ -592,7 +647,7 @@ const App = () => {
             onDisable={() => handleToggleFirstWeekHints(false)}
           />
         )}
-        {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} activeSessions={activeSessions} incomingTradeCount={incomingTradeCount} unseenRaceDay={unseenRaceDay} onOpenRaceResults={openRaceResults} onSelectSession={openSessionRoom} onSwitchRoom={handleSwitchRoom} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
+        {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} activeSessions={activeSessions} incomingTradeCount={incomingTradeCount} unseenRaceDay={unseenRaceDay} dailyStatus={dailyStatus} onOpenRaceResults={openRaceResults} onSelectSession={openSessionRoom} onSwitchRoom={handleSwitchRoom} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
         {currentView === 'TRADE' && room && player && (
           <Trade
             roomId={room.id}
