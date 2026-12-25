@@ -66,22 +66,30 @@ export async function submitBugReport(params: {
 
   // Храним в chat_messages с room_id = null и type = 'bug_report':
   // не попадает ни в один игровой чат, не удаляется при удалении комнаты, не требует SQL-миграций.
-  const { data, error } = await supabase
+  // Не вызываем .select() после insert, чтобы при включённом RLS гость/игрок мог отправить репорт,
+  // но не имел права читать чужие баг-репорты (SELECT разрешён только админам).
+  const senderName = params.username || 'Гость';
+  const { error } = await supabase
     .from('chat_messages')
     .insert({
       room_id: null,
       player_id: null,
-      username: params.username || 'Гость',
+      username: senderName,
       message: JSON.stringify(payload),
       type: BUG_TYPE,
-    })
-    .select('id, username, message, created_at')
-    .single();
+    });
 
-  if (error || !data) {
-    return { error: error?.message || 'Не удалось отправить сообщение.' };
+  if (error) {
+    return { error: error.message || 'Не удалось отправить сообщение.' };
   }
-  return { report: rowToBugReport(data) };
+  return {
+    report: rowToBugReport({
+      id: `local-${Date.now()}`,
+      username: senderName,
+      message: JSON.stringify(payload),
+      created_at: new Date().toISOString(),
+    }),
+  };
 }
 
 export async function fetchBugReports(limit = 50): Promise<BugReport[]> {

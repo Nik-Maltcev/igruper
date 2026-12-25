@@ -75,21 +75,49 @@ export async function createRoom(username: string, authUid?: string): Promise<{ 
 }
 
 export async function joinRoom(code: string, username: string, authUid?: string): Promise<{ room: Room; playerId: string } | { error: string }> {
-  const { data: room, error: findErr } = await supabase
-    .from('rooms')
-    .select('*')
-    .eq('code', code.toUpperCase())
-    .single();
+  const upperCode = code.toUpperCase();
+  let room: any = null;
+  let currentPlayers: any[] | null = null;
 
-  if (findErr || !room) return { error: 'Комната не найдена' };
+  // Безопасный поиск комнаты по коду через RPC (работает при включённом строгом RLS на rooms,
+  // где обычный SELECT * скрывает чужие комнаты). Если SQL-миграция ещё не применена — фоллбэк на прямой запрос.
+  if (typeof (supabase as any).rpc === 'function') {
+    try {
+      const rpcRes = await (supabase as any).rpc('find_room_by_code', { p_code: upperCode });
+      if (rpcRes && !rpcRes.error && rpcRes.data) {
+        if (rpcRes.data.not_found) {
+          return { error: 'Комната не найдена' };
+        }
+        if (rpcRes.data.room) {
+          room = rpcRes.data.room;
+          currentPlayers = Array.isArray(rpcRes.data.players) ? rpcRes.data.players : [];
+        }
+      }
+    } catch {
+      // Фоллбэк ниже
+    }
+  }
 
-  // Один запрос вместо 3 последовательных: получаем всех игроков комнаты (макс. 8 строк)
-  const { data: roomPlayers } = await supabase
-    .from('room_players')
-    .select('id, username, auth_uid')
-    .eq('room_id', room.id);
+  if (!room) {
+    const { data: directRoom, error: findErr } = await supabase
+      .from('rooms')
+      .select('*')
+      .eq('code', upperCode)
+      .single();
 
-  const currentPlayers = roomPlayers || [];
+    if (findErr || !directRoom) return { error: 'Комната не найдена' };
+    room = directRoom;
+  }
+
+  if (currentPlayers === null) {
+    // Один запрос вместо 3 последовательных: получаем всех игроков комнаты (макс. 8 строк)
+    const { data: roomPlayers } = await supabase
+      .from('room_players')
+      .select('id, username, auth_uid')
+      .eq('room_id', room.id);
+
+    currentPlayers = roomPlayers || [];
+  }
 
   // Если игрок с таким auth_uid уже в этой комнате (и в WAITING, и в PLAYING) — просто переподключаем без дубля
   if (authUid) {
