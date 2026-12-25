@@ -235,8 +235,8 @@ const Trade: React.FC<TradeProps> = ({
                   </div>
 
                   {isCar && offer.car && stats && (
-                    <div className="flex flex-col sm:flex-row gap-2.5 items-center bg-[#0a0a1a] p-2 border border-[#26264a]">
-                      <div className="w-40 h-20 flex-shrink-0 overflow-hidden border border-[#333] bg-[#000]">
+                    <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center bg-[#0a0a1a] p-2 border border-[#26264a]">
+                      <div className="w-full sm:w-44 aspect-[2/1] flex-shrink-0 overflow-hidden border border-[#333] bg-[#000]">
                         <CarImage car={offer.car} className="w-full h-full object-cover" />
                       </div>
                       <div className="flex-1 text-[7px] text-[#bbb] space-y-1">

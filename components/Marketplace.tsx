@@ -54,7 +54,7 @@ const CarStatsPanel: React.FC<{ car: Car | null; previewStats: CarStats | null; 
   return (
     <aside className="w-full md:w-[170px] flex-shrink-0">
       <div className="pixel-card p-2" style={{ borderWidth: '2px', borderColor: previewStats ? '#ffaa00' : '#333' }}>
-        <div className="w-full h-14 bg-[#111] overflow-hidden mb-2">
+        <div className="w-full aspect-[2/1] bg-[#111] overflow-hidden mb-2">
           <CarImage car={car} className="w-full h-full object-cover" />
         </div>
         <div className="text-[8px] text-white mb-1" style={{ textShadow: '1px 1px 0 #000' }}>{car.name}</div>
@@ -214,7 +214,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
               return (
                 <button key={car.id} onClick={() => setSelectedCarId(car.id)}
                   className="pixel-card p-3 flex flex-wrap sm:flex-nowrap items-center gap-3 hover:border-[#5555ff] transition-colors text-left">
-                  <div className="w-20 h-12 bg-[#111] overflow-hidden flex-shrink-0">
+                  <div className="w-24 h-12 bg-[#111] overflow-hidden flex-shrink-0">
                     <CarImage car={car} className="w-full h-full object-cover" />
                   </div>
                   <div className="min-w-[120px]">

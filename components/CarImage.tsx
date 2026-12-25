@@ -63,7 +63,7 @@ const CarImage: React.FC<CarImageProps> = ({ car, className = 'w-full h-full obj
       src={src}
       alt={car.name}
       className={className}
-      style={isArchetype ? { imageRendering: 'pixelated' } : undefined}
+      style={{ imageRendering: isArchetype ? 'pixelated' : 'auto' }}
       onError={(e) => {
         if (mode === 'synth' && stage < 3) {
           setStage((s) => s + 1);
