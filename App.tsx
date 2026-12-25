@@ -54,6 +54,7 @@ const App = () => {
   const [resultsTargetDay, setResultsTargetDay] = useState<number | null>(null);
   const [seenRaceDay, setSeenRaceDay] = useState<number>(0);
   const initialOfflineReplayRef = useRef<string | null>(null);
+  const bootstrappedUidRef = useRef<string | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
   // Минимальное время показа загрузочного экрана, чтобы не мигал
@@ -193,18 +194,27 @@ const App = () => {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!authUser) {
+    const uid = authUser?.id || null;
+    if (!uid) {
+      bootstrappedUidRef.current = null;
       setRoom(null); setPlayer(null); setPlayerId(''); setActiveSessions([]);
       setIsLoadingSession(false);
       return;
     }
-    findActiveSessions(authUser.id).then(async (sessions) => {
+    // ВАЖНО: при сворачивании/разворачивании браузера или смене приложения на телефоне
+    // Supabase стреляет onAuthStateChange (SIGNED_IN / TOKEN_REFRESHED) с новым объектом user,
+    // но тем же uid. Не перезапускаем openSessionRoom, чтобы не выбрасывать игрока с текущего экрана в меню!
+    if (bootstrappedUidRef.current === uid) {
+      return;
+    }
+    bootstrappedUidRef.current = uid;
+    findActiveSessions(uid).then(async (sessions) => {
       setActiveSessions(sessions);
       if (sessions.length === 1) {
         await openSessionRoom(sessions[0]);
       } else if (sessions.length > 1) {
         let lastId: string | null = null;
-        try { lastId = localStorage.getItem(`last_active_room_${authUser.id}`); } catch {}
+        try { lastId = localStorage.getItem(`last_active_room_${uid}`); } catch {}
         const preferred = lastId ? sessions.find(s => s.roomId === lastId) : null;
         if (preferred) {
           await openSessionRoom(preferred);
@@ -212,10 +222,22 @@ const App = () => {
       }
       setIsLoadingSession(false);
     });
-  }, [authUser, authLoading, openSessionRoom]);
+  }, [authUser?.id, authLoading, openSessionRoom]);
 
   const refreshPlayer = useCallback(async () => { if (!playerId) return; const p = await fetchPlayer(playerId); if (p) setPlayer(p); }, [playerId]);
   const refreshRoom = useCallback(async () => { if (!room) return; const { data } = await supabase.from('rooms').select('*').eq('id', room.id).single(); if (data) setRoom(data as Room); }, [room?.id]);
+
+  // При возврате во вкладку/приложение тихо подтягиваем свежие данные комнаты и игрока, НЕ меняя текущий экран
+  useEffect(() => {
+    const onVis = () => {
+      if (!document.hidden) {
+        refreshRoom();
+        refreshPlayer();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [refreshRoom, refreshPlayer]);
   const refreshTradeOffers = useCallback(async () => {
     if (!room) { setTradeOffers([]); return; }
     const list = await fetchTradeOffers(room.id);

@@ -93,7 +93,7 @@ const BugReportWidget: React.FC<BugReportWidgetProps> = ({
           position: 'fixed',
           bottom: 10,
           left: 10,
-          zIndex: 60,
+          zIndex: 40,
           backgroundColor: '#1b1026',
           border: '2px solid #ff5599',
           color: '#ff99cc',
