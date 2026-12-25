@@ -15,6 +15,7 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
   const [collapsed, setCollapsed] = useState(true); // Свёрнут по умолчанию
   const [unread, setUnread] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const collapsedRef = useRef(collapsed);
   const knownIdsRef = useRef<Set<string>>(new Set());
   const initializedRef = useRef(false);
@@ -108,10 +109,19 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
     }
   }, [messages, collapsed]);
 
+  const resizeTextarea = (el: HTMLTextAreaElement | null) => {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 124)}px`;
+  };
+
   const handleSend = async () => {
     const text = input.trim();
     if (!text) return;
     setInput('');
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+    }
     const optimistic: ChatMessage = {
       id: `opt-${Date.now()}`,
       room_id: roomId,
@@ -154,9 +164,9 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
       </div>
 
       {/* Messages */}
-      <div className="flex-grow overflow-y-auto px-3 py-2" style={{ fontSize: '14px' }}>
+      <div className="flex-grow overflow-y-auto px-3 py-2 break-words" style={{ fontSize: '12px', lineHeight: 1.45 }}>
         {messages.map((msg) => (
-          <div key={msg.id} className="mb-1.5">
+          <div key={msg.id} className="mb-2">
             {msg.type === 'system' ? (
               <div className="text-[#555] italic">⚙ {msg.message}</div>
             ) : (
@@ -164,7 +174,7 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
                 <span style={{ color: msg.player_id === playerId ? '#5555ff' : '#ffaa00' }}>
                   {msg.username}:
                 </span>{' '}
-                <span className="text-[#ccc]">{msg.message}</span>
+                <span className="text-[#ccc] whitespace-pre-wrap break-words">{msg.message}</span>
               </div>
             )}
           </div>
@@ -172,19 +182,33 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
         <div ref={bottomRef} />
       </div>
 
-      {/* Input */}
-      <div className="flex border-t border-[#333]">
-        <input
-          type="text"
+      {/* Auto-expanding multi-line input */}
+      <div className="flex items-end border-t border-[#333] bg-[#111]">
+        <textarea
+          ref={textareaRef}
+          rows={1}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+          onChange={(e) => {
+            setInput(e.target.value);
+            resizeTextarea(e.currentTarget);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              handleSend();
+            }
+          }}
           placeholder="Сообщение..."
-          className="flex-grow bg-[#111] text-[#ccc] text-[14px] px-3 py-2.5 outline-none"
-          style={{ fontFamily: "'Press Start 2P', monospace" }}
+          className="flex-grow bg-[#111] text-[#ccc] text-[11px] leading-relaxed px-3 py-2.5 outline-none resize-none overflow-y-auto"
+          style={{ fontFamily: "'Press Start 2P', monospace", maxHeight: '124px' }}
         />
-        <button onClick={handleSend} className="px-3 text-[16px] text-[#5555ff] hover:text-[#7777ff]"
-          style={{ backgroundColor: '#111' }}>
+        <button
+          type="button"
+          onClick={handleSend}
+          className="px-3 py-2.5 text-[16px] text-[#5555ff] hover:text-[#7777ff] self-stretch flex items-end"
+          style={{ backgroundColor: '#111' }}
+          title="Отправить (Enter)"
+        >
           ▶
         </button>
       </div>
