@@ -8,7 +8,7 @@ import {
 } from '../services/multiplayer';
 import { advanceRoomDay } from '../services/dayAdvancer';
 import { LAST_RACE_YEAR } from '../constants';
-import { signIn, signUp, resetPassword, getUserName, getUserTrophies, getRemainingRoomCreations, consumeRoomCreationSlot, isAdminUser, ActiveRoomSession } from '../services/auth';
+import { signIn, signUp, resetPassword, getUserName, getUserTrophies, getRemainingRoomCreations, consumeRoomCreationSlot, refundRoomCreationSlot, isAdminUser, ActiveRoomSession } from '../services/auth';
 import type { User } from '@supabase/supabase-js';
 import Chat from './Chat';
 
@@ -143,13 +143,51 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
     await advanceRoomDay(room);
   }, [room]);
 
-  // Выход из игры с подтверждением
+  // Выход из лобби ожидания ИЛИ полная капитуляция в идущей игре (с защитой от случайного клика)
   const handleLeaveGame = async () => {
     if (!room || !playerId) return;
-    if (window.confirm('ВЫ ТОЧНО ЭТОГО ХОТИТЕ? ВСЕ ДОСТИЖЕНИЯ В ИГРЕ БУДУТ ПОТЕРЯНЫ')) {
+
+    if (room.status === 'WAITING') {
+      const isLastCreator =
+        players.length <= 1 &&
+        !!authUser &&
+        Array.isArray(authUser.user_metadata?.created_room_ids) &&
+        authUser.user_metadata.created_room_ids.includes(room.id);
+      const msg = isLastCreator
+        ? `Закрыть созданную комнату ${room.code}? Комната будет удалена, а ваша попытка создания комнаты вернётся.`
+        : `Покинуть лобби ожидания комнаты ${room.code}?`;
+      if (!window.confirm(msg)) return;
+
       await apiLeaveRoom(room.id, playerId);
+      if (isLastCreator && authUser) {
+        const { user: refundedUser } = await refundRoomCreationSlot(authUser, room.id);
+        onAuthSuccess(refundedUser);
+      }
       onRoomLeft();
+      return;
     }
+
+    // Идущая игра (PLAYING): тройная защита от путаницы с обычным выходом в меню
+    const ok1 = window.confirm(
+      `⚠ СТОП! НЕ ПУТАЙТЕ С ВЫХОДОМ В МЕНЮ!\n\n` +
+      `Чтобы просто выйти из экрана комнаты, сменить комнату или зайти позже — НИЧЕГО нажимать не нужно (или нажмите голубую кнопку «⇄ МОИ КОМНАТЫ / В ЛОББИ» — ваш гараж и прогресс сохранятся!).\n\n` +
+      `Эта кнопка НАВСЕГДА удалит вас и ваши машины из чемпионата ${room.code} без возможности вернуться!\n\n` +
+      `Вы действительно хотите НАВСЕГДА СДАТЬСЯ?`
+    );
+    if (!ok1) return;
+
+    const typed = window.prompt(
+      `Для подтверждения полного удаления вашего гаража из комнаты ${room.code} введите слово СДАТЬСЯ:`
+    );
+    if (!typed || typed.trim().toUpperCase() !== 'СДАТЬСЯ') {
+      if (typed !== null) {
+        alert('Отменено: слово «СДАТЬСЯ» не введено. Ваш прогресс в безопасности!');
+      }
+      return;
+    }
+
+    await apiLeaveRoom(room.id, playerId);
+    onRoomLeft();
   };
 
   if (!room && step === 'ROOM') return null;
@@ -603,19 +641,30 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                       {room.phase === 'RACE_SETUP' ? '▶ ЗАПУСТИТЬ ГОНКИ' : '⏩ СЛЕДУЮЩИЙ ДЕНЬ'}
                     </button>
                   )}
-                  {/* Переключение между комнатами без потери прогресса */}
+                  {/* Переключение между комнатами / возврат в лобби аккаунта без потери прогресса */}
                   {onSwitchRoom && (
                     <button
                       className="retro-btn"
                       style={{ border: '2px solid #00aaff', color: '#00ddff' }}
                       onClick={onSwitchRoom}
+                      title="Вернуться в лобби аккаунта (прогресс в этой комнате полностью сохранится)"
                     >
-                      ⇄ МОИ КОМНАТЫ
+                      ⇄ МОИ КОМНАТЫ / В ЛОББИ
                     </button>
                   )}
-                  {/* Кнопка выхода из игры */}
-                  <button className="retro-btn text-[#ff4444]" style={{ border: '2px solid #ff4444' }} onClick={handleLeaveGame}>
-                    🚪 ВЫЙТИ ИЗ ИГРЫ
+                </div>
+
+                {/* Отдельно снизу — сдача партии, чтобы никто не путал с обычным выходом в меню */}
+                <div className="pt-2 border-t border-[#222] flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-[7px] text-[#666]">
+                    💡 Игру можно просто закрыть — прогресс сохраняется автоматически.
+                  </span>
+                  <button
+                    type="button"
+                    className="text-[7px] px-2 py-1 border border-[#662222] text-[#aa5555] hover:text-[#ff6666] hover:border-[#ff4444]"
+                    onClick={handleLeaveGame}
+                  >
+                    🏳 СДАТЬСЯ (ПОКИНУТЬ ЧЕМПИОНАТ НАВСЕГДА)
                   </button>
                 </div>
               </>

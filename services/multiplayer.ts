@@ -213,14 +213,20 @@ export async function leaveRoom(roomId: string, playerId: string) {
   // 2. Удаляем игрока
   await supabase.from('room_players').delete().eq('id', playerId);
 
-  // 3. Если вышел хост, а в комнате ещё остались игроки — передаём права хоста следующему
+  // 3. Если вышел хост: если ещё остались игроки — передаём права хоста следующему;
+  // если никого не осталось — удаляем осиротевшую пустую комнату.
   if (player?.is_host) {
+    // ВАЖНО: при включённом RLS после удаления своей строки из room_players мы остаёмся
+    // видимы для rooms только если являемся creator_auth_uid; удаляем пустую комнату чисто.
     const remaining = await fetchPlayers(roomId);
     if (remaining.length > 0) {
       const nextHost = remaining[0];
       await supabase.from('room_players').update({ is_host: true }).eq('id', nextHost.id);
       await supabase.from('rooms').update({ host_id: nextHost.id }).eq('id', roomId);
       await sendSystemMessage(roomId, `👑 Новым хостом комнаты стал ${nextHost.username}`);
+    } else {
+      await supabase.from('chat_messages').delete().eq('room_id', roomId);
+      await supabase.from('rooms').delete().eq('id', roomId);
     }
   }
 }

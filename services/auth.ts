@@ -136,6 +136,37 @@ export async function consumeRoomCreationSlot(
   return { user: data.user, remaining: getRemainingRoomCreations(data.user) };
 }
 
+// Возвращает потраченный слот создания комнаты, если игрок создал комнату случайно
+// и закрыл её ещё на этапе лобби ожидания (WAITING) до старта партии.
+export async function refundRoomCreationSlot(
+  user: User,
+  roomId: string,
+): Promise<{ user: User; remaining: number }> {
+  const existingIds: string[] = Array.isArray(user.user_metadata?.created_room_ids)
+    ? user.user_metadata.created_room_ids.filter((x: unknown): x is string => typeof x === 'string')
+    : [];
+
+  if (!existingIds.includes(roomId)) {
+    return { user, remaining: getRemainingRoomCreations(user) };
+  }
+
+  const nextIds = existingIds.filter((id) => id !== roomId);
+  const nextUsed = Math.max(0, getUserRoomsCreated(user) - 1);
+
+  const { data, error } = await supabase.auth.updateUser({
+    data: {
+      rooms_created: nextUsed,
+      created_room_ids: nextIds,
+    },
+  });
+
+  if (error || !data?.user) {
+    return { user, remaining: getRemainingRoomCreations(user) };
+  }
+
+  return { user: data.user, remaining: getRemainingRoomCreations(data.user) };
+}
+
 // Присуждение кубка за 1-е место в финале чемпионата.
 // Хранится в user_metadata аккаунта (сохраняется между комнатами и новыми играми).
 // Идемпотентно по roomId — повторный просмотр экрана финала не накрутит кубки.
