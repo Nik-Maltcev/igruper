@@ -15,6 +15,13 @@
 
 BEGIN;
 
+-- 0. Дозаполняем auth_uid у старых записей игроков по совпадению никнейма в auth.users
+UPDATE public.room_players rp
+SET auth_uid = u.id
+FROM auth.users u
+WHERE rp.auth_uid IS NULL
+  AND lower(coalesce(u.raw_user_meta_data ->> 'username', '')) = lower(rp.username);
+
 -- 1. Колонка автора комнаты (нужна, чтобы создатель комнаты видел её сразу в момент INSERT до вставки в room_players)
 ALTER TABLE public.rooms
   ADD COLUMN IF NOT EXISTS creator_auth_uid uuid DEFAULT auth.uid();
