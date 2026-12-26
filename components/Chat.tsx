@@ -224,6 +224,59 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
     }
   };
 
+  const handleLoadAll = async () => {
+    if (loadingOlder || !hasMoreOlder) return;
+    let cursor = messages.find(m => !m.id.startsWith('opt-') && !!m.created_at)?.created_at || null;
+    if (!cursor) {
+      setHasMoreOlder(false);
+      return;
+    }
+
+    const container = scrollContainerRef.current;
+    const prevScrollHeight = container?.scrollHeight || 0;
+    const prevScrollTop = container?.scrollTop || 0;
+
+    setLoadingOlder(true);
+    try {
+      const collected: ChatMessage[] = [];
+      const BATCH = 1000;
+      // Выгружаем всю историю до самого первого сообщения комнаты пачками по 1000 (лимит PostgREST на 1 запрос)
+      for (let guard = 0; guard < 50 && cursor; guard++) {
+        const batch = await fetchChatMessages(roomId, { before: cursor, limit: BATCH });
+        if (batch.length === 0) break;
+        collected.push(...batch);
+        if (batch.length < BATCH) break;
+        cursor = batch[0]?.created_at || null;
+      }
+
+      setHasMoreOlder(false);
+
+      if (collected.length > 0) {
+        collected.forEach(m => knownIdsRef.current.add(m.id));
+        skipNextAutoScrollRef.current = true;
+        setMessages(prev => {
+          const byId = new Map<string, ChatMessage>();
+          for (const m of collected) byId.set(m.id, m);
+          for (const m of prev) byId.set(m.id, m);
+          return Array.from(byId.values()).sort((a, b) => {
+            if (a.id.startsWith('opt-') && !b.id.startsWith('opt-')) return 1;
+            if (!a.id.startsWith('opt-') && b.id.startsWith('opt-')) return -1;
+            return (a.created_at || '').localeCompare(b.created_at || '');
+          });
+        });
+        requestAnimationFrame(() => {
+          if (container) {
+            container.scrollTop = container.scrollHeight - prevScrollHeight + prevScrollTop;
+          }
+        });
+      }
+    } catch {
+      // ignore transient network error
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
+
   const resizeTextarea = (el: HTMLTextAreaElement | null) => {
     if (!el) return;
     el.style.height = 'auto';
@@ -272,10 +325,23 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
     <div className="fixed bottom-2.5 right-2 sm:bottom-4 sm:right-4 z-50 flex flex-col"
       style={{ width: 'min(380px, calc(100vw - 16px))', height: 'min(480px, calc(100vh - 80px))', backgroundColor: '#0d0d20', border: '2px solid #5555ff', boxShadow: '4px 4px 0 #000' }}>
       {/* Header */}
-      <div className="flex justify-between items-center px-3 py-2 border-b border-[#333]"
+      <div className="flex justify-between items-center gap-2 px-3 py-2 border-b border-[#333]"
         style={{ backgroundColor: '#111' }}>
-        <span className="text-[13px] text-[#5555ff]">💬 ЧАТ</span>
-        <button onClick={() => setCollapsed(true)} className="text-[14px] text-[#555] hover:text-[#aaa] px-1">✕</button>
+        <span className="text-[12px] text-[#5555ff]">💬 ЧАТ</span>
+        <div className="flex items-center gap-2">
+          {hasMoreOlder && (
+            <button
+              type="button"
+              onClick={handleLoadAll}
+              disabled={loadingOlder}
+              className="text-[7px] px-2 py-1 border border-[#4444aa] bg-[#14142b] text-[#99bbff] hover:border-[#7777ff]"
+              title="Подгрузить всю историю переписки с начала игры"
+            >
+              {loadingOlder ? 'ЗАГРУЗКА...' : '📜 ПОКАЗАТЬ ВСЕ'}
+            </button>
+          )}
+          <button onClick={() => setCollapsed(true)} className="text-[14px] text-[#555] hover:text-[#aaa] px-1">✕</button>
+        </div>
       </div>
 
       {/* Messages */}
@@ -290,14 +356,22 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
         style={{ fontSize: '12px', lineHeight: 1.45 }}
       >
         {hasMoreOlder && (
-          <div className="text-center mb-2">
+          <div className="flex flex-wrap justify-center gap-1.5 mb-2">
             <button
               type="button"
               onClick={handleLoadOlder}
               disabled={loadingOlder}
-              className="text-[8px] px-2 py-1 border border-[#333] bg-[#14142b] text-[#88aaff] hover:border-[#5555ff]"
+              className="text-[7px] px-2 py-1 border border-[#333] bg-[#14142b] text-[#88aaff] hover:border-[#5555ff]"
             >
-              {loadingOlder ? 'ЗАГРУЗКА...' : '⬆ ЗАГРУЗИТЬ РАННИЕ СООБЩЕНИЯ'}
+              {loadingOlder ? 'ЗАГРУЗКА...' : '⬆ ЕЩЁ 100'}
+            </button>
+            <button
+              type="button"
+              onClick={handleLoadAll}
+              disabled={loadingOlder}
+              className="text-[7px] px-2 py-1 border border-[#4444aa] bg-[#181838] text-[#bbddff] hover:border-[#7777ff]"
+            >
+              {loadingOlder ? 'ЗАГРУЗКА...' : '📜 ПОКАЗАТЬ ВСЕ СООБЩЕНИЯ'}
             </button>
           </div>
         )}
