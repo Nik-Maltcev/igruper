@@ -616,7 +616,16 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                   >
                     {incomingTradeCount > 0 ? `🤝 ТОРГОВЛЯ (${incomingTradeCount}) 🔥` : '🤝 ТОРГОВЛЯ'}
                   </button>
-                  <button className="retro-btn" onClick={() => onNavigate('WORKLIST')}>ГОНОЧНЫЙ ЦЕНТР</button>
+                  <button
+                    className="retro-btn"
+                    disabled={room.phase === 'DEALER'}
+                    title={room.phase === 'DEALER' ? 'В день Автосалона трассы новой недели ещё скрыты (откроются в 22:00 МСК)' : undefined}
+                    onClick={() => {
+                      if (room.phase !== 'DEALER') onNavigate('WORKLIST');
+                    }}
+                  >
+                    ГОНОЧНЫЙ ЦЕНТР
+                  </button>
                   {/* Task 13: скрываем РАСПИСАНИЕ во время квалификации (дни 1-3) */}
                   {room.current_day > 3 && room.phase !== 'DEALER' && (
                     <button className="retro-btn" onClick={() => onNavigate('SCHEDULE')}>РАСПИСАНИЕ</button>

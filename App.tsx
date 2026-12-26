@@ -68,7 +68,11 @@ const App = () => {
   }, []);
 
   // Фоновая музыка: пауза на экранах стартовой решётки, визуализации гонки и наград
+  // + при переключении любого экрана всегда сбрасываем прокрутку наверх (с учётом body zoom: 1.3)
   useEffect(() => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
     if (currentView === 'RACE_RESULTS') pauseMusic();
     else startMusic();
   }, [currentView]);

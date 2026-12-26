@@ -47,6 +47,12 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [selectedDealer]);
+
+  useEffect(() => {
     if (!roomId) return;
     const refresh = () => { fetchPlayers(roomId).then(setPlayers); };
     refresh();

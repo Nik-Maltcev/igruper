@@ -112,8 +112,13 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
   // Живой предпросмотр: buy — деталь наведена в магазине, remove — деталь наведена у Jam Shoot
   const [preview, setPreview] = useState<{ kind: 'buy'; part: Part } | { kind: 'remove'; index: number } | null>(null);
 
-  // При смене экрана/машины предпросмотр сбрасывается
-  useEffect(() => { setPreview(null); }, [selectedCarId, selectedShopIdx, showJamshut]);
+  // При смене экрана/машины предпросмотр и прокрутка сбрасываются наверх
+  useEffect(() => {
+    setPreview(null);
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [selectedCarId, selectedShopIdx, showJamshut]);
 
   const unlockedShops = useMemo(() => SHOPS.filter(s => s.unlockYear <= gameYear), [gameYear]);
   const lockedShops = useMemo(() => SHOPS.filter(s => s.unlockYear > gameYear).sort((a, b) => a.unlockYear - b.unlockYear), [gameYear]);
