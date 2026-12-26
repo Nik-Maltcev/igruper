@@ -536,6 +536,27 @@ describe('fetchChatMessages', () => {
     const messages = await fetchChatMessages('room-1');
     expect(messages).toEqual([]);
   });
+
+  it('fetches latest messages descending and returns them in chronological order', async () => {
+    const orderMock = vi.fn().mockReturnValue({
+      limit: vi.fn().mockResolvedValue({
+        data: [
+          { id: '2', message: 'Новое', created_at: '2026-12-26T22:22:00Z' },
+          { id: '1', message: 'Старое', created_at: '2026-12-26T22:20:00Z' },
+        ],
+      }),
+    });
+    vi.mocked(supabase.from).mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          order: orderMock,
+        }),
+      }),
+    } as any);
+    const messages = await fetchChatMessages('room-1');
+    expect(orderMock).toHaveBeenCalledWith('created_at', { ascending: false });
+    expect(messages.map((m) => m.id)).toEqual(['1', '2']);
+  });
 });
 
 // ═══════════════════════════════════════════════════════

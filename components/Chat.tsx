@@ -9,39 +9,78 @@ interface ChatProps {
   username: string;
 }
 
+const PAGE_SIZE = 100;
+
 const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [collapsed, setCollapsed] = useState(true); // Свёрнут по умолчанию
   const [unread, setUnread] = useState(0);
+  const [hasMoreOlder, setHasMoreOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const collapsedRef = useRef(collapsed);
   const knownIdsRef = useRef<Set<string>>(new Set());
   const initializedRef = useRef(false);
+  const latestPolledTsRef = useRef<string | null>(null);
+  const skipNextAutoScrollRef = useRef(false);
+
+  const isNearBottom = () => {
+    const el = scrollContainerRef.current;
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 110;
+  };
 
   useEffect(() => {
     collapsedRef.current = collapsed;
     if (!collapsed) {
       setUnread(0);
-      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 30);
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'auto' }), 30);
     }
   }, [collapsed]);
 
   useEffect(() => {
     initializedRef.current = false;
     knownIdsRef.current = new Set();
+    latestPolledTsRef.current = null;
+    setHasMoreOlder(false);
 
     const syncMessages = async () => {
       if (typeof document !== 'undefined' && document.hidden) return;
-      const fresh = await fetchChatMessages(roomId);
+      let fresh: ChatMessage[];
+      try {
+        if (!initializedRef.current || !latestPolledTsRef.current) {
+          fresh = await fetchChatMessages(roomId, { limit: PAGE_SIZE });
+        } else {
+          // Качаем ТОЛЬКО новые сообщения после последнего курсора — 0 лишнего трафика даже при 50 000 сообщений в БД
+          fresh = await fetchChatMessages(roomId, { after: latestPolledTsRef.current, limit: PAGE_SIZE });
+        }
+      } catch {
+        // При временной ошибке сети не затираем уже отображённые сообщения
+        return;
+      }
       if (!fresh) return;
+
       if (!initializedRef.current) {
         fresh.forEach(m => knownIdsRef.current.add(m.id));
         initializedRef.current = true;
-        setMessages(fresh);
+        setHasMoreOlder(fresh.length >= PAGE_SIZE);
+        if (fresh.length > 0) {
+          latestPolledTsRef.current = fresh[fresh.length - 1].created_at;
+          setMessages(fresh);
+        }
         return;
       }
+
+      if (fresh.length === 0) return;
+
+      const newestTs = fresh[fresh.length - 1]?.created_at;
+      if (newestTs && (!latestPolledTsRef.current || newestTs > latestPolledTsRef.current)) {
+        latestPolledTsRef.current = newestTs;
+      }
+
       let newFromOthers = 0;
       for (const m of fresh) {
         if (!knownIdsRef.current.has(m.id)) {
@@ -52,13 +91,39 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
       if (newFromOthers > 0 && collapsedRef.current) {
         setUnread(prev => prev + newFromOthers);
       }
+
+      const stickToBottom = isNearBottom();
+
       setMessages(prev => {
-        // Сохраняем локальные оптимистичные сообщения, если сервер ещё не вернул их
-        const pendingOpt = prev.filter(
-          m => m.id.startsWith('opt-') && !fresh.some(f => f.player_id === m.player_id && f.message === m.message),
+        const byId = new Map<string, ChatMessage>();
+        for (const m of prev) {
+          if (!m.id.startsWith('opt-')) {
+            byId.set(m.id, m);
+          }
+        }
+        for (const m of fresh) {
+          byId.set(m.id, m);
+        }
+        const mergedReal = Array.from(byId.values()).sort((a, b) =>
+          (a.created_at || '').localeCompare(b.created_at || ''),
         );
-        const next = pendingOpt.length > 0 ? [...fresh, ...pendingOpt] : fresh;
+
+        const pendingOpt = prev.filter((m) => {
+          if (!m.id.startsWith('opt-')) return false;
+          const optTs = new Date(m.created_at).getTime();
+          return !mergedReal.some(
+            (f) =>
+              f.player_id === m.player_id &&
+              f.message === m.message &&
+              Math.abs(new Date(f.created_at).getTime() - optTs) < 60000,
+          );
+        });
+
+        const next = pendingOpt.length > 0 ? [...mergedReal, ...pendingOpt] : mergedReal;
         if (next.length === prev.length && next.every((m, i) => m.id === prev[i]?.id)) return prev;
+        if (!stickToBottom) {
+          skipNextAutoScrollRef.current = true;
+        }
         return next;
       });
     };
@@ -76,8 +141,12 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
         const msg = payload.new as ChatMessage;
         const alreadyKnown = knownIdsRef.current.has(msg.id);
         knownIdsRef.current.add(msg.id);
+        const stickToBottom = isNearBottom();
         setMessages(prev => {
           if (prev.some(m => m.id === msg.id)) return prev;
+          if (!stickToBottom && msg.player_id !== playerId) {
+            skipNextAutoScrollRef.current = true;
+          }
           const optIdx = prev.findIndex(m =>
             m.id.startsWith('opt-') && m.player_id === msg.player_id && m.message === msg.message
           );
@@ -94,7 +163,7 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
       })
       .subscribe();
 
-    // Страховочный поллинг раз в 3 сек — сообщения придут даже если WebSocket отвалился
+    // Инкрементальный поллинг раз в 3 сек — догружает только дельту новых сообщений
     const poll = setInterval(syncMessages, 3000);
 
     return () => {
@@ -104,10 +173,56 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
   }, [roomId, playerId]);
 
   useEffect(() => {
-    if (!collapsed) {
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (collapsed) return;
+    if (skipNextAutoScrollRef.current) {
+      skipNextAutoScrollRef.current = false;
+      return;
     }
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, collapsed]);
+
+  const handleLoadOlder = async () => {
+    if (loadingOlder || !hasMoreOlder) return;
+    const oldestReal = messages.find(m => !m.id.startsWith('opt-') && !!m.created_at);
+    if (!oldestReal) {
+      setHasMoreOlder(false);
+      return;
+    }
+    const container = scrollContainerRef.current;
+    const prevScrollHeight = container?.scrollHeight || 0;
+    const prevScrollTop = container?.scrollTop || 0;
+
+    setLoadingOlder(true);
+    try {
+      const older = await fetchChatMessages(roomId, { before: oldestReal.created_at, limit: PAGE_SIZE });
+      if (older.length < PAGE_SIZE) {
+        setHasMoreOlder(false);
+      }
+      if (older.length > 0) {
+        older.forEach(m => knownIdsRef.current.add(m.id));
+        skipNextAutoScrollRef.current = true;
+        setMessages(prev => {
+          const byId = new Map<string, ChatMessage>();
+          for (const m of older) byId.set(m.id, m);
+          for (const m of prev) byId.set(m.id, m);
+          return Array.from(byId.values()).sort((a, b) => {
+            if (a.id.startsWith('opt-') && !b.id.startsWith('opt-')) return 1;
+            if (!a.id.startsWith('opt-') && b.id.startsWith('opt-')) return -1;
+            return (a.created_at || '').localeCompare(b.created_at || '');
+          });
+        });
+        requestAnimationFrame(() => {
+          if (container) {
+            container.scrollTop = container.scrollHeight - prevScrollHeight + prevScrollTop;
+          }
+        });
+      }
+    } catch {
+      // ignore transient network error
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
 
   const resizeTextarea = (el: HTMLTextAreaElement | null) => {
     if (!el) return;
@@ -164,7 +279,28 @@ const Chat: React.FC<ChatProps> = ({ roomId, playerId, username }) => {
       </div>
 
       {/* Messages */}
-      <div className="flex-grow overflow-y-auto px-3 py-2 break-words" style={{ fontSize: '12px', lineHeight: 1.45 }}>
+      <div
+        ref={scrollContainerRef}
+        onScroll={(e) => {
+          if (e.currentTarget.scrollTop <= 8 && hasMoreOlder && !loadingOlder) {
+            handleLoadOlder();
+          }
+        }}
+        className="flex-grow overflow-y-auto px-3 py-2 break-words"
+        style={{ fontSize: '12px', lineHeight: 1.45 }}
+      >
+        {hasMoreOlder && (
+          <div className="text-center mb-2">
+            <button
+              type="button"
+              onClick={handleLoadOlder}
+              disabled={loadingOlder}
+              className="text-[8px] px-2 py-1 border border-[#333] bg-[#14142b] text-[#88aaff] hover:border-[#5555ff]"
+            >
+              {loadingOlder ? 'ЗАГРУЗКА...' : '⬆ ЗАГРУЗИТЬ РАННИЕ СООБЩЕНИЯ'}
+            </button>
+          </div>
+        )}
         {messages.map((msg) => (
           <div key={msg.id} className="mb-2">
             {msg.type === 'system' ? (

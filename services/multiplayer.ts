@@ -547,14 +547,47 @@ export async function sendSystemMessage(roomId: string, message: string) {
     .insert({ room_id: roomId, player_id: null, username: 'СИСТЕМА', message, type: 'system' });
 }
 
-export async function fetchChatMessages(roomId: string, limit = 50): Promise<ChatMessage[]> {
-  const { data } = await supabase
+export interface FetchChatOptions {
+  /** Загрузить только новые сообщения начиная с указанного created_at */
+  after?: string;
+  /** Загрузить более старую историю строго раньше указанного created_at */
+  before?: string;
+  limit?: number;
+}
+
+export async function fetchChatMessages(
+  roomId: string,
+  limitOrOpts: number | FetchChatOptions = 100,
+): Promise<ChatMessage[]> {
+  const opts: FetchChatOptions =
+    typeof limitOrOpts === 'number' ? { limit: limitOrOpts } : limitOrOpts;
+  const limit = opts.limit ?? 100;
+
+  let q: any = supabase
     .from('chat_messages')
     .select('*')
-    .eq('room_id', roomId)
-    .order('created_at', { ascending: true })
+    .eq('room_id', roomId);
+
+  if (opts.after) {
+    const { data, error } = await q
+      .gte('created_at', opts.after)
+      .order('created_at', { ascending: true })
+      .limit(limit);
+    if (error) throw error;
+    return (data || []) as ChatMessage[];
+  }
+
+  if (opts.before) {
+    q = q.lt('created_at', opts.before);
+  }
+
+  const { data, error } = await q
+    .order('created_at', { ascending: false })
     .limit(limit);
-  return (data || []) as ChatMessage[];
+  if (error) {
+    throw error;
+  }
+  return ((data || []) as ChatMessage[]).slice().reverse();
 }
 
 // --- Race entries ---
