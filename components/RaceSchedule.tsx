@@ -45,8 +45,8 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ gameYear, onBack }) => {
             <h2 className="text-lg retro-title text-[#ff4444]">🏁 РАСПИСАНИЕ — ПОСЛЕДНИЙ ЗАЕЗД</h2>
             <div className="text-[9px] text-[#ffdd00] mt-1">Воскресенье — закупка запчастей · Понедельник — финальные гонки</div>
           </div>
-          <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3"
-            style={{backgroundColor:'#1a1a2e', border:'2px solid #555'}}>← НАЗАД</button>
+          <button onClick={onBack} className="retro-btn text-[8px] py-1.5 px-3"
+            style={{backgroundColor:'#1a1a2e', border:'2px solid #88aaff', color:'#bbddff'}}>← НАЗАД</button>
         </div>
 
         <div className="pixel-card p-0 overflow-x-auto" style={{borderWidth:'3px', borderColor:'#ff4444'}}>
@@ -95,8 +95,8 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ gameYear, onBack }) => {
       <div className="p-3 max-w-6xl mx-auto">
         <div className="flex justify-between items-center mb-3">
           <h2 className="text-lg retro-title">📋 РАСПИСАНИЕ ГОНОК</h2>
-          <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3"
-            style={{backgroundColor:'#1a1a2e', border:'2px solid #555'}}>← НАЗАД</button>
+          <button onClick={onBack} className="retro-btn text-[8px] py-1.5 px-3"
+            style={{backgroundColor:'#1a1a2e', border:'2px solid #88aaff', color:'#bbddff'}}>← НАЗАД</button>
         </div>
         <div className="pixel-card p-8 text-center">
           <div className="text-[10px] text-[#666]">НЕТ ДАННЫХ ДЛЯ ЭПОХИ {gameYear}</div>
@@ -112,8 +112,8 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ gameYear, onBack }) => {
           <h2 className="text-lg retro-title">📋 РАСПИСАНИЕ ГОНОК</h2>
           <div className="text-[9px] text-[#00aaff] mt-1">Эпоха {epoch.year}</div>
         </div>
-        <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3"
-          style={{backgroundColor:'#1a1a2e', border:'2px solid #555'}}>← НАЗАД</button>
+        <button onClick={onBack} className="retro-btn text-[8px] py-1.5 px-3"
+          style={{backgroundColor:'#1a1a2e', border:'2px solid #88aaff', color:'#bbddff'}}>← НАЗАД</button>
       </div>
 
       {/* Таблица */}

@@ -55,8 +55,8 @@ const Players: React.FC<PlayersProps> = ({ roomId, onBack }) => {
     <div className="p-3 max-w-6xl mx-auto">
       <div className="flex justify-between items-center mb-3">
         <h2 className="text-lg retro-title text-[#44ffaa]">👥 СОПЕРНИКИ</h2>
-        <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3" style={{ backgroundColor: '#1a1a2e', border: '2px solid #555' }}>
-          МЕНЮ
+        <button onClick={onBack} className="retro-btn text-[8px] py-1.5 px-3" style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>
+          ← НАЗАД
         </button>
       </div>
 

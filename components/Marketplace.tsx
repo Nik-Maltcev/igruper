@@ -5,6 +5,7 @@ import { getEffectiveStats } from '../services/gameEngine';
 import { getPartBaseName } from '../services/prizeService';
 import { getPowerCategoryIndex, POWER_CATEGORY_ROMAN } from '../services/multiplayer';
 import CarImage from './CarImage';
+import ConfirmModal from './ConfirmModal';
 
 
 function getCarClass(car) {
@@ -111,10 +112,12 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
   const [showJamshut, setShowJamshut] = useState(false);
   // Живой предпросмотр: buy — деталь наведена в магазине, remove — деталь наведена у Jam Shoot
   const [preview, setPreview] = useState<{ kind: 'buy'; part: Part } | { kind: 'remove'; index: number } | null>(null);
+  const [pendingBuyPart, setPendingBuyPart] = useState<Part | null>(null);
 
   // При смене экрана/машины предпросмотр и прокрутка сбрасываются наверх
   useEffect(() => {
     setPreview(null);
+    setPendingBuyPart(null);
     window.scrollTo(0, 0);
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
@@ -200,8 +203,8 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
             <h2 className="text-lg retro-title">🔧 МАГАЗИН ЗАПЧАСТЕЙ</h2>
             <div className="text-[10px] text-[#00ff00] mt-1">💰 ${money.toLocaleString()}</div>
           </div>
-          <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3"
-            style={{ backgroundColor: '#1a1a2e', border: '2px solid #555' }}>НАЗАД</button>
+          <button onClick={onBack} className="retro-btn text-[#ddd] text-[8px] py-1.5 px-3"
+            style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>← НАЗАД</button>
         </div>
 
         <div className="text-[8px] text-[#555] mb-3">ВЫБЕРИТЕ МАШИНУ ДЛЯ ЗАКУПКИ:</div>
@@ -261,8 +264,8 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
             </div>
             <div className="text-[8px] text-[#888] mt-1">Jam Shoot снимет деталь бесплатно, но заберёт её себе навсегда</div>
           </div>
-          <button onClick={() => setShowJamshut(false)} className="retro-btn text-[#aaa] text-[8px] py-1 px-3"
-            style={{ backgroundColor: '#1a1a2e', border: '2px solid #555' }}>← МАГАЗИНЫ</button>
+          <button onClick={() => setShowJamshut(false)} className="retro-btn text-[8px] py-1.5 px-3"
+            style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>← НАЗАД</button>
         </div>
 
         {selectedCar.installedParts.length === 0 ? (
@@ -353,8 +356,8 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
               <div className="text-[8px] text-[#ffaa00] mt-1">Машина сегодня в «{visitedBrand}». Только там можно покупать.</div>
             )}
           </div>
-          <button onClick={() => setSelectedCarId(null)} className="retro-btn text-[#aaa] text-[8px] py-1 px-3"
-            style={{ backgroundColor: '#1a1a2e', border: '2px solid #555' }}>← МАШИНЫ</button>
+          <button onClick={() => setSelectedCarId(null)} className="retro-btn text-[8px] py-1.5 px-3"
+            style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>← НАЗАД</button>
         </div>
 
         <div className="flex flex-col-reverse md:flex-row gap-3 items-stretch md:items-start">
@@ -451,8 +454,8 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
             <span className="text-[#555] ml-3">{selectedCar?.installedParts.length}/{getPartLimit()} дет.</span>
           </div>
         </div>
-        <button onClick={() => setSelectedShopIdx(null)} className="retro-btn text-[#aaa] text-[8px] py-1 px-3"
-          style={{ backgroundColor: '#1a1a2e', border: '2px solid #555' }}>← МАГАЗИНЫ</button>
+        <button onClick={() => setSelectedShopIdx(null)} className="retro-btn text-[8px] py-1.5 px-3"
+          style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>← НАЗАД</button>
       </div>
 
       <div className="flex flex-col-reverse md:flex-row gap-3 items-stretch md:items-start">
@@ -503,7 +506,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
                   <span className="text-[7px] text-[#ff4444]">{reason}</span>
                 ) : (
                   <button
-                    onClick={() => selectedCarId && onBuyPart(selectedCarId, part)}
+                    onClick={() => selectedCarId && setPendingBuyPart(part)}
                     disabled={disabled}
                     className="retro-btn text-[8px] py-1 px-3"
                     style={{
@@ -521,6 +524,32 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
       </div>
       <CarStatsPanel car={selectedCar} previewStats={previewStats} previewLabel={preview?.kind === 'buy' ? preview.part.name : null} />
       </div>
+
+      {pendingBuyPart && selectedCar && selectedCarId && (
+        <ConfirmModal
+          title="🔧 ПОДТВЕРЖДЕНИЕ ПОКУПКИ ЗАПЧАСТИ"
+          lines={[
+            `Деталь: ${pendingBuyPart.name} (${currentShop.brand})`,
+            `Машина: ${selectedCar.name}`,
+            `Стоимость: $${pendingBuyPart.price.toLocaleString()} (останется $${Math.max(0, money - pendingBuyPart.price).toLocaleString()})`,
+            ...boostBadges(pendingBuyPart).length > 0
+              ? [`Эффект: ${boostBadges(pendingBuyPart).map(b => b.text).join(', ')}`]
+              : [],
+          ]}
+          warning={
+            !visitedBrand
+              ? `⚠ По правилам «1 машина = 1 магазин в день» после покупки ${selectedCar.name} сегодня сможет докупать детали только в «${currentShop.brand}».`
+              : undefined
+          }
+          confirmLabel="✔ КУПИТЬ И УСТАНОВИТЬ"
+          onCancel={() => setPendingBuyPart(null)}
+          onConfirm={() => {
+            const p = pendingBuyPart;
+            setPendingBuyPart(null);
+            onBuyPart(selectedCarId, p);
+          }}
+        />
+      )}
     </div>
   );
 };

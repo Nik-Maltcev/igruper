@@ -639,7 +639,7 @@ const App = () => {
                 🤝 ТОРГОВЛЯ ({incomingTradeCount}) 🔥
               </button>
             )}
-            <button onClick={() => navigate('MULTIPLAYER')} className="retro-btn text-[#fff] text-[8px] sm:text-[9px] py-1.5 px-3 sm:px-4" style={{ backgroundColor: '#1a1a2e', border: '2px solid #ffaa00', color: '#ffaa00' }}>⌂ МЕНЮ</button>
+            <button onClick={() => navigate('MULTIPLAYER')} className="retro-btn text-[#fff] text-[8px] sm:text-[9px] py-1.5 px-3 sm:px-4" style={{ backgroundColor: '#1a1a2e', border: '2px solid #ffaa00', color: '#ffaa00' }}>← НАЗАД В МЕНЮ</button>
           </div>
         </div>
       )}

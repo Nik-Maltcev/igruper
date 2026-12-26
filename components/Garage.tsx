@@ -6,6 +6,7 @@ import { getPartBaseName } from '../services/prizeService';
 import PowerBadge from './PowerBadge';
 import CarTags from './CarTags';
 import CarImage from './CarImage';
+import ConfirmModal from './ConfirmModal';
 
 
 function getCarClass(car) {
@@ -90,6 +91,7 @@ const boostBadges = (part: Part) => {
 const Garage: React.FC<GarageProps> = ({ cars, storage, gameStage = 0, onBack, onRemovePart, onRemovePartToStorage, onInstallFromStorage, onSellCar, currentDay = 0 }) => {
   const [tab, setTab] = useState<GarageTab>('cars');
   const [installCarId, setInstallCarId] = useState<string | null>(null);
+  const [pendingStorageInstall, setPendingStorageInstall] = useState<{ car: Car; part: Part; storageIdx: number } | null>(null);
 
   const visibleCars = cars.filter(c => !c.lockedForTournament);
   const onTournamentCount = cars.length - visibleCars.length;
@@ -98,8 +100,8 @@ const Garage: React.FC<GarageProps> = ({ cars, storage, gameStage = 0, onBack, o
     <div className="p-3 max-w-6xl mx-auto">
       <div className="flex justify-between items-center mb-3">
         <h2 className="text-lg retro-title">🏎️ МОЙ ГАРАЖ</h2>
-        <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3" style={{ backgroundColor: '#1a1a2e', border: '2px solid #555' }}>
-          МЕНЮ
+        <button onClick={onBack} className="retro-btn text-[8px] py-1.5 px-3" style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>
+          ← НАЗАД
         </button>
       </div>
 
@@ -353,8 +355,8 @@ const Garage: React.FC<GarageProps> = ({ cars, storage, gameStage = 0, onBack, o
                       </div>
 
                       <div className="flex items-center gap-2 px-3 py-2 sm:min-w-[160px]">
-                        {installCarId && canInstall && (
-                          <button onClick={() => onInstallFromStorage(installCarId, si)}
+                        {installCarId && canInstall && targetCar && (
+                          <button onClick={() => setPendingStorageInstall({ car: targetCar, part, storageIdx: si })}
                             className="retro-btn text-[8px] py-1 px-3"
                             style={{ backgroundColor: '#002200', border: '2px solid #00ff00', color: '#00ff00' }}>
                             УСТАНОВИТЬ
@@ -374,6 +376,24 @@ const Garage: React.FC<GarageProps> = ({ cars, storage, gameStage = 0, onBack, o
             </>
           )}
         </div>
+      )}
+
+      {pendingStorageInstall && (
+        <ConfirmModal
+          title="📦 УСТАНОВКА ДЕТАЛИ СО СКЛАДА"
+          lines={[
+            `Деталь: ${pendingStorageInstall.part.name}`,
+            `Машина: ${pendingStorageInstall.car.name}`,
+          ]}
+          warning="После установки на машину вернуть деталь обратно на склад нельзя (снять её сможет только Jam Shoot в день тюнинга)."
+          confirmLabel="✔ УСТАНОВИТЬ"
+          onCancel={() => setPendingStorageInstall(null)}
+          onConfirm={() => {
+            const { car: c, storageIdx } = pendingStorageInstall;
+            setPendingStorageInstall(null);
+            onInstallFromStorage(c.id, storageIdx);
+          }}
+        />
       )}
     </div>
   );

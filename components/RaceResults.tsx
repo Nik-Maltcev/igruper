@@ -275,7 +275,7 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
                 <div className="pixel-card p-4 text-center text-[#ffaa00]">
                     В этот день гонок не проводилось.
                 </div>
-                <button onClick={onBack} className="mt-4 w-full retro-btn">НАЗАД</button>
+                <button onClick={onBack} className="mt-4 w-full retro-btn" style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>← НАЗАД</button>
             </div>
         );
     }
@@ -284,7 +284,7 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
         return (
             <div className="p-4 max-w-2xl mx-auto">
                 <div className="pixel-card p-4 text-center text-[#ffaa00]">Нет данных для этой гонки.</div>
-                <button onClick={onBack} className="mt-4 w-full retro-btn">НАЗАД</button>
+                <button onClick={onBack} className="mt-4 w-full retro-btn" style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>← НАЗАД</button>
             </div>
         );
     }

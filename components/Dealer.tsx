@@ -6,6 +6,7 @@ import { supabase } from '../services/supabase';
 import CarTags from './CarTags';
 import PowerBadge from './PowerBadge';
 import CarImage from './CarImage';
+import ConfirmModal from './ConfirmModal';
 
 interface DealerProps {
   money: number;
@@ -45,6 +46,12 @@ const CLASS_COLORS: Record<string, string> = {
 const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyCar, onBack, roomId, playerId, shopVisits, playerStorage, onUseDiscount }) => {
   const [selectedDealer, setSelectedDealer] = useState<string | null>(null);
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
+  const [pendingBuyCar, setPendingBuyCar] = useState<{
+    car: Car;
+    discountCount: number;
+    totalDiscountPct: number;
+    discountedPrice: number;
+  } | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -104,7 +111,7 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
             <h2 className="text-lg retro-title">🏪 АВТОСАЛОНЫ</h2>
             <div className="text-[10px] text-[#00ff00] mt-2">💰 ${money.toLocaleString()}</div>
           </div>
-          <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3" style={{backgroundColor:'#1a1a2e', border:'2px solid #555'}}>НАЗАД</button>
+          <button onClick={onBack} className="retro-btn text-[8px] py-1.5 px-3" style={{backgroundColor:'#1a1a2e', border:'2px solid #88aaff', color:'#bbddff'}}>← НАЗАД</button>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           {DEALERS.map(d => {
@@ -135,7 +142,7 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
           <h2 className="text-lg retro-title">{dealer.icon} {dealer.label}</h2>
           <div className="text-[10px] text-[#00ff00] mt-1">💰 ${money.toLocaleString()} <span className="text-[#555] ml-2">{dealerCars.length} машин</span></div>
         </div>
-        <button onClick={() => setSelectedDealer(null)} className="retro-btn text-[#aaa] text-[8px] py-1 px-3" style={{backgroundColor:'#1a1a2e', border:'2px solid #555'}}>← САЛОНЫ</button>
+        <button onClick={() => setSelectedDealer(null)} className="retro-btn text-[8px] py-1.5 px-3" style={{backgroundColor:'#1a1a2e', border:'2px solid #88aaff', color:'#bbddff'}}>← НАЗАД</button>
       </div>
 
       <div className="flex flex-col gap-3 pb-20">
@@ -226,22 +233,12 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
                   )}
                 </div>
                 <button onClick={() => {
-                  if (discountCount > 0 && money >= car.price) {
-                    // Полную цену игрок потянет — предложим использовать скидку или сохранить её
-                    const useDiscount = window.confirm(`У вас скидка −${totalDiscountPct}% на ${selectedDealer} (${discountCount} шт). Использовать? Цена: ${discountedPrice.toLocaleString()} вместо ${car.price.toLocaleString()}`);
-                    if (useDiscount) {
-                      onUseDiscount(selectedDealer, discountCount);
-                      onBuyCar({ ...car, price: discountedPrice });
-                    } else {
-                      onBuyCar(car);
-                    }
-                  } else if (discountCount > 0) {
-                    // Полную цену не потянуть, а по скидке хватает — применяем автоматически
-                    onUseDiscount(selectedDealer, discountCount);
-                    onBuyCar({ ...car, price: discountedPrice });
-                  } else {
-                    onBuyCar(car);
-                  }
+                  setPendingBuyCar({
+                    car,
+                    discountCount,
+                    totalDiscountPct,
+                    discountedPrice,
+                  });
                 }}
                   disabled={!canAfford || soldOut}
                   className="retro-btn text-[8px] py-1 px-3"
@@ -259,6 +256,52 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
           );
         })}
       </div>
+
+      {pendingBuyCar && selectedDealer && (
+        <ConfirmModal
+          title="🚗 ПОДТВЕРЖДЕНИЕ ПОКУПКИ АВТОМОБИЛЯ"
+          lines={[
+            `Автомобиль: ${pendingBuyCar.car.name} (класс ${pendingBuyCar.car.carClass || 'A'})`,
+            `Автосалон: ${dealer.label}`,
+            pendingBuyCar.discountCount > 0
+              ? `Цена со скидкой −${pendingBuyCar.totalDiscountPct}% (${pendingBuyCar.discountCount} шт.): $${pendingBuyCar.discountedPrice.toLocaleString()} (останется $${Math.max(0, money - pendingBuyCar.discountedPrice).toLocaleString()})`
+              : `Стоимость: $${pendingBuyCar.car.price.toLocaleString()} (останется $${Math.max(0, money - pendingBuyCar.car.price).toLocaleString()})`,
+          ]}
+          warning={
+            !visitedDealers.includes(selectedDealer)
+              ? `Покупка засчитает визит в салон ${dealer.label} (${visitedDealers.length + 1} из ${allowedDealersCount} доступных вам сегодня).`
+              : undefined
+          }
+          confirmLabel={
+            pendingBuyCar.discountCount > 0
+              ? `✔ КУПИТЬ СО СКИДКОЙ ($${pendingBuyCar.discountedPrice.toLocaleString()})`
+              : `✔ КУПИТЬ ЗА $${pendingBuyCar.car.price.toLocaleString()}`
+          }
+          secondaryAction={
+            pendingBuyCar.discountCount > 0 && money >= pendingBuyCar.car.price
+              ? {
+                  label: `БЕЗ СКИДКИ ($${pendingBuyCar.car.price.toLocaleString()})`,
+                  onClick: () => {
+                    const target = pendingBuyCar.car;
+                    setPendingBuyCar(null);
+                    onBuyCar(target);
+                  },
+                }
+              : undefined
+          }
+          onCancel={() => setPendingBuyCar(null)}
+          onConfirm={() => {
+            const { car: target, discountCount: dCount, discountedPrice: dPrice } = pendingBuyCar;
+            setPendingBuyCar(null);
+            if (dCount > 0) {
+              onUseDiscount(selectedDealer, dCount);
+              onBuyCar({ ...target, price: dPrice });
+            } else {
+              onBuyCar(target);
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

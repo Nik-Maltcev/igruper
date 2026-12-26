@@ -65,7 +65,7 @@ const Rules: React.FC<RulesProps> = ({ onBack, claimedAchievements = [], onStart
               🎓 ОБУЧЕНИЕ
             </button>
           )}
-          <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3" style={{backgroundColor:'#1a1a2e', border:'2px solid #555'}}>НАЗАД</button>
+          <button onClick={onBack} className="retro-btn text-[8px] py-1.5 px-3" style={{backgroundColor:'#1a1a2e', border:'2px solid #88aaff', color:'#bbddff'}}>← НАЗАД</button>
         </div>
       </div>
 

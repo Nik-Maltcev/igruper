@@ -5,6 +5,7 @@ import type { RewardEntry } from '../constants';
 import { submitRaceEntry, fetchRaceEntries, fetchPlayers, POWER_CATEGORIES, joinTournament, getScheduleDay } from '../services/multiplayer';
 import { getEffectiveStats } from '../services/gameEngine';
 import { playEffect } from '../services/sound';
+import ConfirmModal from './ConfirmModal';
 import { supabase } from '../services/supabase';
 
 interface RaceCenterProps {
@@ -213,6 +214,22 @@ const RaceCenter: React.FC<RaceCenterProps> = ({
   const [pickingRaceId, setPickingRaceId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [allPlayers, setAllPlayers] = useState<any[]>([]);
+  const [pendingRaceConfirm, setPendingRaceConfirm] = useState<
+    | {
+        kind: 'race';
+        raceId: string;
+        raceTitle: string;
+        car: Car;
+        isPaidRace: boolean;
+        categoryLabel?: string;
+      }
+    | {
+        kind: 'tournament';
+        tournamentName: string;
+        car: Car;
+      }
+    | null
+  >(null);
 
   const [mainRaceCategory, setMainRaceCategory] = useState(null);
   const availableEpochs = useMemo(() => {
@@ -415,12 +432,16 @@ const RaceCenter: React.FC<RaceCenterProps> = ({
                           const alreadyInOtherCat = entries.some(e => e.car_id === car.id && e.race_id.startsWith('main-cat-') && e.player_id === playerId);
                           return (
                             <button key={car.id} disabled={alreadyInOtherCat}
-                              onClick={async () => {
+                              onClick={() => {
                                 if (alreadyInOtherCat) { alert('Эта машина уже заявлена в другую категорию'); return; }
-                                await submitRaceEntry(roomId, playerId, catRaceId, car.id, currentDay);
-                                playEffect('race-entry');
-                                loadEntries();
-                                setMainRaceCategory(null);
+                                setPendingRaceConfirm({
+                                  kind: 'race',
+                                  raceId: catRaceId,
+                                  raceTitle: `${race.name} (Главная гонка)`,
+                                  car,
+                                  isPaidRace: false,
+                                  categoryLabel: cat.label,
+                                });
                               }}
                               className="text-[7px] px-2 py-1 border"
                               style={{ borderColor: alreadyInOtherCat ? '#555' : '#00aa00', color: alreadyInOtherCat ? '#555' : '#00ff00', opacity: alreadyInOtherCat ? 0.5 : 1 }}>
@@ -474,7 +495,15 @@ const RaceCenter: React.FC<RaceCenterProps> = ({
                     <button
                       key={car.id}
                       disabled={submitting || isAssignedElsewhere}
-                      onClick={() => handleEnterCar(raceId, car.id, isPaidRace)}
+                      onClick={() =>
+                        setPendingRaceConfirm({
+                          kind: 'race',
+                          raceId,
+                          raceTitle: race.name || raceId,
+                          car,
+                          isPaidRace,
+                        })
+                      }
                       className="text-[7px] px-2 py-1 border hover:border-[#00ff00] transition-colors"
                       style={{
                         backgroundColor: isAssignedElsewhere ? '#330000' : '#001a00',
@@ -524,12 +553,10 @@ const RaceCenter: React.FC<RaceCenterProps> = ({
   // списывается только при фактической записи машинки (в handleEnterCar).
   const handlePaidRaceRegister = (raceId) => {
     if (playerMoney < 1000) {
-      alert('Недостаточно средств (нужно 1000)');
+      alert('Недостаточно средств (нужно $1 000)');
       return;
     }
-    if (window.confirm('Записаться на Платную гонку? Взнос $1000 спишется при записи машинки.')) {
-      setPickingRaceId(raceId);
-    }
+    setPickingRaceId(raceId);
   };
 
   
@@ -538,7 +565,7 @@ if (!targetRace) {
       <div className="p-3 max-w-6xl mx-auto">
         <div className="flex justify-between items-center mb-3">
           <h2 className="text-lg retro-title text-[#aaa]">🏎 ГОНОЧНЫЙ ЦЕНТР</h2>
-          <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3" style={{ backgroundColor: '#1a1a2e', border: '2px solid #555' }}>МЕНЮ</button>
+          <button onClick={onBack} className="retro-btn text-[8px] py-1.5 px-3" style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>← НАЗАД</button>
         </div>
         <div className="pixel-card p-4 text-center border-[#333]">
           <div className="text-[9px] text-[#555] mb-1">🏁 НЕТ ДОСТУПНЫХ ГОНОК</div>
@@ -559,7 +586,7 @@ if (!targetRace) {
             </div>
           )}
         </div>
-        <button onClick={onBack} className="retro-btn text-[#aaa] text-[8px] py-1 px-3" style={{ backgroundColor: '#1a1a2e', border: '2px solid #555' }}>МЕНЮ</button>
+        <button onClick={onBack} className="retro-btn text-[8px] py-1.5 px-3" style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>← НАЗАД</button>
       </div>
 
       {/* Карточки гонок дня. order: 1 — визуально НИЖЕ турнирного блока (он в конце
@@ -689,16 +716,13 @@ if (!targetRace) {
                   <span className="text-[7px] text-[#ff4444]">Нет подходящих машин</span>
                 ) : cars.filter(c => c.tags?.some(t => t.toLowerCase() === 'автоспорт') && !c.lockedForTournament).map(car => (
                   <button key={car.id}
-                    onClick={async () => {
-                      if (!roomId || !playerId) return;
-                      const { data: roomData } = await supabase.from('rooms').select('*').eq('id', roomId).single();
-                      if (!roomData) return;
-                      const player = (await fetchPlayers(roomId)).find(p => p.id === playerId);
-                      if (!player) return;
-                      const result = await joinTournament(player, car.id, roomData);
-                      if (result.error) { alert(result.error); return; }
-                      alert('Машина отправлена на турнир! Она будет скрыта из гаража до субботы.');
-                    }}
+                    onClick={() =>
+                      setPendingRaceConfirm({
+                        kind: 'tournament',
+                        tournamentName: tournamentState.tournamentName,
+                        car,
+                      })
+                    }
                     className="text-[7px] px-2 py-1 border border-[#aa44ff] text-[#aa44ff] hover:bg-[#1a0033]">
                     {car.name} ({getEffectiveStats(car).power}лс)
                   </button>
@@ -709,6 +733,64 @@ if (!targetRace) {
         </div>
         );
       })()}
+
+      {pendingRaceConfirm && (
+        <ConfirmModal
+          title={
+            pendingRaceConfirm.kind === 'tournament'
+              ? '🏆 ОТПРАВКА АВТОМОБИЛЯ НА ТУРНИР'
+              : '🏁 ПОДТВЕРЖДЕНИЕ ЗАЯВКИ НА ГОНКУ'
+          }
+          confirmColor={pendingRaceConfirm.kind === 'tournament' ? '#cc77ff' : '#00ff88'}
+          lines={
+            pendingRaceConfirm.kind === 'tournament'
+              ? [
+                  `Турнир: ${pendingRaceConfirm.tournamentName}`,
+                  `Автомобиль: ${pendingRaceConfirm.car.name} (${getEffectiveStats(pendingRaceConfirm.car).power} лс)`,
+                ]
+              : [
+                  `Заезд: ${pendingRaceConfirm.raceTitle}`,
+                  ...(pendingRaceConfirm.categoryLabel ? [`Категория: ${pendingRaceConfirm.categoryLabel}`] : []),
+                  `Автомобиль: ${pendingRaceConfirm.car.name} (${getEffectiveStats(pendingRaceConfirm.car).power} лс, ${getEffectiveStats(pendingRaceConfirm.car).topSpeed} км/ч)`,
+                ]
+          }
+          warning={
+            pendingRaceConfirm.kind === 'tournament'
+              ? '⚠ Машина уедет на все 3 участка турнира (Вт, Чт, Сб) и будет скрыта из гаража до субботы — тюнинговать и ставить её в обычные гонки будет нельзя.'
+              : pendingRaceConfirm.isPaidRace
+                ? `💰 Платная гонка: при подтверждении спишется взнос $1,000 (останется $${Math.max(0, playerMoney - 1000).toLocaleString()}).`
+                : undefined
+          }
+          confirmLabel={
+            pendingRaceConfirm.kind === 'tournament' ? '✔ ОТПРАВИТЬ НА ТУРНИР' : '✔ ЗАЯВИТЬ МАШИНУ'
+          }
+          onCancel={() => setPendingRaceConfirm(null)}
+          onConfirm={async () => {
+            const target = pendingRaceConfirm;
+            setPendingRaceConfirm(null);
+            if (target.kind === 'tournament') {
+              if (!roomId || !playerId) return;
+              const { data: roomData } = await supabase.from('rooms').select('*').eq('id', roomId).single();
+              if (!roomData) return;
+              const pl = (await fetchPlayers(roomId)).find(p => p.id === playerId);
+              if (!pl) return;
+              const result = await joinTournament(pl, target.car.id, roomData);
+              if (result.error) { alert(result.error); return; }
+              loadEntries();
+              return;
+            }
+            if (target.raceId.startsWith('main-cat-')) {
+              if (!roomId || !playerId) return;
+              await submitRaceEntry(roomId, playerId, target.raceId, target.car.id, currentDay);
+              playEffect('race-entry');
+              await loadEntries();
+              setMainRaceCategory(null);
+              return;
+            }
+            await handleEnterCar(target.raceId, target.car.id, target.isPaidRace);
+          }}
+        />
+      )}
     </div>
   );
 };
