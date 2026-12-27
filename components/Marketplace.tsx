@@ -6,6 +6,7 @@ import { getPartBaseName } from '../services/prizeService';
 import { getPowerCategoryIndex, POWER_CATEGORY_ROMAN } from '../services/multiplayer';
 import CarImage from './CarImage';
 import ConfirmModal from './ConfirmModal';
+import AnimatedMoney from './AnimatedMoney';
 
 
 function getCarClass(car) {
@@ -24,7 +25,7 @@ interface MarketplaceProps {
   gameYear: number;
   cars: Car[];
   shopVisits: Record<string, string>;
-  onBuyPart: (carId: string, part: Part) => void;
+  onBuyPart: (carId: string, part: Part) => Promise<boolean | void> | void;
   onRemovePart: (carId: string, partIndex: number) => void;
   onBack: () => void;
 }
@@ -113,6 +114,8 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
   // Живой предпросмотр: buy — деталь наведена в магазине, remove — деталь наведена у Jam Shoot
   const [preview, setPreview] = useState<{ kind: 'buy'; part: Part } | { kind: 'remove'; index: number } | null>(null);
   const [pendingBuyPart, setPendingBuyPart] = useState<Part | null>(null);
+  const [buyingPartId, setBuyingPartId] = useState<string | null>(null);
+  const [boughtPartToast, setBoughtPartToast] = useState<string | null>(null);
 
   // При смене экрана/машины предпросмотр и прокрутка сбрасываются наверх
   useEffect(() => {
@@ -201,7 +204,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
         <div className="flex justify-between items-center mb-4">
           <div>
             <h2 className="text-lg retro-title">🔧 МАГАЗИН ЗАПЧАСТЕЙ</h2>
-            <div className="text-[10px] text-[#00ff00] mt-1">💰 ${money.toLocaleString()}</div>
+            <div className="text-[10px] text-[#00ff00] mt-1"><AnimatedMoney value={money} /></div>
           </div>
           <button onClick={onBack} className="retro-btn text-[#ddd] text-[8px] py-1.5 px-3"
             style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>← НАЗАД</button>
@@ -347,10 +350,10 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
         <div className="flex justify-between items-center mb-3">
           <div>
             <h2 className="text-lg retro-title">🔧 МАГАЗИНЫ</h2>
-            <div className="text-[10px] mt-1">
+            <div className="text-[10px] mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-white">{selectedCar?.name}</span>
-              <span className="text-[#00ff00] ml-3">💰 ${money.toLocaleString()}</span>
-              <span className="text-[#555] ml-3">{selectedCar?.installedParts.length}/{getPartLimit()} дет.</span>
+              <AnimatedMoney value={money} className="text-[#00ff00]" />
+              <span className="text-[#555]">{selectedCar?.installedParts.length}/{getPartLimit()} дет.</span>
             </div>
             {visitedBrand && (
               <div className="text-[8px] text-[#ffaa00] mt-1">Машина сегодня в «{visitedBrand}». Только там можно покупать.</div>
@@ -448,15 +451,25 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
       <div className="flex justify-between items-center mb-3">
         <div>
           <h2 className="text-lg retro-title">🏪 {currentShop.brand}</h2>
-          <div className="text-[10px] mt-1">
+          <div className="text-[10px] mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-white">{selectedCar?.name}</span>
-            <span className="text-[#00ff00] ml-3">💰 ${money.toLocaleString()}</span>
-            <span className="text-[#555] ml-3">{selectedCar?.installedParts.length}/{getPartLimit()} дет.</span>
+            <AnimatedMoney value={money} className="text-[#00ff00]" />
+            <span className="text-[#555]">{selectedCar?.installedParts.length}/{getPartLimit()} дет.</span>
           </div>
         </div>
         <button onClick={() => setSelectedShopIdx(null)} className="retro-btn text-[8px] py-1.5 px-3"
           style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>← НАЗАД</button>
       </div>
+
+      {boughtPartToast && (
+        <div
+          className="mb-3 pixel-card p-2.5 text-[8px] sm:text-[9px] font-bold flex items-center justify-between gap-2 animate-pulse"
+          style={{ backgroundColor: '#072917', borderColor: '#00ff88', borderWidth: '2px', color: '#55ffaa' }}
+        >
+          <span>{boughtPartToast}</span>
+          <button type="button" onClick={() => setBoughtPartToast(null)} className="text-[#aaa] px-1">✕</button>
+        </div>
+      )}
 
       <div className="flex flex-col-reverse md:flex-row gap-3 items-stretch md:items-start">
       <div className="flex-grow min-w-0 flex flex-col gap-2 pb-20">
@@ -507,14 +520,14 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
                 ) : (
                   <button
                     onClick={() => selectedCarId && setPendingBuyPart(part)}
-                    disabled={disabled}
+                    disabled={disabled || buyingPartId === part.id}
                     className="retro-btn text-[8px] py-1 px-3"
                     style={{
                       backgroundColor: canAfford ? '#003300' : '#1a1a1a',
                       border: `2px solid ${canAfford ? '#00ff00' : '#333'}`,
                       color: canAfford ? '#00ff00' : '#555',
                     }}>
-                    {canAfford ? 'КУПИТЬ' : '—'}
+                    {buyingPartId === part.id ? 'ПОКУПКА...' : canAfford ? 'КУПИТЬ' : '—'}
                   </button>
                 )}
               </div>
@@ -543,10 +556,20 @@ const Marketplace: React.FC<MarketplaceProps> = ({ money, gameYear, cars, shopVi
           }
           confirmLabel="✔ КУПИТЬ И УСТАНОВИТЬ"
           onCancel={() => setPendingBuyPart(null)}
-          onConfirm={() => {
+          onConfirm={async () => {
             const p = pendingBuyPart;
+            const carName = selectedCar.name;
             setPendingBuyPart(null);
-            onBuyPart(selectedCarId, p);
+            setBuyingPartId(p.id);
+            try {
+              const ok = await onBuyPart(selectedCarId, p);
+              if (ok !== false) {
+                setBoughtPartToast(`🎉 КУПЛЕНО И УСТАНОВЛЕНО: ${p.name} (−$${p.price.toLocaleString()}) на ${carName}!`);
+                setTimeout(() => setBoughtPartToast(null), 4000);
+              }
+            } finally {
+              setBuyingPartId(null);
+            }
           }}
         />
       )}

@@ -9,6 +9,7 @@ import {
 import { getEffectiveStats } from '../services/gameEngine';
 import { playEffect } from '../services/sound';
 import CarImage from './CarImage';
+import AnimatedMoney from './AnimatedMoney';
 
 interface TradeProps {
   roomId: string;
@@ -204,7 +205,7 @@ const Trade: React.FC<TradeProps> = ({
           <h3 className="text-[9px] text-[#00ffaa]">
             🔥 АКТИВНЫЕ ПРЕДЛОЖЕНИЯ ({incomingOffers.length})
           </h3>
-          <span className="text-[#00ff00]">ВАШ БАЛАНС: ${money.toLocaleString()}</span>
+          <span className="text-[#00ff00]">ВАШ БАЛАНС: <AnimatedMoney value={money} /></span>
         </div>
 
         {incomingOffers.length === 0 ? (

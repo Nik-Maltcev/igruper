@@ -22,6 +22,7 @@ interface MultiplayerProps {
   activeSessions?: ActiveRoomSession[];
   incomingTradeCount?: number;
   unseenRaceDay?: number | null;
+  recentReplayDay?: number | null;
   dailyStatus?: DailyStatusSummary | null;
   onOpenRaceResults?: (day?: number) => void;
   onSelectSession?: (session: ActiveRoomSession) => void;
@@ -38,7 +39,7 @@ type Step = 'AUTH' | 'LOBBY_SELECT' | 'ROOM' | 'GAME';
 
 const Multiplayer: React.FC<MultiplayerProps> = ({
   room, player, playerId, authUser, activeSessions = [], incomingTradeCount = 0,
-  unseenRaceDay = null, dailyStatus = null, onOpenRaceResults, onSelectSession, onSwitchRoom,
+  unseenRaceDay = null, recentReplayDay = null, dailyStatus = null, onOpenRaceResults, onSelectSession, onSwitchRoom,
   onRoomJoined, onRoomLeft, onLogout, onAuthSuccess, onNavigate, onBack,
 }) => {
   const [email, setEmail] = useState('');
@@ -631,10 +632,10 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                     <button className="retro-btn" onClick={() => onNavigate('SCHEDULE')}>РАСПИСАНИЕ</button>
                   )}
                   <button className="retro-btn" onClick={() => onNavigate('RULES')}>ПРАВИЛА</button>
-                  {/* Кнопка результатов гонок — загорается в 22:00 после запуска гонок и остаётся активной пока игрок не посмотрит */}
-                  {(room.phase === 'RESULTS' || unseenRaceDay !== null) && (
+                  {/* Кнопка результатов / повтора гонок — мигает пока не просмотрено, и остаётся доступной ещё сутки после 22:00 */}
+                  {(room.phase === 'RESULTS' || unseenRaceDay !== null) ? (
                     <button
-                      className={`retro-btn text-[#00ffaa] ${(room.phase === 'RESULTS' || unseenRaceDay !== null) ? 'animate-pulse' : ''}`}
+                      className="retro-btn text-[#00ffaa] animate-pulse"
                       style={{
                         backgroundColor: '#002c1e',
                         border: isFinaleResults ? '2px solid #ffdd00' : '2px solid #00ffaa',
@@ -650,7 +651,22 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                     >
                       {isFinaleResults ? '🏆 РЕЗУЛЬТАТЫ И ФИНАЛ' : '🏁 РЕЗУЛЬТАТЫ ГОНОК'}
                     </button>
-                  )}
+                  ) : recentReplayDay !== null ? (
+                    <button
+                      className="retro-btn"
+                      style={{
+                        backgroundColor: '#102430',
+                        border: '2px solid #33bbdd',
+                        color: '#88eeff',
+                      }}
+                      onClick={() => {
+                        if (onOpenRaceResults) onOpenRaceResults(recentReplayDay);
+                        else onNavigate('RACE_RESULTS');
+                      }}
+                    >
+                      🎬 ПОСМОТРЕТЬ ПОВТОР ПРЕДЫДУЩЕЙ ГОНКИ
+                    </button>
+                  ) : null}
                   {/* Кнопка ручной перемотки дня — только для админов-хостов (с двойным подтверждением) */}
                   {me?.is_host && isAdminUser(authUser) && !isFinaleResults && (
                     <button className="retro-btn text-[#ffaa00]" style={{ border: '2px solid #ffaa00' }} onClick={advanceDay}>

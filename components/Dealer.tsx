@@ -7,18 +7,20 @@ import CarTags from './CarTags';
 import PowerBadge from './PowerBadge';
 import CarImage from './CarImage';
 import ConfirmModal from './ConfirmModal';
+import AnimatedMoney from './AnimatedMoney';
 
 interface DealerProps {
   money: number;
   gameYear: number;
   purchaseCounts: Record<string, number>;
-  onBuyCar: (car: Car) => void;
+  ownedCars?: Car[];
+  onBuyCar: (car: Car) => Promise<boolean | void> | void;
   onBack: () => void;
   roomId: string;
   playerId: string;
   shopVisits: Record<string, string>;
   playerStorage: (any)[];
-  onUseDiscount: (dealerId: string, count?: number) => void;
+  onUseDiscount: (dealerId: string, count?: number) => Promise<void> | void;
 }
 
 const DEALERS = [
@@ -43,14 +45,17 @@ const CLASS_COLORS: Record<string, string> = {
   A: '#888888', B: '#ffdd00', C: '#4488ff', D: '#44ff44', E: '#ff8800', R: '#aa44ff', S: '#ff4444',
 };
 
-const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyCar, onBack, roomId, playerId, shopVisits, playerStorage, onUseDiscount }) => {
+const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, ownedCars = [], onBuyCar, onBack, roomId, playerId, shopVisits, playerStorage, onUseDiscount }) => {
   const [selectedDealer, setSelectedDealer] = useState<string | null>(null);
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
+  const [buyingCarId, setBuyingCarId] = useState<string | null>(null);
+  const [boughtToast, setBoughtToast] = useState<string | null>(null);
   const [pendingBuyCar, setPendingBuyCar] = useState<{
     car: Car;
     discountCount: number;
     totalDiscountPct: number;
     discountedPrice: number;
+    ownedCount: number;
   } | null>(null);
 
   useEffect(() => {
@@ -109,7 +114,9 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
         <div className="flex justify-between items-center mb-6">
           <div>
             <h2 className="text-lg retro-title">🏪 АВТОСАЛОНЫ</h2>
-            <div className="text-[10px] text-[#00ff00] mt-2">💰 ${money.toLocaleString()}</div>
+            <div className="text-[10px] text-[#00ff00] mt-2">
+              <AnimatedMoney value={money} />
+            </div>
           </div>
           <button onClick={onBack} className="retro-btn text-[8px] py-1.5 px-3" style={{backgroundColor:'#1a1a2e', border:'2px solid #88aaff', color:'#bbddff'}}>← НАЗАД</button>
         </div>
@@ -140,16 +147,33 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
       <div className="flex justify-between items-center mb-3">
         <div>
           <h2 className="text-lg retro-title">{dealer.icon} {dealer.label}</h2>
-          <div className="text-[10px] text-[#00ff00] mt-1">💰 ${money.toLocaleString()} <span className="text-[#555] ml-2">{dealerCars.length} машин</span></div>
+          <div className="text-[10px] text-[#00ff00] mt-1">
+            <AnimatedMoney value={money} />
+            <span className="text-[#555] ml-2">{dealerCars.length} машин</span>
+          </div>
         </div>
         <button onClick={() => setSelectedDealer(null)} className="retro-btn text-[8px] py-1.5 px-3" style={{backgroundColor:'#1a1a2e', border:'2px solid #88aaff', color:'#bbddff'}}>← НАЗАД</button>
       </div>
+
+      {boughtToast && (
+        <div
+          className="mb-3 pixel-card p-2.5 text-[8px] sm:text-[9px] font-bold flex items-center justify-between gap-2 animate-pulse"
+          style={{ backgroundColor: '#072917', borderColor: '#00ff88', borderWidth: '2px', color: '#55ffaa' }}
+        >
+          <span>{boughtToast}</span>
+          <button type="button" onClick={() => setBoughtToast(null)} className="text-[#aaa] px-1">✕</button>
+        </div>
+      )}
 
       <div className="flex flex-col gap-3 pb-20">
         {dealerCars.map((car: any, idx: number) => {
           const co = car.coefficients || {};
           const remaining = (car.quantity || 1) - (purchaseCounts[car.id] || 0);
           const soldOut = remaining <= 0;
+          const ownedCount = ownedCars.filter(
+            (c) => c.originalId === car.id || c.name === car.name || c.name.startsWith(`${car.name} #`),
+          ).length;
+          const isBuying = buyingCarId === car.id;
           // Скидки именно этого салона: каждая даёт −15%, суммируются (максимум 100%).
           // По расчётной цене проверяется и доступность покупки, и вид кнопки,
           // и фактическая цена при покупке — иначе машина «не по карману» в салоне,
@@ -172,6 +196,11 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
                 <div className="text-[7px] text-white leading-relaxed">
                   <CarTags car={car} />
                   <div style={{color: '#ffdd00', fontWeight: 'bold'}}>шины: {car.roadType || 'У'}</div>
+                  {ownedCount > 0 && (
+                    <div className="mt-1 px-1.5 py-0.5 bg-[#062916] border border-[#00cc66] text-[#44ffaa] font-bold inline-block">
+                      ✔ В ГАРАЖЕ: {ownedCount} ШТ.
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -238,16 +267,33 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
                     discountCount,
                     totalDiscountPct,
                     discountedPrice,
+                    ownedCount,
                   });
                 }}
-                  disabled={!canAfford || soldOut}
+                  disabled={!canAfford || soldOut || isBuying}
                   className="retro-btn text-[8px] py-1 px-3"
                   style={{
-                    backgroundColor: soldOut ? '#1a1a1a' : canAfford ? '#003300' : '#1a1a1a',
-                    border: `2px solid ${soldOut ? '#ff4444' : canAfford ? '#00ff00' : '#333'}`,
-                    color: soldOut ? '#ff4444' : canAfford ? '#00ff00' : '#555',
+                    backgroundColor: soldOut
+                      ? '#1a1a1a'
+                      : !canAfford
+                        ? '#1a1a1a'
+                        : ownedCount > 0
+                          ? '#261a00'
+                          : '#003300',
+                    border: `2px solid ${
+                      soldOut ? '#ff4444' : !canAfford ? '#333' : ownedCount > 0 ? '#ffaa00' : '#00ff00'
+                    }`,
+                    color: soldOut ? '#ff4444' : !canAfford ? '#555' : ownedCount > 0 ? '#ffcc44' : '#00ff00',
                   }}>
-                  {soldOut ? 'НЕТ' : canAfford ? 'КУПИТЬ' : '—'}
+                  {isBuying
+                    ? 'ПОКУПКА...'
+                    : soldOut
+                      ? 'РАСКУПЛЕНО'
+                      : !canAfford
+                        ? 'НЕ ХВАТАЕТ $'
+                        : ownedCount > 0
+                          ? `КУПИТЬ ЕЩЁ (+1)`
+                          : 'КУПИТЬ'}
                 </button>
               </div>
             </div>
@@ -260,6 +306,7 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
       {pendingBuyCar && selectedDealer && (
         <ConfirmModal
           title="🚗 ПОДТВЕРЖДЕНИЕ ПОКУПКИ АВТОМОБИЛЯ"
+          confirmColor={pendingBuyCar.ownedCount > 0 ? '#ffbb33' : '#00ff88'}
           lines={[
             `Автомобиль: ${pendingBuyCar.car.name} (класс ${pendingBuyCar.car.carClass || 'A'})`,
             `Автосалон: ${dealer.label}`,
@@ -268,9 +315,16 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
               : `Стоимость: $${pendingBuyCar.car.price.toLocaleString()} (останется $${Math.max(0, money - pendingBuyCar.car.price).toLocaleString()})`,
           ]}
           warning={
-            !visitedDealers.includes(selectedDealer)
-              ? `Покупка засчитает визит в салон ${dealer.label} (${visitedDealers.length + 1} из ${allowedDealersCount} доступных вам сегодня).`
-              : undefined
+            [
+              pendingBuyCar.ownedCount > 0
+                ? `⚠ ВНИМАНИЕ: У вас в гараже УЖЕ ЕСТЬ ${pendingBuyCar.ownedCount} шт. «${pendingBuyCar.car.name}»! Вы точно хотите купить ещё одну такую же машину?`
+                : null,
+              !visitedDealers.includes(selectedDealer)
+                ? `Покупка засчитает визит в салон ${dealer.label} (${visitedDealers.length + 1} из ${allowedDealersCount} доступных вам сегодня).`
+                : null,
+            ]
+              .filter(Boolean)
+              .join('\n\n') || undefined
           }
           confirmLabel={
             pendingBuyCar.discountCount > 0
@@ -281,23 +335,40 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, onBuyC
             pendingBuyCar.discountCount > 0 && money >= pendingBuyCar.car.price
               ? {
                   label: `БЕЗ СКИДКИ ($${pendingBuyCar.car.price.toLocaleString()})`,
-                  onClick: () => {
+                  onClick: async () => {
                     const target = pendingBuyCar.car;
                     setPendingBuyCar(null);
-                    onBuyCar(target);
+                    setBuyingCarId(target.id);
+                    try {
+                      const ok = await onBuyCar(target);
+                      if (ok !== false) {
+                        setBoughtToast(`🎉 КУПЛЕНО: ${target.name} (−$${target.price.toLocaleString()}) — машина уже в вашем Гараже!`);
+                        setTimeout(() => setBoughtToast(null), 4500);
+                      }
+                    } finally {
+                      setBuyingCarId(null);
+                    }
                   },
                 }
               : undefined
           }
           onCancel={() => setPendingBuyCar(null)}
-          onConfirm={() => {
+          onConfirm={async () => {
             const { car: target, discountCount: dCount, discountedPrice: dPrice } = pendingBuyCar;
+            const paid = dCount > 0 ? dPrice : target.price;
             setPendingBuyCar(null);
-            if (dCount > 0) {
-              onUseDiscount(selectedDealer, dCount);
-              onBuyCar({ ...target, price: dPrice });
-            } else {
-              onBuyCar(target);
+            setBuyingCarId(target.id);
+            try {
+              if (dCount > 0) {
+                await onUseDiscount(selectedDealer, dCount);
+              }
+              const ok = await onBuyCar(dCount > 0 ? { ...target, price: dPrice } : target);
+              if (ok !== false) {
+                setBoughtToast(`🎉 КУПЛЕНО: ${target.name} (−$${paid.toLocaleString()}) — машина уже в вашем Гараже!`);
+                setTimeout(() => setBoughtToast(null), 4500);
+              }
+            } finally {
+              setBuyingCarId(null);
             }
           }}
         />

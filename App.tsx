@@ -30,6 +30,7 @@ import Trade from './components/Trade';
 import BugReportWidget from './components/BugReportWidget';
 import OnboardingTour from './components/OnboardingTour';
 import FirstWeekHint, { areFirstWeekHintsEnabled, setFirstWeekHintsEnabled } from './components/FirstWeekHint';
+import AnimatedMoney from './components/AnimatedMoney';
 import { computeDailyActionStatus } from './services/dailyStatus';
 
 const App = () => {
@@ -503,8 +504,25 @@ const App = () => {
     await refreshPlayer();
   };
 
-  const handleBuyCar = async (car: Car) => { if (!player || !room) return; const result = await buyCar(player, car, room.id, room.current_day); if (result.error) { playEffect('buy-fail'); alert(result.error); return; } playEffect('buy-car'); await refreshPlayer(); };
-  const handleBuyPart = async (carId: string, part: Part) => { if (!player) return; const result = await buyPart(player, carId, part); if (result.error) { playEffect('buy-fail'); alert(result.error); return; } playEffect('buy-part'); await refreshPlayer(); };
+  const handleBuyCar = async (car: Car): Promise<boolean> => {
+    if (!player || !room) return false;
+    const result = await buyCar(player, car, room.id, room.current_day);
+    if (result.error) { playEffect('buy-fail'); alert(result.error); return false; }
+    playEffect('buy-car');
+    await Promise.all([
+      refreshPlayer(),
+      fetchPurchaseCounts(room.id).then(setPurchaseCounts),
+    ]);
+    return true;
+  };
+  const handleBuyPart = async (carId: string, part: Part): Promise<boolean> => {
+    if (!player) return false;
+    const result = await buyPart(player, carId, part);
+    if (result.error) { playEffect('buy-fail'); alert(result.error); return false; }
+    playEffect('buy-part');
+    await refreshPlayer();
+    return true;
+  };
   const handleRemovePart = async (carId: string, partIndex: number) => { if (!player) return; await removePart(player, carId, partIndex); await refreshPlayer(); };
   const handleRemovePartToStorage = async (carId: string, partIndex: number) => { if (!player) return; await removePartToStorage(player, carId, partIndex); await refreshPlayer(); };
   const handleInstallFromStorage = async (carId: string, storageIndex: number) => { if (!player) return; await installFromStorage(player, carId, storageIndex); await refreshPlayer(); };
@@ -538,6 +556,10 @@ const App = () => {
   ).length;
   const unseenRaceDay =
     room && room.status === 'PLAYING' && latestCompletedRaceDay !== null && latestCompletedRaceDay > seenRaceDay
+      ? latestCompletedRaceDay
+      : null;
+  const recentReplayDay =
+    room && room.status === 'PLAYING' && latestCompletedRaceDay !== null && latestCompletedRaceDay >= (room.current_day || 1) - 1
       ? latestCompletedRaceDay
       : null;
   const hasRaceResultsReady = !!(room && room.status === 'PLAYING' && (room.phase === 'RESULTS' || unseenRaceDay !== null));
@@ -592,7 +614,7 @@ const App = () => {
         <div className="bg-[#0d0d20] p-2 pr-14 sm:pr-40 text-[8px] flex flex-wrap justify-between items-center gap-2 border-b-2 border-[#222]" style={{ boxShadow: '0 2px 0 #000' }}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-[#00aaff]">ЭПОХА: {gameYear >= LAST_RACE_YEAR ? 'ПОСЛЕДНИЙ ЗАЕЗД' : gameYear}</span>
-            <span className="text-[#00ff00]">💰 ${money.toLocaleString()}</span>
+            <AnimatedMoney value={money} className="text-[#00ff00]" />
             <span className="text-[#ffaa00]">🏆 {player?.points || 0} очков</span>
             <span className="text-[#888]">🚗 {cars.filter(c => !c.lockedForTournament).length} авто</span>
             <span className="text-[#888]">📦 {storage.length} на складе</span>
@@ -611,7 +633,7 @@ const App = () => {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {hasRaceResultsReady && currentView !== 'RACE_RESULTS' && (
+            {hasRaceResultsReady && currentView !== 'RACE_RESULTS' ? (
               <button
                 onClick={() => openRaceResults()}
                 className="retro-btn text-[8px] py-1.5 px-2.5 sm:px-3 animate-pulse"
@@ -624,7 +646,20 @@ const App = () => {
               >
                 🏁 РЕЗУЛЬТАТЫ ГОНОК
               </button>
-            )}
+            ) : recentReplayDay !== null && currentView !== 'RACE_RESULTS' ? (
+              <button
+                onClick={() => openRaceResults(recentReplayDay)}
+                className="retro-btn text-[8px] py-1.5 px-2.5 sm:px-3"
+                style={{
+                  backgroundColor: '#102430',
+                  border: '2px solid #33bbdd',
+                  color: '#88eeff',
+                }}
+                title="Посмотреть повтор прошедшей гонки"
+              >
+                🎬 ПОВТОР ГОНКИ
+              </button>
+            ) : null}
             {incomingTradeCount > 0 && currentView !== 'TRADE' && (
               <button
                 onClick={() => navigate('TRADE')}
@@ -651,7 +686,7 @@ const App = () => {
             onDisable={() => handleToggleFirstWeekHints(false)}
           />
         )}
-        {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} activeSessions={activeSessions} incomingTradeCount={incomingTradeCount} unseenRaceDay={unseenRaceDay} dailyStatus={dailyStatus} onOpenRaceResults={openRaceResults} onSelectSession={openSessionRoom} onSwitchRoom={handleSwitchRoom} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
+        {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} activeSessions={activeSessions} incomingTradeCount={incomingTradeCount} unseenRaceDay={unseenRaceDay} recentReplayDay={recentReplayDay} dailyStatus={dailyStatus} onOpenRaceResults={openRaceResults} onSelectSession={openSessionRoom} onSwitchRoom={handleSwitchRoom} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
         {currentView === 'TRADE' && room && player && (
           <Trade
             roomId={room.id}
@@ -667,7 +702,7 @@ const App = () => {
           />
         )}
         {currentView === 'GARAGE' && (<Garage cars={cars} storage={storage} gameStage={gameStage} currentDay={room?.current_day || 0} onBack={() => navigate('MULTIPLAYER')} onRemovePart={handleRemovePart} onRemovePartToStorage={handleRemovePartToStorage} onInstallFromStorage={handleInstallFromStorage} onSellCar={handleSellCar} />)}
-        {currentView === 'DEALER' && (<Dealer money={money} gameYear={gameYear} purchaseCounts={purchaseCounts} onBuyCar={handleBuyCar} onBack={() => navigate('MULTIPLAYER')} roomId={room?.id || ''} playerId={playerId} shopVisits={shopVisits} playerStorage={storage} onUseDiscount={handleUseDiscount} />)}
+        {currentView === 'DEALER' && (<Dealer money={money} gameYear={gameYear} purchaseCounts={purchaseCounts} ownedCars={cars} onBuyCar={handleBuyCar} onBack={() => navigate('MULTIPLAYER')} roomId={room?.id || ''} playerId={playerId} shopVisits={shopVisits} playerStorage={storage} onUseDiscount={handleUseDiscount} />)}
         {currentView === 'SHOP' && (<Marketplace money={money} gameYear={gameYear} cars={cars} shopVisits={shopVisits} onBuyPart={handleBuyPart} onRemovePart={handleJamshutRemove} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'WORKLIST' && (<RaceCenter phase={room?.phase === 'RACE_SETUP' ? 'RACE_DAY' : 'PREPARATION'} epochRevealed={room?.current_day !== undefined && room.current_day > 3} cars={cars} gameYear={gameYear} roomId={room?.id} playerId={playerId} currentDay={room?.current_day} raceWeather={room?.race_weather} tournamentState={room?.tournament_state} onBack={() => navigate('MULTIPLAYER')} onRaceComplete={handleRaceComplete} playerMoney={money} onMoneyChange={handleMoneyChange} />)}
         {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} claimedAchievements={claimedAchievements} onStartOnboarding={() => setShowOnboarding(true)} hintsEnabled={firstWeekHintsOn} onToggleHints={() => handleToggleFirstWeekHints()} />}
