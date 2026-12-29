@@ -515,6 +515,23 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                 {joiningRoom ? 'ВХОД...' : 'ВОЙТИ'}
               </button>
             </div>
+            {isAdminUser(authUser) && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  className="retro-btn w-full text-[9px] py-2"
+                  style={{
+                    backgroundColor: '#121030',
+                    border: '2px solid #00ddff',
+                    color: '#00eeff',
+                    boxShadow: '0 0 10px rgba(0, 221, 255, 0.25)',
+                  }}
+                  onClick={() => onNavigate('TUTORIAL')}
+                >
+                  🎓 ОБУЧЕНИЕ: УЧЕБНАЯ НЕДЕЛЯ (ADMIN)
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -633,6 +650,19 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                     <button className="retro-btn" onClick={() => onNavigate('SCHEDULE')}>РАСПИСАНИЕ</button>
                   )}
                   <button className="retro-btn" onClick={() => onNavigate('RULES')}>ПРАВИЛА</button>
+                  {isAdminUser(authUser) && (
+                    <button
+                      className="retro-btn"
+                      style={{
+                        backgroundColor: '#121030',
+                        border: '2px solid #00ddff',
+                        color: '#00eeff',
+                      }}
+                      onClick={() => onNavigate('TUTORIAL')}
+                    >
+                      🎓 ОБУЧЕНИЕ
+                    </button>
+                  )}
                   {/* Кнопка результатов / повтора гонок — мигает пока не просмотрено, и остаётся доступной ещё сутки после 22:00 */}
                   {(room.phase === 'RESULTS' || unseenRaceDay !== null) ? (
                     <button

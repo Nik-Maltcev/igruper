@@ -9,7 +9,7 @@ import {
   isPastAutoAdvanceDeadline, tryClaimAutoAdvanceLock, fetchLatestCompletedRaceDay, isFinalRaceDay,
 } from './services/multiplayer';
 import { advanceRoomDay } from './services/dayAdvancer';
-import { findActiveSessions, signOut, getUserTrophies, updateAccountPassword, ActiveRoomSession } from './services/auth';
+import { findActiveSessions, signOut, getUserTrophies, updateAccountPassword, isAdminUser, ActiveRoomSession } from './services/auth';
 import { isSoundEnabled, setSoundEnabled, startMusic, pauseMusic, playEffect } from './services/sound';
 import { fetchTradeOffers } from './services/trade';
 import { checkAndClaimPlayerAchievements, fetchClaimedAchievements } from './services/achievements';
@@ -31,6 +31,7 @@ import BugReportWidget from './components/BugReportWidget';
 import OnboardingTour from './components/OnboardingTour';
 import FirstWeekHint, { areFirstWeekHintsEnabled, setFirstWeekHintsEnabled } from './components/FirstWeekHint';
 import AnimatedMoney from './components/AnimatedMoney';
+import InteractiveTutorial from './components/InteractiveTutorial';
 import { computeDailyActionStatus } from './services/dailyStatus';
 
 const App = () => {
@@ -610,7 +611,7 @@ const App = () => {
           }}
         />
       )}
-      {room && room.status === 'PLAYING' && currentView !== 'MULTIPLAYER' && (
+      {room && room.status === 'PLAYING' && currentView !== 'MULTIPLAYER' && currentView !== 'TUTORIAL' && (
         <div className="bg-[#0d0d20] p-2 pr-14 sm:pr-40 text-[8px] flex flex-wrap justify-between items-center gap-2 border-b-2 border-[#222]" style={{ boxShadow: '0 2px 0 #000' }}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-[#00aaff]">ЭПОХА: {gameYear >= LAST_RACE_YEAR ? 'ПОСЛЕДНИЙ ЗАЕЗД' : gameYear}</span>
@@ -679,12 +680,15 @@ const App = () => {
         </div>
       )}
       <main className="flex-grow relative overflow-x-hidden pb-16">
-        {room && room.status === 'PLAYING' && firstWeekHintsOn && currentView !== 'RACE_RESULTS' && (
+        {room && room.status === 'PLAYING' && firstWeekHintsOn && currentView !== 'RACE_RESULTS' && currentView !== 'TUTORIAL' && (
           <FirstWeekHint
             room={room}
             currentView={currentView}
             onDisable={() => handleToggleFirstWeekHints(false)}
           />
+        )}
+        {currentView === 'TUTORIAL' && isAdminUser(authUser) && (
+          <InteractiveTutorial onBack={() => navigate('MULTIPLAYER')} />
         )}
         {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} activeSessions={activeSessions} incomingTradeCount={incomingTradeCount} unseenRaceDay={unseenRaceDay} recentReplayDay={recentReplayDay} dailyStatus={dailyStatus} onOpenRaceResults={openRaceResults} onSelectSession={openSessionRoom} onSwitchRoom={handleSwitchRoom} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
         {currentView === 'TRADE' && room && player && (
@@ -705,7 +709,7 @@ const App = () => {
         {currentView === 'DEALER' && (<Dealer money={money} gameYear={gameYear} purchaseCounts={purchaseCounts} ownedCars={cars} onBuyCar={handleBuyCar} onBack={() => navigate('MULTIPLAYER')} roomId={room?.id || ''} playerId={playerId} shopVisits={shopVisits} playerStorage={storage} onUseDiscount={handleUseDiscount} />)}
         {currentView === 'SHOP' && (<Marketplace money={money} gameYear={gameYear} cars={cars} shopVisits={shopVisits} onBuyPart={handleBuyPart} onRemovePart={handleJamshutRemove} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'WORKLIST' && (<RaceCenter phase={room?.phase === 'RACE_SETUP' ? 'RACE_DAY' : 'PREPARATION'} epochRevealed={room?.current_day !== undefined && room.current_day > 3} cars={cars} gameYear={gameYear} roomId={room?.id} playerId={playerId} currentDay={room?.current_day} raceWeather={room?.race_weather} tournamentState={room?.tournament_state} onBack={() => navigate('MULTIPLAYER')} onRaceComplete={handleRaceComplete} playerMoney={money} onMoneyChange={handleMoneyChange} />)}
-        {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} claimedAchievements={claimedAchievements} onStartOnboarding={() => setShowOnboarding(true)} hintsEnabled={firstWeekHintsOn} onToggleHints={() => handleToggleFirstWeekHints()} />}
+        {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} claimedAchievements={claimedAchievements} onStartOnboarding={() => setShowOnboarding(true)} onStartInteractiveTutorial={isAdminUser(authUser) ? () => navigate('TUTORIAL') : undefined} hintsEnabled={firstWeekHintsOn} onToggleHints={() => handleToggleFirstWeekHints()} />}
         {currentView === 'SCHEDULE' && (<RaceSchedule gameYear={gameYear} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'PLAYERS' && room && (<Players roomId={room.id} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'RACE_RESULTS' && room && (() => {
@@ -732,7 +736,7 @@ const App = () => {
           );
         })()}
       </main>
-      {showOnboarding && currentView !== 'RACE_RESULTS' && !catchupNotice && !activeAchievementNotice && (
+      {showOnboarding && currentView !== 'RACE_RESULTS' && currentView !== 'TUTORIAL' && !catchupNotice && !activeAchievementNotice && (
         <OnboardingTour onClose={closeOnboarding} />
       )}
       {showPasswordRecovery && (

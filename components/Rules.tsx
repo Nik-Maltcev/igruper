@@ -6,6 +6,7 @@ interface RulesProps {
   onBack: () => void;
   claimedAchievements?: ClaimedAchievement[];
   onStartOnboarding?: () => void;
+  onStartInteractiveTutorial?: () => void;
   hintsEnabled?: boolean;
   onToggleHints?: () => void;
 }
@@ -30,7 +31,7 @@ const Note: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="bg-[#2a2a00] border border-[#ffaa00] p-2 text-[8px] text-[#ffdd00] leading-relaxed">{children}</div>
 );
 
-const Rules: React.FC<RulesProps> = ({ onBack, claimedAchievements = [], onStartOnboarding, hintsEnabled = true, onToggleHints }) => {
+const Rules: React.FC<RulesProps> = ({ onBack, claimedAchievements = [], onStartOnboarding, onStartInteractiveTutorial, hintsEnabled = true, onToggleHints }) => {
   const [tab, setTab] = useState<Section>('general');
   const claimedMap = new Map(claimedAchievements.map(a => [a.achievementId, a]));
 
@@ -54,6 +55,15 @@ const Rules: React.FC<RulesProps> = ({ onBack, claimedAchievements = [], onStart
               title="Включить или отключить подсказки первой недели"
             >
               💡 ПОДСКАЗКИ: {hintsEnabled ? 'ВКЛ' : 'ВЫКЛ'}
+            </button>
+          )}
+          {onStartInteractiveTutorial && (
+            <button
+              onClick={onStartInteractiveTutorial}
+              className="retro-btn text-[8px] py-1 px-3"
+              style={{ backgroundColor: '#002c1e', border: '2px solid #00ffaa', color: '#00ffaa' }}
+            >
+              🎮 УЧЕБНАЯ НЕДЕЛЯ
             </button>
           )}
           {onStartOnboarding && (
