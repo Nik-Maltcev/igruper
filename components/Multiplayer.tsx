@@ -216,7 +216,8 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
       return;
     }
 
-    if (!password || password.length < 6) { setError('ПАРОЛЬ МИНИМУМ 6 СИМВОЛОВ'); return; }
+    if (!password) { setError('ВВЕДИТЕ ПАРОЛЬ'); return; }
+    if (isRegister && password.length < 6) { setError('ПАРОЛЬ МИНИМУМ 6 СИМВОЛОВ'); return; }
     setAuthLoading(true);
     try {
       if (isRegister) {
