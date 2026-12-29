@@ -21,6 +21,7 @@ interface DealerProps {
   shopVisits: Record<string, string>;
   playerStorage: (any)[];
   onUseDiscount: (dealerId: string, count?: number) => Promise<void> | void;
+  mockPlayers?: RoomPlayer[];
 }
 
 const DEALERS = [
@@ -45,7 +46,7 @@ const CLASS_COLORS: Record<string, string> = {
   A: '#888888', B: '#ffdd00', C: '#4488ff', D: '#44ff44', E: '#ff8800', R: '#aa44ff', S: '#ff4444',
 };
 
-const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, ownedCars = [], onBuyCar, onBack, roomId, playerId, shopVisits, playerStorage, onUseDiscount }) => {
+const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, ownedCars = [], onBuyCar, onBack, roomId, playerId, shopVisits, playerStorage, onUseDiscount, mockPlayers }) => {
   const [selectedDealer, setSelectedDealer] = useState<string | null>(null);
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [buyingCarId, setBuyingCarId] = useState<string | null>(null);
@@ -65,6 +66,10 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, ownedC
   }, [selectedDealer]);
 
   useEffect(() => {
+    if (mockPlayers) {
+      setPlayers(mockPlayers);
+      return;
+    }
     if (!roomId) return;
     const refresh = () => { fetchPlayers(roomId).then(setPlayers); };
     refresh();
@@ -76,11 +81,12 @@ const Dealer: React.FC<DealerProps> = ({ money, gameYear, purchaseCounts, ownedC
       }, refresh)
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, [roomId]);
+  }, [roomId, mockPlayers]);
 
+  const activePlayers = mockPlayers || players;
   const allowedDealersCount = useMemo(
-    () => getAllowedDealersCount(players, playerId),
-    [players, playerId],
+    () => getAllowedDealersCount(activePlayers, playerId),
+    [activePlayers, playerId],
   );
 
   const visitedDealers = useMemo(() => {

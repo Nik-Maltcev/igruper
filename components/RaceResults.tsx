@@ -16,6 +16,8 @@ interface RaceResultsProps {
     onTrophyAwarded?: (user: User) => void;
     onExitFinishedGame?: () => Promise<void> | void;
     onBack: () => void;
+    mockResults?: RaceDayResult[];
+    mockFinaleStandings?: FinalStanding[] | null;
 }
 
 // Форматирование времени: ДРЭГ — секунды, остальные — минуты:секунды
@@ -89,7 +91,7 @@ function orderDayResults(races: any[], currentDay: number, gameYear: number): an
     return [...races].sort((a, b) => orderKey(a) - orderKey(b));
 }
 
-export default function RaceResults({ roomId, currentDay, gameYear = 1960, playerId, authUser, onTrophyAwarded, onExitFinishedGame, onBack }: RaceResultsProps) {
+export default function RaceResults({ roomId, currentDay, gameYear = 1960, playerId, authUser, onTrophyAwarded, onExitFinishedGame, onBack, mockResults, mockFinaleStandings }: RaceResultsProps) {
     const [results, setResults] = useState<RaceDayResult[]>([]);
     const [finaleStandings, setFinaleStandings] = useState<FinalStanding[] | null>(null);
     const [showFinale, setShowFinale] = useState(false);
@@ -99,6 +101,16 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
     const [animationProgress, setAnimationProgress] = useState(0);
 
     useEffect(() => {
+        if (mockResults) {
+            setShowFinale(false);
+            setCurrentIdx(0);
+            setViewStep('GRID');
+            const raceRows = mockResults.filter((r: any) => r.race_id !== 'game-finale' && (r.results?.length || 0) > 0);
+            setResults(orderDayResults(raceRows, currentDay, gameYear));
+            setFinaleStandings(mockFinaleStandings || null);
+            setLoading(false);
+            return;
+        }
         async function load() {
             setLoading(true);
             setShowFinale(false);
@@ -126,7 +138,7 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
             setLoading(false);
         }
         load();
-    }, [roomId, currentDay, gameYear]);
+    }, [roomId, currentDay, gameYear, mockResults, mockFinaleStandings]);
 
     useEffect(() => {
         if (viewStep === 'ANIMATION') {
@@ -357,7 +369,7 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
     // Награды дня копились в pending_rewards (не начислялись при запуске гонок).
     // Игрок досмотрел результаты — выдаём ему его награды; повторный просмотр уже ничего не даёт
     const claimPendingRewards = async () => {
-        if (!playerId) return;
+        if (!playerId || mockResults) return;
         const { data: p } = await supabase.from('room_players').select('money, points, storage, pending_rewards').eq('id', playerId).single();
         const pend: any = p?.pending_rewards;
         if (!p || !pend || pend.day !== currentDay) return;

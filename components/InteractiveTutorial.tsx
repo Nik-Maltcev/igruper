@@ -1,1732 +1,1726 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { AVAILABLE_CARS } from '../constants';
-import { Car, Part, RaceResult, Track } from '../types';
+import React, { useState, useMemo, useCallback } from 'react';
+import {
+  AVAILABLE_CARS,
+  RACES_DATA,
+  SHOPS,
+  TOURNAMENTS_DATA,
+  getRewards,
+} from '../constants';
+import {
+  Car,
+  ClaimedAchievement,
+  Part,
+  PrizeDiscount,
+  RaceDayResult,
+  RaceEntry,
+  RaceWeather,
+  RoomPhase,
+  RoomPlayer,
+  TournamentEntry,
+  TournamentState,
+  TradeOffer,
+} from '../types';
 import { getEffectiveStats, simulateRace } from '../services/gameEngine';
-import { getPowerCategoryIndex, POWER_CATEGORIES, POWER_CATEGORY_ROMAN } from '../services/multiplayer';
-import { ACHIEVEMENTS, ACHIEVEMENT_REWARD } from '../services/achievements';
+import {
+  POWER_CATEGORIES,
+  consumeDiscounts,
+  getPowerCategoryIndex,
+  getScheduleDay,
+} from '../services/multiplayer';
+import { getPartBaseName } from '../services/prizeService';
 import { playEffect } from '../services/sound';
-import CarImage from './CarImage';
-import CarTags from './CarTags';
-import PowerBadge from './PowerBadge';
+import Garage from './Garage';
+import Marketplace from './Marketplace';
+import Dealer from './Dealer';
+import RaceCenter from './RaceCenter';
+import RaceSchedule from './RaceSchedule';
+import RaceResults from './RaceResults';
+import Players from './Players';
+import Trade from './Trade';
+import Rules from './Rules';
+import CatchupSupportNotice from './CatchupSupportNotice';
+import AchievementNotice from './AchievementNotice';
 import AnimatedMoney from './AnimatedMoney';
 
 interface InteractiveTutorialProps {
   onBack: () => void;
 }
 
-const CLASS_LIMITS: Record<string, number> = { A: 16, B: 14, C: 12, D: 10, E: 8, R: 6, S: 4 };
+type SubScreen =
+  | 'MENU'
+  | 'GARAGE'
+  | 'SHOP'
+  | 'DEALER'
+  | 'WORKLIST'
+  | 'SCHEDULE'
+  | 'PLAYERS'
+  | 'TRADE'
+  | 'RULES'
+  | 'RACE_RESULTS';
 
-// Подбираем реальные машины из каталога 60-х для наглядной демонстрации всех правил
-function pickCatalogCar(predicate: (c: Car) => boolean, fallbackIdx: number): Car {
-  const found = AVAILABLE_CARS.find(predicate) || AVAILABLE_CARS[fallbackIdx] || AVAILABLE_CARS[0];
-  return JSON.parse(JSON.stringify(found));
+const ROOM_ID = 'tutorial-room';
+const ME_ID = 'tut-me';
+const GAME_YEAR = 1960;
+
+const DAY_PILLS: { day: number; short: string; title: string; phase: RoomPhase }[] = [
+  { day: 4, short: 'ПН', title: 'Понедельник · Тюнинг', phase: 'TUNING' },
+  { day: 5, short: 'ВТ', title: 'Вторник · Городские гонки + Турнир', phase: 'RACE_SETUP' },
+  { day: 6, short: 'СР', title: 'Среда · Тюнинг перед дождём', phase: 'TUNING' },
+  { day: 7, short: 'ЧТ', title: 'Четверг · Национальные (🌧 Дождь)', phase: 'RACE_SETUP' },
+  { day: 8, short: 'ПТ', title: 'Пятница · Торговля и Склад', phase: 'TUNING' },
+  { day: 9, short: 'СБ', title: 'Суббота · Мировая Серия (3 гонки)', phase: 'RACE_SETUP' },
+  { day: 10, short: 'ВС', title: 'Воскресенье · Автосалон', phase: 'DEALER' },
+];
+
+function cloneCar(origId: string, instanceId: string, installedParts: Part[] = []): Car {
+  const found =
+    AVAILABLE_CARS.find((c) => c.id === origId) ||
+    AVAILABLE_CARS.find((c) => c.year && c.year <= 1960) ||
+    AVAILABLE_CARS[0];
+  return {
+    ...found,
+    id: instanceId,
+    originalId: found.id,
+    installedParts: installedParts.map((p) => ({ ...p })),
+  };
 }
 
-function buildInitialSandboxCars(): Car[] {
-  // 1) Машина с высоким коэффициентом тюнинга (>=1.1) для демонстрации множителя деталей и перехода категории I -> II
-  const streetCar = pickCatalogCar(
-    (c) =>
-      (c.year || 1960) <= 1964 &&
-      !c.tags?.some((t) => t.toLowerCase() === 'автоспорт') &&
-      c.stats.power >= 85 &&
-      c.stats.power <= 118,
-    0,
-  );
-  streetCar.id = 'tut-car-street';
-  streetCar.coefficients = {
-    power: 1.2,
-    torque: 1.1,
-    topSpeed: 1.1,
-    acceleration: 1.1,
-    handling: 1.0,
-    offroad: 0.8,
-  };
-  streetCar.roadType = 'У';
-  streetCar.installedParts = [];
+function findShopPart(predicate: (p: Part) => boolean): Part | null {
+  for (const s of SHOPS) {
+    for (const p of s.parts) {
+      if (predicate(p)) return { ...p };
+    }
+  }
+  return null;
+}
 
-  // 2) Внедорожник/ралли для демонстрации дождя и шин (поставим слики перед четвергом!)
-  const rallyCar = pickCatalogCar(
-    (c) =>
-      (c.year || 1960) <= 1966 &&
-      !c.tags?.some((t) => t.toLowerCase() === 'автоспорт') &&
-      c.stats.offroad >= 55 &&
-      c.id !== streetCar.originalId,
-    1,
-  );
-  rallyCar.id = 'tut-car-rally';
-  rallyCar.coefficients = {
-    power: 0.8,
-    torque: 1.0,
-    topSpeed: 0.9,
-    acceleration: 1.0,
-    handling: 1.1,
-    offroad: 1.2,
-  };
-  rallyCar.roadType = 'С'; // Намеренно стоят Слики, чтобы показать «Не едет» в дождь на грунте!
-  rallyCar.installedParts = [
-    {
-      id: 'tut-pre-slicks',
+function buildSlicksPart(): Part {
+  return (
+    findShopPart((p) => p.slot === 'tires' && p.name.toLowerCase().includes('слик')) || {
+      id: 'tut-slicks-1',
       name: 'Шины Слики 1',
-      slot: 'tires',
-      price: 900,
+      brand: 'Trash Shopito',
+      price: 1200,
       icon: '🛞',
-      brand: 'ШинТорг',
-      boosts: { handling: 18, accelerationPct: 5, offroad: -25 },
-      description: 'Максимум на сухом асфальте, но НЕ ЕДУТ в дождь по грунту/снегу/песку!',
+      slot: 'tires',
+      description: 'Максимальный зацеп по сухому асфальту, но в дождь на грунте не стартуют',
+      boosts: { handling: 10, accelerationPct: 5 },
+    }
+  );
+}
+
+function buildFridayTradePart(): Part {
+  return (
+    findShopPart((p) => p.name.includes('2') && p.slot !== 'tires' && !p.requires) || {
+      id: 'tut-prize-ecu-2',
+      name: 'Спортивный распредвал 2',
+      brand: 'Приз Бонусной гонки',
+      price: 3800,
+      icon: '⚙️',
+      slot: 'camshaft',
+      description: 'Редкая деталь на тир выше магазинов 1960 года',
+      boosts: { power: 24, topSpeed: 12, accelerationPct: 6 },
+    }
+  );
+}
+
+function buildBonusPrizePart(): Part {
+  return (
+    findShopPart((p) => p.name.includes('2') && !p.slot && !p.requires) || {
+      id: 'tut-bonus-exhaust-2',
+      name: 'Выпускной коллектор 2',
+      brand: 'Приз Мировой Серии',
+      price: 4200,
+      icon: '🔩',
+      description: 'Уникальная призовая деталь Бонусной гонки',
+      boosts: { power: 20, torque: 25, topSpeed: 10 },
+    }
+  );
+}
+
+function buildStarterSetup() {
+  const slicks = buildSlicksPart();
+
+  // Гараж игрока:
+  // 1) Французский хэтчбек класса A (16 слотов) — подходит во Вторник (хэтчбек / Франция)
+  const myHatch = cloneCar('citroen_2_cv_4x4_sahara', 'my-sahara');
+  // 2) Немецкое купе класса B — подходит во Вторник (купе), Четверг и сразу во ВСЕ 3 гонки Субботы (вкл. Трек 1 «Германия»)!
+  const myGerman = cloneCar('bmw_3200_cs', 'my-bimmer');
+  // 3) Внедорожник класса C — специально обутый в Слики, чтобы в Среду переобуть перед дождём на Грунтовке 1!
+  const myOffroad = cloneCar('chevrolet_k10_4x4', 'my-k10', [slicks]);
+  // 4) Автоспорт (Detroit Corvette Le Mans) — во Вторник в город не пускают, зато едет на Турнир (Вт→Чт→Сб)!
+  const mySport = cloneCar('chevrolet_corvette_le_mans', 'my-corvette-lm');
+
+  // Боты-соперники
+  const bot1Cars = [
+    cloneCar('renault_4', 'b1-hatch'),
+    cloneCar('bmw_700_sport', 'b1-german'),
+    cloneCar('ford_thunderbird', 'b1-c'),
+    cloneCar('porsche_718_rs_60_spyder', 'b1-sport'),
+  ];
+  const bot2Cars = [
+    cloneCar('ford_capri', 'b2-hatch'),
+    cloneCar('chevrolet_corvette', 'b2-coupe'),
+    cloneCar('ferrari_250_gto', 'b2-c'),
+    cloneCar('ferrari_sp_serie', 'b2-sport'),
+  ];
+  // Джамшут забывает снять Слики со своей машины C-класса перед дождевой Грунтовкой 1!
+  const bot3Cars = [
+    cloneCar('renault_alpine_a108_sport', 'b3-fr'),
+    cloneCar('chevrolet_k10_4x4', 'b3-mud'),
+    { ...cloneCar('ford_thunderbird', 'b3-slicks-c', [slicks]), name: 'Dorf Thunderbird (на Сликах)' },
+  ];
+
+  const rivals: RoomPlayer[] = [
+    {
+      id: 'bot-lekha',
+      room_id: ROOM_ID,
+      username: 'Лёха',
+      is_host: false,
+      money: 16500,
+      points: 0,
+      is_ready: true,
+      garage: bot1Cars,
+      storage: [],
+      shop_visits: {},
+      joined_at: new Date().toISOString(),
+    },
+    {
+      id: 'bot-schumi',
+      room_id: ROOM_ID,
+      username: 'Шумахер',
+      is_host: false,
+      money: 18000,
+      points: 0,
+      is_ready: true,
+      garage: bot2Cars,
+      storage: [],
+      shop_visits: {},
+      joined_at: new Date().toISOString(),
+    },
+    {
+      id: 'bot-jamshut',
+      room_id: ROOM_ID,
+      username: 'Джамшут',
+      is_host: false,
+      money: 12400,
+      points: 0,
+      is_ready: true,
+      garage: bot3Cars,
+      storage: [],
+      shop_visits: {},
+      joined_at: new Date().toISOString(),
     },
   ];
 
-  // 3) Автомобиль с меткой «Автоспорт» — для демонстрации запрета по вторникам и отправки на Турнир
-  const sportCar = pickCatalogCar(
-    (c) =>
-      (c.year || 1960) <= 1968 &&
-      !!c.tags?.some((t) => t.toLowerCase() === 'автоспорт'),
-    2,
-  );
-  sportCar.id = 'tut-car-sport';
-  if (!sportCar.tags?.some((t) => t.toLowerCase() === 'автоспорт')) {
-    sportCar.tags = [...(sportCar.tags || []), 'Автоспорт'];
-  }
-  sportCar.roadType = 'Г';
-  sportCar.installedParts = [];
-
-  return [streetCar, rallyCar, sportCar];
+  return {
+    myGarage: [myHatch, myGerman, myOffroad, mySport],
+    rivals,
+  };
 }
 
-// Учебные магазины для Понедельника (показывают все правила тюнинга: 1 авто = 1 магазин, интеркулер -> турбина, слоты, расточка)
-const TUTORIAL_SHOPS: { brand: string; note: string; parts: Part[] }[] = [
-  {
-    brand: 'ТурбоГараж',
-    note: 'Наддув, охлаждение и расточка блока',
-    parts: [
-      {
-        id: 'tut-intercooler',
-        name: 'Интеркулер 1',
-        slot: 'intercooler',
-        price: 1200,
-        icon: '❄️',
-        brand: 'ТурбоГараж',
-        boosts: { power: 10, torque: 12 },
-        description: 'Обязателен перед установкой Турбины или Компрессора!',
-      },
-      {
-        id: 'tut-turbo',
-        name: 'Турбина 1',
-        slot: 'turbo',
-        requires: 'intercooler',
-        price: 2400,
-        icon: '🐌',
-        brand: 'ТурбоГараж',
-        boosts: { power: 25, topSpeed: 14, accelerationPct: 8 },
-        description: 'Требует установленный Интеркулер. Мощно поднимает л.с. и переводит авто в категорию II!',
-      },
-      {
-        id: 'tut-bore',
-        name: 'Расточка двигателя 1',
-        price: 1800,
-        icon: '🔩',
-        brand: 'ТурбоГараж',
-        boosts: { power: 15, torque: 20 },
-        description: '⚠ НЕОБРАТИМО: расточку нельзя снять даже у Jam Shoot!',
-      },
-    ],
-  },
-  {
-    brand: 'Ходовая & Шины',
-    note: 'Распредвалы, дифференциалы и шины (по 1 слоту на машину)',
-    parts: [
-      {
-        id: 'tut-tires-offroad',
-        name: 'Шины Внедорожные 1',
-        slot: 'tires',
-        price: 1100,
-        icon: '🛞',
-        brand: 'Ходовая & Шины',
-        boosts: { offroad: 25, handling: -5 },
-        description: '0 штрафов в дождь на песке, снегу и грунтовке! Заменяют текущие шины.',
-      },
-      {
-        id: 'tut-cam-top',
-        name: 'Распредвал Верхний 1',
-        slot: 'camshaft',
-        price: 1400,
-        icon: '⚙️',
-        brand: 'Ходовая & Шины',
-        boosts: { power: 14, topSpeed: 8 },
-        description: 'Слот распредвала (можно поставить только один: Нижний, Верхний или Универсальный).',
-      },
-      {
-        id: 'tut-diff-lsd',
-        name: 'Дифференциал ПТ 1',
-        slot: 'differential',
-        price: 1300,
-        icon: '🔧',
-        brand: 'Ходовая & Шины',
-        boosts: { handling: 18 },
-        description: 'ДиффПТ — акцент на Управляемости (либо ДиффСБ — акцент на Проходимости, только 1 на авто).',
-      },
-    ],
-  },
-];
+function buildBotEntriesForDay(day: number, rivals: RoomPlayer[]): RaceEntry[] {
+  const mk = (pid: string, raceId: string, carId: string): RaceEntry => ({
+    id: `be-${day}-${pid}-${raceId}`,
+    room_id: ROOM_ID,
+    player_id: pid,
+    race_id: raceId,
+    car_id: carId,
+    day,
+  });
 
-const TUESDAY_TRACK: Track = {
-  id: 'tut-tue-drag',
-  name: 'Городской Дрэг 400м',
-  image: '',
-  description: 'Короткая прямая: решают Разгон (вес 6) и Мощность (вес 5), а Управляемость (0) и Проходимость (0) не влияют вообще!',
-  weights: { power: 5, torque: 3, topSpeed: 4, acceleration: 6, handling: 0, offroad: 0 },
-  weatherModifier: 0,
-};
+  if (day === 5) {
+    // Вторник: Сельская дорога 1 (хэтчбек), Трасса 1 (купе), Дрэг 400 метров (Франция)
+    return [
+      mk('bot-lekha', 'Сельская дорога 1', 'b1-hatch'),
+      mk('bot-schumi', 'Сельская дорога 1', 'b2-hatch'),
+      mk('bot-lekha', 'Трасса 1', 'b1-german'),
+      mk('bot-schumi', 'Трасса 1', 'b2-coupe'),
+      mk('bot-jamshut', 'Дрэг 400 метров', 'b3-fr'),
+    ];
+  }
 
-const THURSDAY_RAIN_TRACK: Track = {
-  id: 'tut-thu-dirt',
-  name: 'Лесная Грунтовка',
-  image: '',
-  description: 'Грунтовая трасса под проливным дождём! Решают Проходимость (вес 7) и Управляемость (вес 5). На Сликах машина НЕ СТАРТУЕТ!',
-  weights: { power: 2, torque: 3, topSpeed: 1, acceleration: 3, handling: 5, offroad: 7 },
-  weatherModifier: 1,
-};
+  if (day === 7) {
+    // Четверг: Грунтовка 1 (1 авто С класса — ДОЖДЬ! Джамшут едет на Сликах и получает DNS), Дорога 1, Дрифт 1
+    return [
+      mk('bot-jamshut', 'Грунтовка 1', 'b3-slicks-c'),
+      mk('bot-lekha', 'Грунтовка 1', 'b1-c'),
+      mk('bot-schumi', 'Дорога 1', 'b2-coupe'),
+      mk('bot-lekha', 'Дрифт 1', 'b1-german'),
+    ];
+  }
 
-const SATURDAY_MAIN_TRACK: Track = {
-  id: 'tut-sat-ring',
-  name: 'Гран-При Кольцо',
-  image: '',
-  description: 'Скоростное кольцо Мировой Серии.',
-  weights: { power: 5, torque: 4, topSpeed: 6, acceleration: 5, handling: 5, offroad: 0 },
-  weatherModifier: 0,
-};
+  if (day === 9) {
+    // Суббота (Мировая Серия): ДРЭГ (Платная), Трек 1 (Германия — Бонусная), Кольцо 1 (Главная по категориям мощности)
+    const b1German = rivals[0]?.garage.find((c) => c.id === 'b1-german');
+    const b2Coupe = rivals[1]?.garage.find((c) => c.id === 'b2-coupe');
+    const cat1 = b1German ? getPowerCategoryIndex(getEffectiveStats(b1German).power) : 0;
+    const cat2 = b2Coupe ? getPowerCategoryIndex(getEffectiveStats(b2Coupe).power) : 1;
+    return [
+      mk('bot-lekha', 'ДРЭГ', 'b1-german'),
+      mk('bot-jamshut', 'ДРЭГ', 'b3-fr'),
+      mk('bot-lekha', 'Трек 1', 'b1-german'),
+      mk('bot-lekha', `main-cat-${cat1}`, 'b1-german'),
+      mk('bot-schumi', `main-cat-${cat2}`, 'b2-coupe'),
+    ];
+  }
 
-const STEP_META: { day: string; title: string; icon: string }[] = [
-  { day: 'СТАРТ', title: 'Цель, 22:00 и Карточка авто', icon: '🚗' },
-  { day: 'ПН', title: 'Расписание и Тюнинг', icon: '🔧' },
-  { day: 'ВТ', title: 'Городские гонки и Турнир', icon: '⛔' },
-  { day: 'СР–ЧТ', title: 'Дождь 25% и Шины', icon: '🌧️' },
-  { day: 'ПТ–СБ', title: 'Мировая Серия (3 гонки)', icon: '🌍' },
-  { day: 'ВС', title: 'Автосалоны и Экономика', icon: '🏪' },
-  { day: 'БОНУС', title: 'Торговля и Достижения', icon: '🏆' },
-  { day: 'ФИНАЛ', title: 'Итоги и Финал 2024', icon: '🏁' },
-];
+  return [];
+}
 
 const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({ onBack }) => {
-  const [step, setStep] = useState<number>(0);
-  const [cars, setCars] = useState<Car[]>(() => buildInitialSandboxCars());
-  const [money, setMoney] = useState<number>(15000);
+  const initial = useMemo(() => buildStarterSetup(), []);
+  const tournDef = TOURNAMENTS_DATA[0];
+
+  const [currentDay, setCurrentDay] = useState<number>(4); // 4=ПН .. 10=ВС
+  const [screen, setScreen] = useState<SubScreen>('MENU');
+  const [money, setMoney] = useState<number>(18000);
   const [points, setPoints] = useState<number>(0);
+  const [cars, setCars] = useState<Car[]>(initial.myGarage);
+  const [storage, setStorage] = useState<(Part | PrizeDiscount)[]>([]);
   const [shopVisits, setShopVisits] = useState<Record<string, string>>({});
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'warn' | 'err'; text: string } | null>(null);
+  const [rivals, setRivals] = useState<RoomPlayer[]>(initial.rivals);
+  const [myEntries, setMyEntries] = useState<RaceEntry[]>([]);
+  const [purchaseCounts, setPurchaseCounts] = useState<Record<string, number>>({
+    ferrari_sp_serie: 1, // Демонстрация тиража Р5 = 1 шт. (распродано!)
+  });
 
-  // Step 0 interactive inspection state
-  const [inspectedCardTopics, setInspectedCardTopics] = useState<Record<string, boolean>>({});
+  // Состояние турнира (боты Лёха и Шумахер уже записали свои автоспорт-машины)
+  const [tournamentState, setTournamentState] = useState<TournamentState>({
+    tournamentName: tournDef?.name || 'Гонка Чемпионов',
+    completedSections: 0,
+    entries: [
+      { playerId: 'bot-lekha', carId: 'b1-sport', sectionTimes: [0, 0, 0], totalTime: 0 },
+      { playerId: 'bot-schumi', carId: 'b2-sport', sectionTimes: [0, 0, 0], totalTime: 0 },
+    ],
+  });
 
-  // Step 1 (Monday tuning) state
-  const [selectedTuneCarId, setSelectedTuneCarId] = useState<string>('tut-car-street');
-  const [selectedShopIdx, setSelectedShopIdx] = useState<number>(0);
+  // Результаты текущего гоночного дня для живой визуализации RaceResults
+  const [activeRaceResults, setActiveRaceResults] = useState<RaceDayResult[] | null>(null);
+  const [raceResultsDay, setRaceResultsDay] = useState<number>(5);
+  const [pendingNextDayAfterRace, setPendingNextDayAfterRace] = useState<number | null>(null);
 
-  // Step 2 (Tuesday City Race + Tournament) state
-  const [tournamentJoined, setTournamentJoined] = useState<boolean>(false);
-  const [tuesdayCarId, setTuesdayCarId] = useState<string | null>(null);
-  const [tuesdayResults, setTuesdayResults] = useState<RaceResult[] | null>(null);
+  // Торговля (в пятницу Лёха присылает выгодное предложение)
+  const [tradeOffers, setTradeOffers] = useState<TradeOffer[]>([]);
 
-  // Step 3 (Wed/Thu Rain + Tires) state
-  const [thursdayResults, setThursdayResults] = useState<RaceResult[] | null>(null);
+  // Достижения и попапы
+  const [claimedAchievements, setClaimedAchievements] = useState<ClaimedAchievement[]>([
+    {
+      id: 'ach-rival-1',
+      achievementId: 'oldtimer',
+      title: 'Старожил',
+      description: 'Занято другим игроком (в Правилах горит красным — бонус $10,000 даётся только первому!)',
+      winnerId: 'bot-schumi',
+      winnerName: 'Шумахер',
+      reward: 10000,
+      claimedAt: new Date().toISOString(),
+    },
+  ]);
+  const [achievementPopup, setAchievementPopup] = useState<ClaimedAchievement | null>(null);
+  const [catchupPopup, setCatchupPopup] = useState<any | null>(null);
+  const [weekCompletedModal, setWeekCompletedModal] = useState<boolean>(false);
 
-  // Step 4 (Saturday World Series) state
-  const [joinPaidRace, setJoinPaidRace] = useState<boolean>(true);
-  const [joinBonusRace, setJoinBonusRace] = useState<boolean>(true);
-  const [saturdayDone, setSaturdayDone] = useState<boolean>(false);
-  const [hasDiscountCoupon, setHasDiscountCoupon] = useState<boolean>(false);
-  const [hasPrizePart, setHasPrizePart] = useState<boolean>(false);
+  // Прогресс микро-целей внутри дня (для живых галочек у наставника)
+  const [checkedScheduleMon, setCheckedScheduleMon] = useState(false);
+  const [boughtPartMon, setBoughtPartMon] = useState(false);
+  const [fixedRainTiresWed, setFixedRainTiresWed] = useState(false);
+  const [boughtTradeFri, setBoughtTradeFri] = useState(false);
+  const [installedStorageFri, setInstalledStorageFri] = useState(false);
+  const [boughtDealerCarSun, setBoughtDealerCarSun] = useState(false);
 
-  // Step 5 (Sunday Dealer & Catchup) state
-  const [catchupClaimed, setCatchupClaimed] = useState<boolean>(false);
-  const [boughtSundayCarId, setBoughtSundayCarId] = useState<string | null>(null);
+  const dayMeta = DAY_PILLS.find((d) => d.day === currentDay) || DAY_PILLS[0];
+  const phase: RoomPhase = dayMeta.phase;
+  const schedule = getScheduleDay(currentDay, GAME_YEAR);
 
-  // Step 6 (Trade & Achievements) state
-  const [tradeDemoSold, setTradeDemoSold] = useState<boolean>(false);
-  const [achievementDemoClaimed, setAchievementDemoClaimed] = useState<boolean>(false);
-  const [showAllAchievements, setShowAllAchievements] = useState<boolean>(false);
+  // В четверг (день 7) гарантированный дождь на 1-й трассе («Грунтовка 1») для наглядного урока про шины и осадки!
+  const raceWeather: RaceWeather | null = useMemo(() => {
+    if (currentDay === 7) return { isRaining: true, rainyTrackIdx: 0 };
+    return { isRaining: false, rainyTrackIdx: null };
+  }, [currentDay]);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-    setFeedback(null);
-  }, [step]);
+  const mePlayer: RoomPlayer = useMemo(
+    () => ({
+      id: ME_ID,
+      room_id: ROOM_ID,
+      username: 'Вы',
+      is_host: true,
+      money,
+      points,
+      is_ready: true,
+      garage: cars,
+      storage,
+      shop_visits: shopVisits,
+      joined_at: new Date().toISOString(),
+    }),
+    [money, points, cars, storage, shopVisits],
+  );
 
-  const sundayDealerCars = useMemo(() => {
-    const list = AVAILABLE_CARS.filter((c) => (c.year || 1960) >= 1960 && (c.year || 1960) <= 1964)
-      .slice(0, 3)
-      .map((c, idx) => ({
-        ...c,
-        id: `tut-dealer-${idx}`,
-        rarity: idx === 0 ? 1 : idx === 1 ? 3 : 5,
-        quantity: idx === 0 ? 5 : idx === 1 ? 3 : 1,
-        price: idx === 0 ? 5200 : idx === 1 ? 9500 : 14000,
-        dealer: 'АЛЬФА',
-      }));
-    return list;
+  const allPlayers: RoomPlayer[] = useMemo(() => [mePlayer, ...rivals], [mePlayer, rivals]);
+
+  const dayEntries: RaceEntry[] = useMemo(() => {
+    const bots = buildBotEntriesForDay(currentDay, rivals);
+    const mine = myEntries.filter((e) => e.day === currentDay);
+    return [...bots, ...mine];
+  }, [currentDay, rivals, myEntries]);
+
+  const incomingTradeCount = useMemo(
+    () => tradeOffers.filter((o) => o.sellerId !== ME_ID && !o.declinedBy.includes(ME_ID)).length,
+    [tradeOffers],
+  );
+
+  const openScreen = useCallback(
+    (next: SubScreen) => {
+      if (next !== 'RACE_RESULTS') playEffect('menu');
+      if (next === 'SCHEDULE' || next === 'WORKLIST') {
+        if (currentDay === 4) setCheckedScheduleMon(true);
+      }
+      setScreen(next);
+      window.scrollTo(0, 0);
+    },
+    [currentDay],
+  );
+
+  // Переход на конкретный день учебной недели
+  const enterDay = useCallback(
+    (nextDay: number) => {
+      playEffect('midnight');
+      setCurrentDay(nextDay);
+      setShopVisits({});
+      setScreen('MENU');
+      window.scrollTo(0, 0);
+
+      // Пятница: Лёха выставляет на Торговлю редкую деталь Tier-2 за $900
+      if (nextDay === 8) {
+        setTradeOffers((prev) => {
+          if (prev.some((o) => o.id === 'tut-friday-offer')) return prev;
+          return [
+            ...prev,
+            {
+              id: 'tut-friday-offer',
+              roomId: ROOM_ID,
+              sellerId: 'bot-lekha',
+              sellerName: 'Лёха',
+              itemType: 'part',
+              part: buildFridayTradePart(),
+              price: 900,
+              declinedBy: [],
+              createdAt: new Date().toISOString(),
+            },
+          ];
+        });
+      }
+
+      // Воскресенье: показываем реальную табличку «Поддержка отстающих» и гарантируем наличие купона -15% АЛЬФА на складе
+      if (nextDay === 10) {
+        setStorage((prev) => {
+          const hasAlphaCoupon = prev.some(
+            (x: any) => x && x.type === 'discount' && x.dealer === 'АЛЬФА',
+          );
+          if (hasAlphaCoupon) return prev;
+          const coupon: PrizeDiscount = {
+            id: `tut-disc-alpha-${Date.now()}`,
+            type: 'discount',
+            dealer: 'АЛЬФА',
+            discount: 15,
+            name: 'Скидка 15% — АЛЬФА',
+            icon: '🏷️',
+          };
+          return [...prev, coupon];
+        });
+
+        // Чтобы в Автосалоне наглядно работало правило доступа по рейтингу (и были открыты все 4 или 2–3 зала),
+        // подтягиваем очки ботов и показываем реальный попап спонсорской поддержки
+        setRivals((prev) =>
+          prev.map((r) => {
+            if (r.id === 'bot-schumi') return { ...r, points: Math.max(r.points, points + 4) };
+            if (r.id === 'bot-jamshut') return { ...r, points: Math.min(r.points, Math.max(0, points - 5)), money: r.money + 14000 };
+            return r;
+          }),
+        );
+
+        setCatchupPopup({
+          lastPlayer: 'Джамшут',
+          sponsorBonus: 10000,
+          leaderTax: true,
+          leader: 'Шумахер',
+          leaderStreak: 2,
+          leaderToLast: 4000,
+          leaderToSecondLast: 2500,
+          secondLastPlayer: 'Лёха',
+        });
+      }
+    },
+    [points],
+  );
+
+  // Симуляция гоночного дня (Вторник / Четверг / Суббота) с запуском реального экрана RaceResults!
+  const runRaceDaySimulation = useCallback(() => {
+    const entries = dayEntries;
+    const daySchedule = getScheduleDay(currentDay, GAME_YEAR);
+    const epochData = RACES_DATA.epochs.find((e: any) => e.year === GAME_YEAR);
+    const roundNum = daySchedule.raceType === 'CITY' ? 1 : daySchedule.raceType === 'NATIONAL' ? 2 : 3;
+    const roundData = epochData?.rounds.find((r: any) => r.round === roundNum);
+    const rewards = getRewards(allPlayers.length);
+
+    const dayRows: RaceDayResult[] = [];
+    let myEarnedMoney = 0;
+    let myEarnedPoints = 0;
+    const myWonPrizes: (Part | PrizeDiscount)[] = [];
+    const botPointsDelta: Record<string, number> = {};
+
+    if (roundData) {
+      roundData.races.forEach((trackDef: any, idx: number) => {
+        // Главная гонка субботы (idx === 2 в WORLD) идёт по категориям мощности main-cat-0..6
+        if (daySchedule.raceType === 'WORLD' && idx === 2) return;
+
+        const raceId = trackDef.name;
+        const rEntries = entries.filter((e) => e.race_id === raceId);
+        if (rEntries.length === 0) return;
+
+        const raceCars: Car[] = [];
+        const carOwner: Record<string, RoomPlayer> = {};
+        for (const e of rEntries) {
+          const pl = allPlayers.find((p) => p.id === e.player_id);
+          const car = pl?.garage.find((c) => c.id === e.car_id);
+          if (pl && car) {
+            raceCars.push(car);
+            carOwner[car.id] = pl;
+          }
+        }
+        if (raceCars.length === 0) return;
+
+        const weatherStr: 'SUNNY' | 'RAIN' =
+          raceWeather?.isRaining && raceWeather.rainyTrackIdx === idx ? 'RAIN' : 'SUNNY';
+
+        const rewardTable =
+          daySchedule.raceType === 'CITY'
+            ? rewards.city
+            : daySchedule.raceType === 'NATIONAL'
+              ? rewards.national
+              : idx === 0
+                ? rewards.worldSaturday
+                : rewards.worldBonus;
+
+        const sim = simulateRace(
+          raceCars,
+          {
+            id: raceId,
+            name: raceId,
+            image: '',
+            description: '',
+            weights: trackDef.weights,
+            weatherModifier: 0.3,
+          },
+          weatherStr,
+          false,
+          rewardTable,
+        );
+
+        const enriched = sim.map((r) => {
+          const owner = carOwner[r.carId];
+          const carObj = owner?.garage.find((c) => c.id === r.carId);
+          if (owner) {
+            if (owner.id === ME_ID) {
+              myEarnedMoney += r.earnings;
+              myEarnedPoints += r.points;
+            } else {
+              botPointsDelta[owner.id] = (botPointsDelta[owner.id] || 0) + r.points;
+            }
+          }
+
+          // Бонусная гонка субботы: выдаём призовую деталь + купон -15% АЛЬФА!
+          let rowPrizes: { name: string; icon: string; type?: string }[] | undefined;
+          if (daySchedule.raceType === 'WORLD' && idx === 1 && !r.didNotStart && r.position <= 2) {
+            if (owner?.id === ME_ID) {
+              const pPart = buildBonusPrizePart();
+              const pDisc: PrizeDiscount = {
+                id: `tut-prize-disc-${Date.now()}`,
+                type: 'discount',
+                dealer: 'АЛЬФА',
+                discount: 15,
+                name: 'Скидка 15% — АЛЬФА',
+                icon: '🏷️',
+              };
+              myWonPrizes.push(pPart, pDisc);
+              rowPrizes = [
+                { name: pPart.name, icon: '⚙️' },
+                { name: pDisc.name, icon: '🏷️', type: 'discount' },
+              ];
+            }
+          }
+
+          return {
+            ...r,
+            playerName: owner?.username || 'Соперник',
+            playerPoints: owner?.points || 0,
+            carStats: carObj ? getEffectiveStats(carObj) : undefined,
+            ...(rowPrizes ? { prizes: rowPrizes } : {}),
+          };
+        });
+
+        dayRows.push({
+          id: `res-${currentDay}-${raceId}`,
+          room_id: ROOM_ID,
+          day: currentDay,
+          race_id: raceId,
+          race_name: raceId,
+          results: enriched as any,
+          weather: weatherStr,
+        });
+      });
+
+      // Главная гонка субботы — по категориям мощности I–VII
+      if (daySchedule.raceType === 'WORLD' && roundData.races[2]) {
+        const mainTrack = roundData.races[2];
+        for (let ci = 0; ci < POWER_CATEGORIES.length; ci++) {
+          const catRaceId = `main-cat-${ci}`;
+          const catEntries = entries.filter((e) => e.race_id === catRaceId);
+          if (catEntries.length === 0) continue;
+
+          const catCars: Car[] = [];
+          const carOwner: Record<string, RoomPlayer> = {};
+          for (const e of catEntries) {
+            const pl = allPlayers.find((p) => p.id === e.player_id);
+            const car = pl?.garage.find((c) => c.id === e.car_id);
+            if (pl && car) {
+              catCars.push(car);
+              carOwner[car.id] = pl;
+            }
+          }
+          if (catCars.length === 0) continue;
+
+          const sim = simulateRace(
+            catCars,
+            {
+              id: catRaceId,
+              name: mainTrack.name,
+              image: '',
+              description: '',
+              weights: mainTrack.weights,
+              weatherModifier: 0.3,
+            },
+            'SUNNY',
+            false,
+            rewards.worldMain,
+          );
+
+          const enriched = sim.map((r) => {
+            const owner = carOwner[r.carId];
+            const carObj = owner?.garage.find((c) => c.id === r.carId);
+            if (owner) {
+              if (owner.id === ME_ID) {
+                myEarnedMoney += r.earnings;
+                myEarnedPoints += r.points;
+              } else {
+                botPointsDelta[owner.id] = (botPointsDelta[owner.id] || 0) + r.points;
+              }
+            }
+            return {
+              ...r,
+              playerName: owner?.username || 'Соперник',
+              playerPoints: owner?.points || 0,
+              carStats: carObj ? getEffectiveStats(carObj) : undefined,
+            };
+          });
+
+          dayRows.push({
+            id: `res-${currentDay}-${catRaceId}`,
+            room_id: ROOM_ID,
+            day: currentDay,
+            race_id: catRaceId,
+            race_name: `Главная гонка: ${POWER_CATEGORIES[ci].label}`,
+            results: enriched as any,
+            weather: 'SUNNY',
+          });
+        }
+      }
+    }
+
+    // === УЧАСТКИ ТУРНИРА (Вт=0, Чт=1, Сб=2 + ФИНАЛ) ===
+    const sectionIdx = currentDay === 5 ? 0 : currentDay === 7 ? 1 : currentDay === 9 ? 2 : -1;
+    if (sectionIdx !== -1 && tournDef && tournamentState.entries.length > 0) {
+      const section = tournDef.sections[sectionIdx];
+      const tCars: Car[] = [];
+      for (const te of tournamentState.entries) {
+        const pl = allPlayers.find((p) => p.id === te.playerId);
+        const car = pl?.garage.find((c) => c.id === te.carId);
+        if (car) tCars.push(car);
+      }
+
+      if (tCars.length > 0 && section) {
+        const tRes = simulateRace(
+          tCars,
+          {
+            id: `tourn-${sectionIdx}`,
+            name: section.name,
+            image: '',
+            description: '',
+            weights: section.weights,
+            weatherModifier: section.weatherModifier,
+          },
+          'SUNNY',
+          false,
+          [],
+        );
+
+        const updatedEntries: TournamentEntry[] = tournamentState.entries.map((te) => {
+          const r = tRes.find((x) => x.carId === te.carId);
+          if (!r) return te;
+          const nextTimes = [...te.sectionTimes];
+          nextTimes[sectionIdx] = r.time;
+          return {
+            ...te,
+            sectionTimes: nextTimes,
+            totalTime: nextTimes.reduce((s, v) => s + v, 0),
+          };
+        });
+
+        setTournamentState({
+          ...tournamentState,
+          entries: updatedEntries,
+          completedSections: sectionIdx + 1,
+        });
+
+        const sectTitle =
+          sectionIdx === 0 ? 'ПЕРВЫЙ УЧАСТОК' : sectionIdx === 1 ? 'ВТОРОЙ УЧАСТОК' : 'ФИНАЛЬНЫЙ УЧАСТОК';
+
+        const sectionResults = tRes.map((r) => {
+          const te = updatedEntries.find((x) => x.carId === r.carId);
+          const pl = te ? allPlayers.find((p) => p.id === te.playerId) : null;
+          const car = pl?.garage.find((c) => c.id === r.carId);
+          return {
+            ...r,
+            playerName: pl?.username || 'Соперник',
+            carStats: car ? getEffectiveStats(car) : undefined,
+            totalTime: te?.totalTime || r.time,
+          };
+        });
+
+        dayRows.push({
+          id: `res-${currentDay}-tourn-${sectionIdx}`,
+          room_id: ROOM_ID,
+          day: currentDay,
+          race_id: `tournament-section-${sectionIdx}`,
+          race_name: `🏆 ${tournamentState.tournamentName}: ${sectTitle}`,
+          results: sectionResults as any,
+          weather: 'SUNNY',
+        });
+
+        // Финал турнира в Субботу: награждение по сумме 3 участков и возврат машины в гараж!
+        if (sectionIdx === 2) {
+          const sorted = [...updatedEntries].sort((a, b) => a.totalTime - b.totalTime);
+          const tRewards = rewards.tournament || [];
+          const finalRows = sorted.map((te, idx) => {
+            const place = idx + 1;
+            const rw = tRewards.find((x) => x.place === place) || { money: 0, points: 0 };
+            const pl = allPlayers.find((p) => p.id === te.playerId);
+            const car = pl?.garage.find((c) => c.id === te.carId);
+            if (te.playerId === ME_ID) {
+              myEarnedMoney += rw.money;
+              myEarnedPoints += rw.points;
+            } else {
+              botPointsDelta[te.playerId] = (botPointsDelta[te.playerId] || 0) + rw.points;
+            }
+            return {
+              carId: te.carId,
+              carName: car?.name || 'Автоспорт',
+              playerName: pl?.username || 'Соперник',
+              position: place,
+              time: te.totalTime,
+              earnings: rw.money,
+              points: rw.points,
+              carStats: car ? getEffectiveStats(car) : undefined,
+            };
+          });
+
+          dayRows.push({
+            id: `res-${currentDay}-tourn-final`,
+            room_id: ROOM_ID,
+            day: currentDay,
+            race_id: 'tournament-final',
+            race_name: `🏆 ИТОГИ: ${tournamentState.tournamentName}`,
+            results: finalRows as any,
+            weather: 'SUNNY',
+          });
+
+          // Возвращаем машину Автоспорт с Турнира в гараж!
+          setCars((prev) => prev.map((c) => (c.lockedForTournament ? { ...c, lockedForTournament: false } : c)));
+        }
+      }
+    }
+
+    // Применяем заработанные деньги, очки и призы
+    if (myEarnedMoney > 0) setMoney((m) => m + myEarnedMoney);
+    if (myEarnedPoints > 0) setPoints((p) => p + myEarnedPoints);
+    if (myWonPrizes.length > 0) setStorage((s) => [...s, ...myWonPrizes]);
+    if (Object.keys(botPointsDelta).length > 0) {
+      setRivals((prev) =>
+        prev.map((r) => (botPointsDelta[r.id] ? { ...r, points: r.points + botPointsDelta[r.id] } : r)),
+      );
+    }
+
+    setRaceResultsDay(currentDay);
+    setActiveRaceResults(dayRows);
+    setPendingNextDayAfterRace(Math.min(10, currentDay + 1));
+    setScreen('RACE_RESULTS');
+  }, [dayEntries, currentDay, allPlayers, raceWeather, tournDef, tournamentState]);
+
+  // === Обработчики Магазина, Гаража, Автосалона, Гоночного центра и Торговли ===
+  const handleBuyPart = useCallback(
+    async (carId: string, part: Part): Promise<boolean> => {
+      if (money < part.price) {
+        playEffect('buy-fail');
+        alert('Недостаточно денег');
+        return false;
+      }
+      const target = cars.find((c) => c.id === carId);
+      if (!target) return false;
+      const partBase = getPartBaseName(part.name);
+      if (target.installedParts.some((p) => getPartBaseName(p.name) === partBase)) {
+        playEffect('buy-fail');
+        alert('Такая деталь уже установлена на эту машину');
+        return false;
+      }
+
+      playEffect('buy-part');
+      setCars((prev) =>
+        prev.map((c) => {
+          if (c.id !== carId) return c;
+          // Если ставим деталь в занятый одиночный слот (например, шины поверх сликов), заменяем старую деталь этого слота
+          const filtered = part.slot ? c.installedParts.filter((p) => p.slot !== part.slot) : c.installedParts;
+          return { ...c, installedParts: [...filtered, { ...part }] };
+        }),
+      );
+      setMoney((m) => m - part.price);
+      if (part.brand) {
+        setShopVisits((sv) => ({ ...sv, [carId]: part.brand! }));
+      }
+      if (currentDay === 4) setBoughtPartMon(true);
+      if (currentDay === 6 && part.slot === 'tires' && !part.name.toLowerCase().includes('слик')) {
+        setFixedRainTiresWed(true);
+      }
+      return true;
+    },
+    [money, cars, currentDay],
+  );
+
+  const handleJamshutRemove = useCallback(
+    (carId: string, partIndex: number) => {
+      const target = cars.find((c) => c.id === carId);
+      const part = target?.installedParts?.[partIndex];
+      if (!target || !part) return;
+      if (
+        part.slot === 'intercooler' &&
+        target.installedParts.some((p) => p.slot === 'turbo' || p.slot === 'compressor')
+      ) {
+        alert('Турбина и Компрессор должны охлаждаться интеркулером!');
+        return;
+      }
+      setCars((prev) =>
+        prev.map((c) =>
+          c.id === carId ? { ...c, installedParts: c.installedParts.filter((_, i) => i !== partIndex) } : c,
+        ),
+      );
+      setShopVisits((sv) => ({ ...sv, [carId]: 'Jam Shoot' }));
+      if (currentDay === 6 && part.name.toLowerCase().includes('слик')) {
+        setFixedRainTiresWed(true);
+      }
+    },
+    [cars, currentDay],
+  );
+
+  const handleRemovePartToStorage = useCallback(
+    (carId: string, partIndex: number) => {
+      const target = cars.find((c) => c.id === carId);
+      const part = target?.installedParts?.[partIndex];
+      if (!target || !part) return;
+      setCars((prev) =>
+        prev.map((c) =>
+          c.id === carId ? { ...c, installedParts: c.installedParts.filter((_, i) => i !== partIndex) } : c,
+        ),
+      );
+      setStorage((s) => [...s, part]);
+    },
+    [cars],
+  );
+
+  const handleInstallFromStorage = useCallback(
+    (carId: string, storageIndex: number) => {
+      const item = storage[storageIndex];
+      if (!item || 'type' in item) return;
+      const target = cars.find((c) => c.id === carId);
+      if (!target) return;
+      const partBase = getPartBaseName(item.name);
+      if (target.installedParts.some((p) => getPartBaseName(p.name) === partBase)) {
+        alert('Такая деталь уже стоит на машине');
+        return;
+      }
+      if (item.slot && target.installedParts.some((p) => p.slot === item.slot)) {
+        alert('Этот слот уже занят на машине — сначала снимите текущую деталь');
+        return;
+      }
+      if (item.requires && !target.installedParts.some((p) => p.slot === item.requires)) {
+        alert('Для установки этой детали сначала нужен Интеркулер!');
+        return;
+      }
+
+      playEffect('buy-part');
+      setStorage((prev) => prev.filter((_, idx) => idx !== storageIndex));
+      setCars((prev) =>
+        prev.map((c) => (c.id === carId ? { ...c, installedParts: [...c.installedParts, item] } : c)),
+      );
+
+      if (!installedStorageFri) {
+        setInstalledStorageFri(true);
+        // Демонстрируем настоящее всплывающее Достижение (+$10,000 только первому игроку!)
+        if (!claimedAchievements.some((a) => a.achievementId === 'french_tickler')) {
+          const ach: ClaimedAchievement = {
+            id: `tut-ach-${Date.now()}`,
+            achievementId: 'french_tickler',
+            title: 'Механик со Склада',
+            description: 'Вы первыми выполнили условие достижения! Остальным игрокам комнаты эта карточка в Правилах теперь станет красной (недоступной).',
+            winnerId: ME_ID,
+            winnerName: 'Вы',
+            reward: 10000,
+            claimedAt: new Date().toISOString(),
+          };
+          setClaimedAchievements((prev) => [...prev, ach]);
+          setMoney((m) => m + 10000);
+          setAchievementPopup(ach);
+        }
+      }
+    },
+    [storage, cars, installedStorageFri, claimedAchievements],
+  );
+
+  const handleSellCar = useCallback((carId: string, price: number) => {
+    setCars((prev) => prev.filter((c) => c.id !== carId));
+    setMoney((m) => m + price);
   }, []);
 
-  const resetSandbox = () => {
-    playEffect('menu');
-    setStep(0);
-    setCars(buildInitialSandboxCars());
-    setMoney(15000);
+  const handleBuyCar = useCallback(
+    async (car: Car): Promise<boolean> => {
+      if (money < car.price) {
+        playEffect('buy-fail');
+        alert('Недостаточно денег');
+        return false;
+      }
+      const origId = car.originalId || car.id;
+      const bought = purchaseCounts[origId] || 0;
+      if (bought >= (car.quantity || 1)) {
+        playEffect('buy-fail');
+        alert('Этих машинок больше нет в салоне');
+        return false;
+      }
+
+      playEffect('buy-car');
+      const newCar: Car = {
+        ...car,
+        id: `tut-bought-${Date.now()}`,
+        originalId: origId,
+        installedParts: [],
+        purchaseDay: currentDay,
+      };
+      setCars((prev) => [...prev, newCar]);
+      setMoney((m) => m - car.price);
+      setPurchaseCounts((pc) => ({ ...pc, [origId]: (pc[origId] || 0) + 1 }));
+      if (car.dealer) {
+        setShopVisits((sv) => ({ ...sv, [`DEALER_${car.dealer}`]: 'visited' }));
+      }
+      setBoughtDealerCarSun(true);
+      setTimeout(() => setWeekCompletedModal(true), 600);
+      return true;
+    },
+    [money, purchaseCounts, currentDay],
+  );
+
+  const handleUseDiscount = useCallback(
+    (dealerId: string, count: number = 1) => {
+      setStorage((prev) => consumeDiscounts({ ...mePlayer, storage: prev }, dealerId, count));
+    },
+    [mePlayer],
+  );
+
+  const resetTutorial = useCallback(() => {
+    const fresh = buildStarterSetup();
+    setCurrentDay(4);
+    setScreen('MENU');
+    setMoney(18000);
     setPoints(0);
+    setCars(fresh.myGarage);
+    setStorage([]);
     setShopVisits({});
-    setInspectedCardTopics({});
-    setSelectedTuneCarId('tut-car-street');
-    setSelectedShopIdx(0);
-    setTournamentJoined(false);
-    setTuesdayCarId(null);
-    setTuesdayResults(null);
-    setThursdayResults(null);
-    setJoinPaidRace(true);
-    setJoinBonusRace(true);
-    setSaturdayDone(false);
-    setHasDiscountCoupon(false);
-    setHasPrizePart(false);
-    setCatchupClaimed(false);
-    setBoughtSundayCarId(null);
-    setTradeDemoSold(false);
-    setAchievementDemoClaimed(false);
-    setFeedback({ type: 'ok', text: 'Учебная неделя сброшена к началу!' });
-  };
+    setRivals(fresh.rivals);
+    setMyEntries([]);
+    setPurchaseCounts({ ferrari_sp_serie: 1 });
+    setTournamentState({
+      tournamentName: tournDef?.name || 'Гонка Чемпионов',
+      completedSections: 0,
+      entries: [
+        { playerId: 'bot-lekha', carId: 'b1-sport', sectionTimes: [0, 0, 0], totalTime: 0 },
+        { playerId: 'bot-schumi', carId: 'b2-sport', sectionTimes: [0, 0, 0], totalTime: 0 },
+      ],
+    });
+    setActiveRaceResults(null);
+    setTradeOffers([]);
+    setCheckedScheduleMon(false);
+    setBoughtPartMon(false);
+    setFixedRainTiresWed(false);
+    setBoughtTradeFri(false);
+    setInstalledStorageFri(false);
+    setBoughtDealerCarSun(false);
+    setWeekCompletedModal(false);
+  }, [tournDef]);
 
-  const tuneCar = cars.find((c) => c.id === selectedTuneCarId) || cars[0];
-  const activeCars = cars.filter((c) => !c.lockedForTournament);
+  // === Интерактивный Наставник: короткая живая цель текущего дня + подсвеченная кнопка ===
+  const myTodayEntries = myEntries.filter((e) => e.day === currentDay);
+  const myTournamentJoined = tournamentState.entries.some((e) => e.playerId === ME_ID);
 
-  // Покупка детали в учебном магазине Понедельника
-  const handleTutorialBuyPart = (carId: string, part: Part, shopBrand: string) => {
-    const car = cars.find((c) => c.id === carId);
-    if (!car) return;
-    const visited = shopVisits[carId];
-    if (visited && visited !== shopBrand) {
-      playEffect('buy-fail');
-      setFeedback({
-        type: 'err',
-        text: `Правило «1 машина = 1 магазин в день»! Сегодня ${car.name} уже обслуживалась в «${visited}». В другой магазин она сможет заехать только в следующий день тюнинга (Ср/Пт).`,
-      });
-      return;
-    }
-    if (part.requires && !car.installedParts.some((p) => p.slot === part.requires)) {
-      playEffect('buy-fail');
-      setFeedback({
-        type: 'err',
-        text: `Нельзя поставить «${part.name}» без Интеркулера! Сначала установите Интеркулер.`,
-      });
-      return;
-    }
-    const limit = CLASS_LIMITS[car.carClass || 'A'] || 16;
-    if (car.installedParts.length >= limit) {
-      playEffect('buy-fail');
-      setFeedback({ type: 'err', text: `Достигнут лимит деталей для класса ${car.carClass || 'A'} (${limit} шт.)!` });
-      return;
-    }
-    if (money < part.price) {
-      playEffect('buy-fail');
-      setFeedback({ type: 'err', text: 'Недостаточно учебных средств!' });
-      return;
-    }
-
-    const beforeStats = getEffectiveStats(car);
-    const beforeCat = getPowerCategoryIndex(beforeStats.power);
-
-    // Если слот занят (например, меняем шины) — в учебном режиме для слота шин покажем замену или подсказку про Jam Shoot
-    if (part.slot && car.installedParts.some((p) => p.slot === part.slot)) {
-      playEffect('buy-fail');
-      setFeedback({
-        type: 'warn',
-        text: `Слот «${part.slot}» уже занят! По правилам на машину ставится только 1 распредвал, 1 дифференциал и 1 комплект шин — чтобы заменить, старую деталь сначала снимают у Jam Shoot.`,
-      });
-      return;
+  const coach = useMemo(() => {
+    if (currentDay === 4) {
+      if (!checkedScheduleMon) {
+        return {
+          badge: 'ПОНЕДЕЛЬНИК · ШАГ 1/2',
+          text: 'Сначала глянь предстоящие трассы и их коэффициенты (0..8) в Расписании — чтобы знать, какие статы качать!',
+          targetScreen: 'SCHEDULE' as SubScreen,
+          ctaLabel: '📋 ОТКРЫТЬ РАСПИСАНИЕ',
+          ctaAction: () => openScreen('SCHEDULE'),
+          canAdvance: false,
+        };
+      }
+      if (!boughtPartMon) {
+        return {
+          badge: 'ПОНЕДЕЛЬНИК · ШАГ 2/2',
+          text: 'Во вторник на Дрэге Разгон = 8! Зайди в Магазин и купи любую деталь (помни: 1 машина = 1 магазин в день, а для Турбины нужен Интеркулер).',
+          targetScreen: 'SHOP' as SubScreen,
+          ctaLabel: '🔧 ИДТИ В МАГАЗИН',
+          ctaAction: () => openScreen('SHOP'),
+          canAdvance: true,
+        };
+      }
+      return {
+        badge: 'ПОНЕДЕЛЬНИК · ГОТОВО ✔',
+        text: 'Отлично, тачка прокачана! В реальной игре смена дня происходит в 22:00 МСК — жми кнопку перехода ко Вторнику.',
+        targetScreen: 'MENU' as SubScreen,
+        ctaLabel: '⏩ НАСТУПИЛО 22:00 → ВТОРНИК',
+        ctaAction: () => enterDay(5),
+        canAdvance: true,
+      };
     }
 
-    const updatedCar: Car = {
-      ...car,
-      installedParts: [...car.installedParts, part],
+    if (currentDay === 5) {
+      if (myTodayEntries.length === 0 || !myTournamentJoined) {
+        return {
+          badge: 'ВТОРНИК · ГОРОДСКИЕ ГОНКИ И ТУРНИР',
+          text: `Открой Гоночный центр: 1) запиши обычную машину на гонку (${myTodayEntries.length > 0 ? '✔ записана' : 'Автоспорт во вторник не пускают!'}), 2) внизу отправь Corvette Le Mans (Автоспорт) на Турнир (${myTournamentJoined ? '✔ в турнире' : 'уедет на Вт→Чт→Сб'}).`,
+          targetScreen: 'WORKLIST' as SubScreen,
+          ctaLabel: screen === 'WORKLIST' ? '🏁 ЗАПУСТИТЬ ГОНКИ (22:00)' : '🏁 В ГОНОЧНЫЙ ЦЕНТР',
+          ctaAction: () => (screen === 'WORKLIST' && myTodayEntries.length > 0 ? runRaceDaySimulation() : openScreen('WORKLIST')),
+          canAdvance: myTodayEntries.length > 0,
+        };
+      }
+      return {
+        badge: 'ВТОРНИК · ВСЕ ЗАЯВКИ ГОТОВЫ ✔',
+        text: 'Машина на старте, а Corvette уехал на 3 участка Турнира до субботы! Запускаем гонки 22:00!',
+        targetScreen: 'MENU' as SubScreen,
+        ctaLabel: '🏁 ЗАПУСТИТЬ ГОНКИ (22:00)',
+        ctaAction: runRaceDaySimulation,
+        canAdvance: true,
+      };
+    }
+
+    if (currentDay === 6) {
+      if (!fixedRainTiresWed) {
+        return {
+          badge: 'СРЕДА · ВНИМАНИЕ: ЗАВТРА 🌧 ДОЖДЬ (25%)',
+          text: 'Завтра на «Грунтовке 1» (C-класс) пойдёт дождь, а на твоём Detroit K10 4x4 стоят Слики — в грязь он даже не стартует! Зайди в Магазин и купи ему Шины Внедорожные (или сними деталь бесплатно в Jam Shoot — сервис забирает её себе).',
+          targetScreen: 'SHOP' as SubScreen,
+          ctaLabel: '🔧 ПЕРЕОБУТЬ K10 В МАГАЗИНЕ',
+          ctaAction: () => openScreen('SHOP'),
+          canAdvance: true,
+        };
+      }
+      return {
+        badge: 'СРЕДА · ГОТОВЫ К ДОЖДЮ ✔',
+        text: 'Внедорожник переобут (а вот бот Джамшут забыл снять Слики — сейчас увидишь, что с ним будет!). Переходим к Четвергу.',
+        targetScreen: 'MENU' as SubScreen,
+        ctaLabel: '⏩ НАСТУПИЛО 22:00 → ЧЕТВЕРГ',
+        ctaAction: () => enterDay(7),
+        canAdvance: true,
+      };
+    }
+
+    if (currentDay === 7) {
+      if (myTodayEntries.length === 0) {
+        return {
+          badge: 'ЧЕТВЕРГ · НАЦИОНАЛЬНЫЕ ГОНКИ (🌧 ДОЖДЬ)',
+          text: 'В четверг призы выше и уже допускается «Автоспорт»! Открой Гоночный центр и запиши Detroit K10 4x4 на дождевую «Грунтовку 1» (и при желании авто на Дрифт — там очки в баллах).',
+          targetScreen: 'WORKLIST' as SubScreen,
+          ctaLabel: '🏁 В ГОНОЧНЫЙ ЦЕНТР',
+          ctaAction: () => openScreen('WORKLIST'),
+          canAdvance: false,
+        };
+      }
+      return {
+        badge: 'ЧЕТВЕРГ · НА СТАРТ В ДОЖДЬ ✔',
+        text: `Заявлено машин: ${myTodayEntries.length}. Жми запуск гонок 22:00 — посмотри, как Слики соперника не смогут стартовать в дождь!`,
+        targetScreen: 'MENU' as SubScreen,
+        ctaLabel: '🏁 ЗАПУСТИТЬ ГОНКИ (22:00)',
+        ctaAction: runRaceDaySimulation,
+        canAdvance: true,
+      };
+    }
+
+    if (currentDay === 8) {
+      if (!boughtTradeFri && incomingTradeCount > 0) {
+        return {
+          badge: 'ПЯТНИЦА · ЖИВАЯ ТОРГОВЛЯ ИГРОКОВ 🔥',
+          text: 'Видишь мигающую кнопку «🤝 ТОРГОВЛЯ (1)»? Лёха продаёт крутую деталь Tier-2 всего за $900 — открой Торговлю и выкупи её на Склад!',
+          targetScreen: 'TRADE' as SubScreen,
+          ctaLabel: '🤝 ОТКРЫТЬ ТОРГОВЛЮ (1)',
+          ctaAction: () => openScreen('TRADE'),
+          canAdvance: true,
+        };
+      }
+      if (!installedStorageFri) {
+        return {
+          badge: 'ПЯТНИЦА · УСТАНОВКА СО СКЛАДА',
+          text: 'Деталь упала на Склад! Открой Гараж → вкладку «СКЛАД» и БЕСПЛАТНО поставь её на Bimmer 3200 CS перед субботой (Склад не тратит лимит 1 магазина в день!).',
+          targetScreen: 'GARAGE' as SubScreen,
+          ctaLabel: '🚗 ОТКРЫТЬ ГАРАЖ / СКЛАД',
+          ctaAction: () => openScreen('GARAGE'),
+          canAdvance: true,
+        };
+      }
+      return {
+        badge: 'ПЯТНИЦА · ГОТОВЫ К МИРОВОЙ СЕРИИ ✔',
+        text: 'Деталь установлена + получено Достижение (+$10,000 даётся только первому игроку в комнате!). Переходим к главному дню — Субботе!',
+        targetScreen: 'MENU' as SubScreen,
+        ctaLabel: '⏩ НАСТУПИЛО 22:00 → СУББОТА',
+        ctaAction: () => enterDay(9),
+        canAdvance: true,
+      };
+    }
+
+    if (currentDay === 9) {
+      if (myTodayEntries.length < 3) {
+        return {
+          badge: `СУББОТА · МИРОВАЯ СЕРИЯ (${myTodayEntries.length}/3 ГОНОК)`,
+          text: 'В субботу 3 гонки идут ПОСЛЕДОВАТЕЛЬНО — запиши один и тот же Bimmer 3200 CS (Германия) сразу во ВСЕ 3 гонки: 1) Платную ($1000, 0 очк., последнему $0), 2) Бонусную (за призом и купоном −15%), 3) Главную (по категории мощности с монетки)!',
+          targetScreen: 'WORKLIST' as SubScreen,
+          ctaLabel: screen === 'WORKLIST' && myTodayEntries.length > 0 ? '🏁 ЗАПУСТИТЬ МИРОВУЮ СЕРИЮ' : '🏁 В ГОНОЧНЫЙ ЦЕНТР',
+          ctaAction: () => (screen === 'WORKLIST' && myTodayEntries.length > 0 ? runRaceDaySimulation() : openScreen('WORKLIST')),
+          canAdvance: myTodayEntries.length > 0,
+        };
+      }
+      return {
+        badge: 'СУББОТА · ВСЕ 3 ГОНКИ ЗАЯВЛЕНЫ ✔',
+        text: 'Одна машина записана сразу во все 3 субботние гонки + сегодня финал Турнира! Запускаем Мировую Серию!',
+        targetScreen: 'MENU' as SubScreen,
+        ctaLabel: '🏁 ЗАПУСТИТЬ МИРОВУЮ СЕРИЮ (22:00)',
+        ctaAction: runRaceDaySimulation,
+        canAdvance: true,
+      };
+    }
+
+    // Воскресенье (currentDay === 10)
+    if (!boughtDealerCarSun) {
+      return {
+        badge: 'ВОСКРЕСЕНЬЕ · АВТОСАЛОН И СКИДКА −15%',
+        text: 'По воскресеньям открыт Автосалон! Доступ к залам (1..4) зависит от места в таблице (после Квалификации — все 4), а редкие авто Р5 имеют наличие 1 шт. Открой Автосалон → зал «АЛЬФА» и купи машину со своим купоном −15%!',
+        targetScreen: 'DEALER' as SubScreen,
+        ctaLabel: '🏬 ОТКРЫТЬ АВТОСАЛОН',
+        ctaAction: () => openScreen('DEALER'),
+        canAdvance: false,
+      };
+    }
+    return {
+      badge: 'УЧЕБНАЯ НЕДЕЛЯ ПРОЙДЕНА 🏆',
+      text: 'Поздравляем! Ты прошёл полную игровую неделю своими руками (можешь заглянуть в Гараж: в день покупки продать авто обратно в банк нельзя, а цены Р1..Р5 меняются с годами).',
+      targetScreen: 'MENU' as SubScreen,
+      ctaLabel: '🏆 ИТОГИ ОБУЧЕНИЯ',
+      ctaAction: () => setWeekCompletedModal(true),
+      canAdvance: false,
     };
-    const afterStats = getEffectiveStats(updatedCar);
-    const afterCat = getPowerCategoryIndex(afterStats.power);
+  }, [
+    currentDay,
+    checkedScheduleMon,
+    boughtPartMon,
+    myTodayEntries.length,
+    myTournamentJoined,
+    fixedRainTiresWed,
+    boughtTradeFri,
+    incomingTradeCount,
+    installedStorageFri,
+    boughtDealerCarSun,
+    screen,
+    openScreen,
+    enterDay,
+    runRaceDaySimulation,
+  ]);
 
-    playEffect('buy-part');
-    setCars((prev) => prev.map((c) => (c.id === carId ? updatedCar : c)));
-    setMoney((m) => m - part.price);
-    setShopVisits((sv) => ({ ...sv, [carId]: shopBrand }));
-
-    const catNote =
-      afterCat !== beforeCat
-        ? ` Категория мощности выросла: ${POWER_CATEGORY_ROMAN[beforeCat]} → ${POWER_CATEGORY_ROMAN[afterCat]}!`
-        : '';
-    const coeffP = car.coefficients?.power || 1;
-    const coeffNote =
-      part.boosts.power && coeffP !== 1
-        ? ` Сработал коэффициент машины (${coeffP.toFixed(1)}): вместо +${part.boosts.power} лс машина получила +${afterStats.power - beforeStats.power} лс!`
-        : '';
-
-    setFeedback({
-      type: 'ok',
-      text: `✔ Установлено «${part.name}» на ${car.name}! Машина закреплена за магазином «${shopBrand}» до конца понедельника.${coeffNote}${catNote}`,
-    });
-  };
-
-  // Снятие детали у Jam Shoot
-  const handleJamShootRemove = (carId: string, partIdx: number) => {
-    const car = cars.find((c) => c.id === carId);
-    if (!car) return;
-    const part = car.installedParts[partIdx];
-    if (!part) return;
-    if (part.name.toLowerCase().includes('расточк')) {
-      playEffect('buy-fail');
-      setFeedback({
-        type: 'err',
-        text: '🔒 Расточка двигателя НЕОБРАТИМА — её не может снять даже Jam Shoot!',
-      });
-      return;
-    }
-    if (
-      part.slot === 'intercooler' &&
-      car.installedParts.some((p) => p.slot === 'turbo' || p.slot === 'compressor')
-    ) {
-      playEffect('buy-fail');
-      setFeedback({
-        type: 'err',
-        text: '🔒 Нельзя снять Интеркулер, пока установлена Турбина или Компрессор — они должны охлаждаться!',
-      });
-      return;
-    }
-    playEffect('menu');
-    setCars((prev) =>
-      prev.map((c) =>
-        c.id === carId
-          ? {
-              ...c,
-              installedParts: c.installedParts.filter((_, i) => i !== partIdx),
-              roadType: part.slot === 'tires' ? 'У' : c.roadType,
-            }
-          : c,
-      ),
-    );
-    setFeedback({
-      type: 'warn',
-      text: `🔨 Jam Shoot бесплатно снял «${part.name}» и забрал её себе в качестве оплаты (на склад снятые детали НЕ попадают!).`,
-    });
+  const highlightBtnStyle = {
+    borderColor: '#00ff88',
+    borderWidth: '2px',
+    boxShadow: '0 0 14px rgba(0, 255, 136, 0.75)',
   };
 
   return (
-    <div className="p-3 max-w-6xl mx-auto space-y-3 text-[8px]">
-      {/* Верхняя шапка песочницы */}
+    <div className="min-h-screen bg-[#0a0a1a] text-[#e0e0e0]">
+      {/* Попап Поддержки отстающих при входе в Воскресенье */}
+      {catchupPopup && screen !== 'RACE_RESULTS' && (
+        <CatchupSupportNotice data={catchupPopup} onClose={() => setCatchupPopup(null)} />
+      )}
+
+      {/* Попап реального Достижения (+$10,000 первому игроку) */}
+      {achievementPopup && screen !== 'RACE_RESULTS' && !catchupPopup && (
+        <AchievementNotice
+          achievement={achievementPopup}
+          isCurrentPlayer={true}
+          onClose={() => setAchievementPopup(null)}
+        />
+      )}
+
+      {/* 1. Верхняя игровая панель учебной комнаты */}
       <div
-        className="pixel-card p-3 flex flex-wrap items-center justify-between gap-2"
-        style={{ backgroundColor: '#10142c', borderColor: '#00ddff', borderWidth: '2px' }}
+        className="sticky top-0 bg-[#0d0d20] px-2.5 py-2 pr-14 sm:pr-40 text-[8px] border-b-2 border-[#252850]"
+        style={{ zIndex: 45, boxShadow: '0 2px 10px rgba(0,0,0,0.85)' }}
       >
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[11px] sm:text-[13px] text-[#00ddff] font-bold">
-              🎓 ИНТЕРАКТИВНОЕ ОБУЧЕНИЕ — 1 ИГРОВАЯ НЕДЕЛЯ
-            </h2>
-            <span className="px-1.5 py-0.5 text-[7px] bg-[#2b1238] border border-[#ff66cc] text-[#ff99dd] font-bold">
-              🔒 ТЕСТ ДЛЯ АДМИНОВ
+        <div className="flex flex-wrap justify-between items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="px-1.5 py-0.5 bg-[#122638] border border-[#00ddff] text-[#00eeff] font-bold">
+              🎓 УЧЕБНАЯ ИГРА
             </span>
-          </div>
-          <p className="text-[7px] text-[#99aacc] mt-1">
-            Безопасная песочница: все покупки и гонки здесь учебные и никак не влияют на ваши реальные комнаты и деньги.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="px-2.5 py-1.5 bg-[#090b18] border border-[#2a3558] flex items-center gap-3 text-[8px]">
-            <AnimatedMoney value={money} className="text-[#00ff88]" />
-            <span className="text-[#ffdd00]">🏆 {points} очк.</span>
-            <span className="text-[#aaa]">🚗 {activeCars.length} в гараже</span>
-          </div>
-          <button
-            type="button"
-            onClick={resetSandbox}
-            className="retro-btn text-[7px] py-1.5 px-2.5"
-            style={{ backgroundColor: '#221a08', border: '1px solid #ffaa00', color: '#ffcc55' }}
-            title="Сбросить учебную неделю с нуля"
-          >
-            ↺ ЗАНОВО
-          </button>
-          <button
-            type="button"
-            onClick={onBack}
-            className="retro-btn text-[8px] py-1.5 px-3"
-            style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}
-          >
-            ← НАЗАД
-          </button>
-        </div>
-      </div>
-
-      {/* Навигатор по 8 шагам недели — можно кликать на любой день */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5">
-        {STEP_META.map((s, idx) => {
-          const active = idx === step;
-          const passed = idx < step;
-          return (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => {
-                playEffect('menu');
-                setStep(idx);
-              }}
-              className="p-2 text-left border transition-colors"
-              style={{
-                backgroundColor: active ? '#182852' : passed ? '#0c1f17' : '#0e0e20',
-                borderColor: active ? '#00ddff' : passed ? '#00aa55' : '#2a2a44',
-                color: active ? '#fff' : passed ? '#77ffbb' : '#888',
-              }}
-            >
-              <div className="text-[7px] font-bold flex items-center justify-between">
-                <span>
-                  {s.icon} {s.day}
-                </span>
-                <span>{passed ? '✔' : `${idx + 1}/8`}</span>
-              </div>
-              <div className="text-[7px] mt-1 leading-snug truncate" title={s.title}>
-                {s.title}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Баннер обратной связи от действий игрока */}
-      {feedback && (
-        <div
-          className="pixel-card p-2.5 text-[8px] leading-relaxed flex items-start justify-between gap-2"
-          style={{
-            backgroundColor:
-              feedback.type === 'ok' ? '#082618' : feedback.type === 'warn' ? '#261c06' : '#2a0b10',
-            borderColor:
-              feedback.type === 'ok' ? '#00ff88' : feedback.type === 'warn' ? '#ffbb33' : '#ff4455',
-            color:
-              feedback.type === 'ok' ? '#66ffbb' : feedback.type === 'warn' ? '#ffdd77' : '#ff8899',
-            borderWidth: '2px',
-          }}
-        >
-          <span>{feedback.text}</span>
-          <button type="button" onClick={() => setFeedback(null)} className="text-[#aaa] px-1">
-            ✕
-          </button>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════════════════════════
-          ШАГ 0: ЦЕЛЬ ИГРЫ, КАЛЕНДАРЬ 22:00 И ИНТЕРАКТИВНАЯ КАРТОЧКА МАШИНЫ
-         ════════════════════════════════════════════════════════════════════ */}
-      {step === 0 && (
-        <div className="space-y-3">
-          <div className="pixel-card p-3.5 space-y-2.5 border-[#ffdd00]" style={{ borderWidth: '2px' }}>
-            <h3 className="text-[10px] text-[#ffdd00]">🏁 ШАГ 1 ИЗ 8 — КАК УСТРОЕН ЧЕМПИОНАТ (ЗА 30 СЕКУНД)</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[8px] leading-relaxed">
-              <div className="p-2.5 bg-[#0b0d1e] border border-[#2a3355]">
-                <div className="text-[#ffdd00] font-bold mb-1">🏆 60 ЛЕТ КАРЬЕРЫ (1960–2024)</div>
-                <p className="text-[#ccc]">
-                  Главная цель — набрать к финалу больше <b className="text-[#00ff88]">победных очков</b>, чем соперники.
-                  Деньги нужны для покупки и прокачки авто, но чемпиона определяет именно таблица очков!
-                </p>
-              </div>
-              <div className="p-2.5 bg-[#0b0d1e] border border-[#2a3355]">
-                <div className="text-[#00ddff] font-bold mb-1">🕙 1 НЕДЕЛЯ = 2 ГОДА · СМЕНА В 22:00 МСК</div>
-                <p className="text-[#ccc]">
-                  <b className="text-[#ffaa00]">Пн / Ср / Пт</b> — тюнинг в магазинах.{' '}
-                  <b className="text-[#44aaff]">Вт / Чт / Сб</b> — гонки (запускаются сами в <b>22:00 МСК</b>).{' '}
-                  <b className="text-[#00ff88]">Воскресенье</b> — покупка машин в Автосалонах.
-                </p>
-              </div>
-              <div className="p-2.5 bg-[#0b0d1e] border border-[#2a3355]">
-                <div className="text-[#ff88cc] font-bold mb-1">🎬 ОФЛАЙН-ПОВТОР И КВАЛИФИКАЦИЯ</div>
-                <p className="text-[#ccc]">
-                  Не был онлайн в 22:00? При входе игра сама покажет запись гонок и выдаст призы (а кнопка повтора висит сутки).
-                  Первая короткая гонка — <b>Квалификация</b> (только на деньги, 0 очков, после неё всем открыты все 4 салона).
-                </p>
-              </div>
-            </div>
+            <span className="text-[#00aaff]">ЭПОХА: {GAME_YEAR}</span>
+            <AnimatedMoney value={money} className="text-[#00ff00]" />
+            <span className="text-[#ffaa00]">🏆 {points} очков</span>
+            <span className="text-[#aaa]">🚗 {cars.filter((c) => !c.lockedForTournament).length} авто</span>
+            <span className="text-[#aaa]">📦 {storage.length} на складе</span>
           </div>
 
-          {/* Интерактивный разбор карточки автомобиля */}
-          <div className="pixel-card p-3.5 space-y-3 border-[#00ffaa]" style={{ borderWidth: '2px' }}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[10px] text-[#00ffaa]">
-                🔍 НАЖМИ НА 4 ЗОНЫ КАРТОЧКИ МАШИНЫ, ЧТОБЫ УЗНАТЬ СЕКРЕТЫ ({Object.keys(inspectedCardTopics).length}/4):
-              </h3>
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: 'tags', label: '1. Метки и особые теги' },
-                  { id: 'class', label: '2. Класс и лимит деталей' },
-                  { id: 'coeffs', label: '3. Зелёные/красные множители' },
-                  { id: 'coin', label: '4. Римская монетка I–VII' },
-                ].map((btn) => (
-                  <button
-                    key={btn.id}
-                    type="button"
-                    onClick={() => {
-                      playEffect('menu');
-                      setInspectedCardTopics((p) => ({ ...p, [btn.id]: true }));
-                    }}
-                    className="retro-btn text-[7px] py-1 px-2"
-                    style={{
-                      backgroundColor: inspectedCardTopics[btn.id] ? '#082b1a' : '#161630',
-                      border: `1px solid ${inspectedCardTopics[btn.id] ? '#00ff88' : '#5577ff'}`,
-                      color: inspectedCardTopics[btn.id] ? '#55ffaa' : '#bbddff',
-                    }}
-                  >
-                    {inspectedCardTopics[btn.id] ? '✔ ' : '👆 '}
-                    {btn.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Настоящая карточка машины */}
-            {(() => {
-              const demoCar = cars[0];
-              const eff = getEffectiveStats(demoCar);
-              const co = demoCar.coefficients!;
-              return (
-                <div className="relative">
-                  <div className="pixel-card p-0 flex flex-col overflow-hidden border-[#4488ff]" style={{ borderWidth: '3px' }}>
-                    <div className="flex flex-col md:flex-row items-stretch">
-                      <div
-                        onClick={() => setInspectedCardTopics((p) => ({ ...p, tags: true, class: true }))}
-                        className="cursor-pointer hover:bg-[#161b36] transition-colors flex flex-col justify-center px-3 py-2 pr-12 md:pr-3 w-full md:w-[175px] border-b md:border-b-0 md:border-r border-[#222]"
-                      >
-                        <div className="text-[10px] text-white mb-1">{demoCar.name}</div>
-                        <div className="text-[7px] leading-relaxed">
-                          <CarTags car={demoCar} />
-                          <div className="text-[#ffdd00] font-bold">шины: {demoCar.roadType || 'У'}</div>
-                        </div>
-                      </div>
-                      <div className="w-full aspect-[2/1] md:aspect-auto md:w-[300px] bg-[#111] border-b md:border-b-0 md:border-r border-[#222] overflow-hidden">
-                        <CarImage car={demoCar} className="w-full h-full object-cover" />
-                      </div>
-                      <div
-                        onClick={() => setInspectedCardTopics((p) => ({ ...p, coeffs: true }))}
-                        className="cursor-pointer hover:bg-[#161b36] transition-colors flex-grow flex flex-col justify-center overflow-x-auto p-2"
-                      >
-                        <table className="w-full text-center border-collapse">
-                          <thead>
-                            <tr className="text-[7px] text-[#aaa] border-b border-[#333]">
-                              <th className="py-1 px-1">Мощн</th>
-                              <th className="py-1 px-1">Мом</th>
-                              <th className="py-1 px-1">Скор</th>
-                              <th className="py-1 px-1">Разг</th>
-                              <th className="py-1 px-1">Упр</th>
-                              <th className="py-1 px-1">Прох</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            <tr className="text-[9px] text-white border-b border-[#1a1a2e]">
-                              <td className="py-1">{eff.power} лс</td>
-                              <td className="py-1">{eff.torque} Нм</td>
-                              <td className="py-1">{eff.topSpeed}</td>
-                              <td className="py-1">{eff.acceleration}с</td>
-                              <td className="py-1">{eff.handling}</td>
-                              <td className="py-1">{eff.offroad}</td>
-                            </tr>
-                            <tr className="text-[8px] font-bold">
-                              <td className="py-1 text-[#44ff44]">{co.power.toFixed(1)}</td>
-                              <td className="py-1 text-[#44ff44]">{co.torque.toFixed(1)}</td>
-                              <td className="py-1 text-[#44ff44]">{co.topSpeed.toFixed(1)}</td>
-                              <td className="py-1 text-[#44ff44]">{co.acceleration.toFixed(1)}</td>
-                              <td className="py-1 text-[#888]">{co.handling.toFixed(1)}</td>
-                              <td className="py-1 text-[#ff4444]">{co.offroad.toFixed(1)}</td>
-                            </tr>
-                          </tbody>
-                        </table>
-                        <div className="text-[6px] text-center text-[#88aaff] mt-1">
-                          ▲ Вторая строка — коэффициенты отдачи от тюнинга этой машины!
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    onClick={() => setInspectedCardTopics((p) => ({ ...p, coin: true }))}
-                    className="cursor-pointer"
-                  >
-                    <PowerBadge power={eff.power} />
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* Развёрнутые пояснения по всем правилам карточек */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[8px] leading-relaxed">
-              <div className="p-2.5 bg-[#0b0e20] border border-[#2a3355]">
-                <div className="text-[#ffdd00] font-bold mb-1">🏷️ 1. БАЗОВЫЕ И ОСОБЫЕ МЕТКИ (ДОПУСК К ТРАССАМ)</div>
-                <p className="text-[#ccc]">
-                  Базовые: <b>класс, эпоха (60-е..20-е), кузов, редкость (1–5), страна</b>. Особые метки:{' '}
-                  <span className="text-[#ff9944]">автоспорт, комфорт, widow maker, hot hatch, muscle car, коллекция</span>.
-                  Машины с несколькими особыми метками самые ценные — они закрывают жёсткие требования трасс!
-                </p>
-              </div>
-              <div className="p-2.5 bg-[#0b0e20] border border-[#2a3355]">
-                <div className="text-[#44aaff] font-bold mb-1">🔩 2. ЛИМИТ ДЕТАЛЕЙ ПО КЛАССУ (ОТ 16 ДО 4)</div>
-                <p className="text-[#ccc]">
-                  Чем ниже стартовый класс машины, тем больше деталей в неё влезает:{' '}
-                  <b>A = 16 дет., B = 14, C = 12, D = 10, E = 8, R = 6, S = 4 дет.</b> Скромный класс A можно раскачать в монстра!
-                </p>
-              </div>
-              <div className="p-2.5 bg-[#0b0e20] border border-[#2a3355]">
-                <div className="text-[#44ff44] font-bold mb-1">📈 3. КОЭФФИЦИЕНТЫ ТЮНИНГА МАШИНЫ (0.8 vs 1.2)</div>
-                <p className="text-[#ccc]">
-                  Числа под статами умножают эффект купленных деталей! Если деталь даёт <b>+10 лс</b>: при коэффициенте{' '}
-                  <span className="text-[#ff5555]">0.8</span> авто получит только <b>+8 лс</b>, а при{' '}
-                  <span className="text-[#44ff44]">1.2</span> — сразу <b>+12 лс</b>!
-                </p>
-              </div>
-              <div className="p-2.5 bg-[#0b0e20] border border-[#2a3355]">
-                <div className="text-[#ffcc33] font-bold mb-1">🪙 4. МОНЕТКА КАТЕГОРИИ МОЩНОСТИ (I–VII)</div>
-                <p className="text-[#ccc]">
-                  Нужна для <b>Главной гонки в субботу</b>, где машины бьются внутри равных лиг:{' '}
-                  <b>I</b> (до 120 лс), <b>II</b> (121–200), <b>III</b> (201–300), <b>IV</b> (301–450), <b>V</b> (451–650),{' '}
-                  <b>VI</b> (651–900), <b>VII</b> (900+ лс). С ростом л.с. монетка сразу меняется!
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                playEffect('menu');
-                setStep(1);
-              }}
-              className="retro-btn text-[9px] py-2 px-5"
-              style={{ backgroundColor: '#00331c', border: '2px solid #00ff88', color: '#00ff88' }}
-            >
-              ДАЛЕЕ: ПОНЕДЕЛЬНИК (ТЮНИНГ) →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════════════════════════
-          ШАГ 1: ПОНЕДЕЛЬНИК — РАСПИСАНИЕ, ВЕСА ТРАСС (0..8) И ВСЕ ПРАВИЛА ТЮНИНГА
-         ════════════════════════════════════════════════════════════════════ */}
-      {step === 1 && (
-        <div className="space-y-3">
-          <div className="pixel-card p-3.5 space-y-2 border-[#ffaa00]" style={{ borderWidth: '2px' }}>
-            <h3 className="text-[10px] text-[#ffaa00]">🔧 ШАГ 2 ИЗ 8 — ПОНЕДЕЛЬНИК: СМОТРИМ ТРАССУ И КАЧАЕМ АВТО</h3>
-            <p className="text-[#ccc] leading-relaxed">
-              Золотое правило: <b>сначала посмотри коэффициенты предстоящей трассы (от 0 до 8)</b> в Расписании / Гоночном центре, и только потом покупай детали под высокие веса!
-              *(В гонках Слалом и Дрифт результат считается в баллах — чем больше, тем лучше; на остальных трассах — во времени финиша).*
-            </p>
-            <div className="p-2.5 bg-[#0a0c1c] border border-[#334477]">
-              <div className="text-[8px] text-[#ffdd00] mb-1">
-                📋 ЗАВТРА ВО ВТОРНИК: <b>{TUESDAY_TRACK.name}</b>{' '}
-                <span className="ml-2 px-1.5 py-0.5 bg-[#330000] border border-[#ff4444] text-[#ff6666]">
-                  ⛔ не допускается автоспорт
-                </span>
-              </div>
-              <div className="grid grid-cols-6 gap-1 text-center text-[8px] mt-1">
-                <div className="bg-[#161830] p-1">Мощн: <b className="text-[#ffaa00]">5</b></div>
-                <div className="bg-[#161830] p-1">Мом: <b className="text-[#ffdd00]">3</b></div>
-                <div className="bg-[#161830] p-1">Скор: <b className="text-[#ffaa00]">4</b></div>
-                <div className="bg-[#161830] p-1">Разг: <b className="text-[#ff4444]">6</b></div>
-                <div className="bg-[#161830] p-1">Упр: <b className="text-[#555]">0</b></div>
-                <div className="bg-[#161830] p-1">Прох: <b className="text-[#555]">0</b></div>
-              </div>
-            </div>
-          </div>
-
-          {/* Практика в магазине */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            {/* Колонка 1: выбор машины и её живые статы + Jam Shoot */}
-            <div className="pixel-card p-3 space-y-2.5 bg-[#0d1024]">
-              <div className="text-[9px] text-[#00ddff] font-bold">1. ВЫБЕРИ МАШИНУ ДЛЯ ПРОКАЧКИ:</div>
-              <div className="space-y-1.5">
-                {cars.map((c) => {
-                  const eff = getEffectiveStats(c);
-                  const catIdx = getPowerCategoryIndex(eff.power);
-                  const visited = shopVisits[c.id];
-                  const isSel = c.id === tuneCar.id;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setSelectedTuneCarId(c.id)}
-                      className="w-full text-left p-2 border transition-colors"
-                      style={{
-                        backgroundColor: isSel ? '#19264e' : '#0a0b18',
-                        borderColor: isSel ? '#00ddff' : '#2a2a44',
-                      }}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-white font-bold">{c.name}</span>
-                        <span className="px-1.5 py-0.5 bg-[#222] border border-[#555] text-[#ffdd00]">
-                          Кат. {POWER_CATEGORY_ROMAN[catIdx]} ({eff.power} лс)
-                        </span>
-                      </div>
-                      <div className="text-[7px] text-[#99aacc] mt-0.5">
-                        Скор: {eff.topSpeed} км/ч · Разг: {eff.acceleration}с · Шины: {c.roadType || 'У'} · Коэф. мощн:{' '}
-                        <b className="text-[#44ff44]">{(c.coefficients?.power || 1).toFixed(1)}</b>
-                      </div>
-                      {visited && (
-                        <div className="text-[7px] text-[#ffaa00] mt-0.5">
-                          🔒 Сегодня закреплена за магазином: «{visited}»
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Блок Jam Shoot */}
-              <div className="p-2.5 bg-[#1c1006] border border-[#ff8800] space-y-1.5">
-                <div className="text-[8px] text-[#ff9933] font-bold">🔨 МАСТЕРСКАЯ JAM SHOOT (СНЯТИЕ ДЕТАЛЕЙ):</div>
-                <p className="text-[7px] text-[#ccc] leading-relaxed">
-                  Снимает деталь <b>бесплатно</b>, но забирает её себе навсегда! <b>Расточка не снимается</b>, а Интеркулер нельзя снять, пока стоит Турбина/Компрессор. Попробуй:
-                </p>
-                {tuneCar.installedParts.length === 0 ? (
-                  <div className="text-[7px] text-[#777]">На {tuneCar.name} пока нет деталей.</div>
-                ) : (
-                  <div className="flex flex-wrap gap-1">
-                    {tuneCar.installedParts.map((pt, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => handleJamShootRemove(tuneCar.id, idx)}
-                        className="text-[7px] px-2 py-1 bg-[#2a1200] border border-[#ff8800] text-[#ffbb66] hover:bg-[#3d1a00]"
-                      >
-                        🔨 Снять «{pt.name}»
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Колонка 2–3: магазины и детали */}
-            <div className="lg:col-span-2 pixel-card p-3 space-y-2.5 bg-[#0d1024]">
-              <div className="text-[9px] text-[#ffdd00] font-bold">
-                2. ПОПРОБУЙ КУПИТЬ ИНТЕРКУЛЕР → ТУРБИНУ (И ПРОВЕРЬ ЗАПРЕТ ВТОРОГО МАГАЗИНА):
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {TUTORIAL_SHOPS.map((sh, idx) => {
-                  const lockedByRule = shopVisits[tuneCar.id] && shopVisits[tuneCar.id] !== sh.brand;
-                  return (
-                    <button
-                      key={sh.brand}
-                      type="button"
-                      onClick={() => setSelectedShopIdx(idx)}
-                      className="retro-btn text-[8px] py-1.5 px-3"
-                      style={{
-                        backgroundColor: selectedShopIdx === idx ? '#1e2b58' : '#111326',
-                        border: `2px solid ${
-                          lockedByRule ? '#ff4444' : selectedShopIdx === idx ? '#00ddff' : '#333'
-                        }`,
-                        color: lockedByRule ? '#ff7777' : '#fff',
-                      }}
-                    >
-                      🏪 {sh.brand} {lockedByRule ? '🔒 (ДРУГОЙ МАГАЗИН)' : ''}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="space-y-2">
-                {TUTORIAL_SHOPS[selectedShopIdx].parts.map((part) => {
-                  const alreadyOwned = tuneCar.installedParts.some((p) => p.id === part.id);
-                  const needsIc =
-                    part.requires === 'intercooler' &&
-                    !tuneCar.installedParts.some((p) => p.slot === 'intercooler');
-                  return (
-                    <div
-                      key={part.id}
-                      className="p-2.5 bg-[#090b18] border border-[#2a3355] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                    >
-                      <div className="space-y-1">
-                        <div className="text-[9px] text-white font-bold">
-                          {part.icon} {part.name}{' '}
-                          <span className="text-[#00ff88] ml-1">${part.price.toLocaleString()}</span>
-                        </div>
-                        <div className="text-[7px] text-[#aaa] leading-relaxed">{part.description}</div>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={alreadyOwned}
-                        onClick={() =>
-                          handleTutorialBuyPart(tuneCar.id, part, TUTORIAL_SHOPS[selectedShopIdx].brand)
-                        }
-                        className="retro-btn text-[7px] py-1.5 px-3 flex-shrink-0"
-                        style={{
-                          backgroundColor: alreadyOwned ? '#1a2e1a' : needsIc ? '#2a1218' : '#002b18',
-                          border: `2px solid ${alreadyOwned ? '#44aa44' : needsIc ? '#ff5566' : '#00ff88'}`,
-                          color: alreadyOwned ? '#77cc77' : needsIc ? '#ff8899' : '#00ff88',
-                        }}
-                      >
-                        {alreadyOwned ? '✔ УСТАНОВЛЕНО' : needsIc ? '🔒 НУЖЕН ИНТЕРКУЛЕР' : 'КУПИТЬ'}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex justify-between">
-            <button
-              type="button"
-              onClick={() => setStep(0)}
-              className="retro-btn text-[8px] py-1.5 px-3"
-              style={{ backgroundColor: '#1a1a2e', border: '2px solid #666', color: '#ccc' }}
-            >
-              ← ШАГ 1
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playEffect('menu');
-                setStep(2);
-              }}
-              className="retro-btn text-[9px] py-2 px-5"
-              style={{ backgroundColor: '#00331c', border: '2px solid #00ff88', color: '#00ff88' }}
-            >
-              ДАЛЕЕ: ВТОРНИК (ГОНКИ И ТУРНИР) →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════════════════════════
-          ШАГ 2: ВТОРНИК — ГОРОДСКИЕ СОСТЯЗАНИЯ (БЕЗ АВТОСПОРТА) И ТУРНИР
-         ════════════════════════════════════════════════════════════════════ */}
-      {step === 2 && (
-        <div className="space-y-3">
-          {/* Турнирный блок */}
-          <div className="pixel-card p-3.5 space-y-2.5 border-[#aa44ff]" style={{ borderWidth: '2px' }}>
-            <h3 className="text-[10px] text-[#cc88ff]">
-              🏆 ТУРНИР НЕДЕЛИ (ПРОВОДИТСЯ РАЗ В 4 ИГРОВЫХ ГОДА, ВТ → ЧТ → СБ)
-            </h3>
-            <p className="text-[#ccc] leading-relaxed">
-              На Турнир допускаются <b>ТОЛЬКО машины с меткой «Автоспорт»</b>, и записаться можно <b>строго до 22:00 вторника</b>!
-              Отправленная машина уезжает на все 3 участка (Вт, Чт, Сб) — всю неделю она скрыта из гаража, её нельзя тюнинговать и ставить в обычные гонки, а вернётся она с призами в субботу вечером.
-            </p>
-            {(() => {
-              const sportCar = cars.find((c) => c.id === 'tut-car-sport')!;
-              return tournamentJoined ? (
-                <div className="p-2 bg-[#1e0933] border border-[#aa44ff] text-[#dd99ff] font-bold">
-                  ✔ {sportCar.name} отправлена на Турнир! Обрати внимание на счётчик сверху: в гараже осталось {activeCars.length} авто до субботы.
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playEffect('race-entry');
-                    setTournamentJoined(true);
-                    setCars((prev) =>
-                      prev.map((c) => (c.id === 'tut-car-sport' ? { ...c, lockedForTournament: true } : c)),
-                    );
-                    if (tuesdayCarId === 'tut-car-sport') setTuesdayCarId(null);
-                    setFeedback({
-                      type: 'ok',
-                      text: `🏆 ${sportCar.name} уехала на 3 участка Турнира до субботы!`,
-                    });
-                  }}
-                  className="retro-btn text-[8px] py-1.5 px-3"
-                  style={{ backgroundColor: '#240b3d', border: '2px solid #bb55ff', color: '#dd99ff' }}
-                >
-                  🏆 ОТПРАВИТЬ «{sportCar.name}» (АВТОСПОРТ) НА ТУРНИР
-                </button>
-              );
-            })()}
-          </div>
-
-          {/* Городская гонка Вторника */}
-          <div className="pixel-card p-3.5 space-y-2.5 border-[#ffdd00]" style={{ borderWidth: '2px' }}>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-[10px] text-[#ffdd00]">🏙️ ШАГ 3 ИЗ 8 — ВТОРНИК: ГОРОДСКИЕ СОСТЯЗАНИЯ</h3>
-              <span className="px-2 py-0.5 bg-[#330000] border border-[#ff4444] text-[#ff6666] font-bold text-[8px]">
-                ⛔ не допускается автоспорт
-              </span>
-            </div>
-            <p className="text-[#ccc] leading-relaxed">
-              Денежные призы во вторник скромнее, но <b>игнорировать вторник нельзя</b>: за победу и даже за участие начисляются драгоценные <b>победные очки 🏆</b>! Попробуй нажать на машину с меткой «Автоспорт», а затем выбери обычную машину:
-            </p>
-
-            <div className="flex flex-wrap gap-2">
-              {cars.map((c) => {
-                const isAutosport = c.tags?.some((t) => t.toLowerCase() === 'автоспорт');
-                const eff = getEffectiveStats(c);
-                const selected = tuesdayCarId === c.id;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => {
-                      if (c.lockedForTournament) {
-                        playEffect('buy-fail');
-                        setFeedback({ type: 'warn', text: 'Эта машина уже уехала на Турнир до субботы!' });
-                        return;
-                      }
-                      if (isAutosport) {
-                        playEffect('buy-fail');
-                        setFeedback({
-                          type: 'err',
-                          text: `⛔ ЗАПРЕЩЕНО ПРАВИЛАМИ ВТОРНИКА: у «${c.name}» есть метка «Автоспорт»! На Городские состязания допускаются только гражданские авто (а Автоспорт поедет в Четверг, Субботу или на Турнир).`,
-                        });
-                        return;
-                      }
-                      playEffect('race-entry');
-                      setTuesdayCarId(c.id);
-                      setFeedback({ type: 'ok', text: `✔ ${c.name} заявлена на ${TUESDAY_TRACK.name}!` });
-                    }}
-                    className="p-2 border text-left"
-                    style={{
-                      backgroundColor: selected ? '#0a2b18' : isAutosport ? '#260b0e' : '#0f1226',
-                      borderColor: selected ? '#00ff88' : isAutosport ? '#ff4444' : '#3a4477',
-                    }}
-                  >
-                    <div className="font-bold text-white">
-                      {selected ? '✔ ' : isAutosport ? '⛔ ' : '🏎️ '}
-                      {c.name}
-                    </div>
-                    <div className="text-[7px] text-[#aaa] mt-0.5">
-                      {eff.power} лс · Разгон {eff.acceleration}с{' '}
-                      {isAutosport && <span className="text-[#ff6666]">· [АВТОСПОРТ]</span>}
-                      {c.lockedForTournament && <span className="text-[#cc88ff]">· [НА ТУРНИРЕ]</span>}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {tuesdayCarId && !tuesdayResults && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {screen !== 'MENU' && screen !== 'RACE_RESULTS' && (
               <button
                 type="button"
-                onClick={() => {
-                  const chosen = cars.find((c) => c.id === tuesdayCarId);
-                  if (!chosen) return;
-                  playEffect('race-entry');
-                  const res = simulateRace([chosen], TUESDAY_TRACK, 'SUNNY', true, [
-                    { place: 1, money: 4500, points: 5, prizes: 0 },
-                    { place: 2, money: 3000, points: 3, prizes: 0 },
-                    { place: 3, money: 2000, points: 2, prizes: 0 },
-                    { place: 4, money: 1000, points: 1, prizes: 0 },
-                  ]);
-                  setTuesdayResults(res);
-                  const mine = res.find((r) => r.carId === chosen.id);
-                  if (mine) {
-                    setMoney((m) => m + mine.earnings);
-                    setPoints((p) => p + mine.points);
-                  }
-                }}
-                className="retro-btn text-[8px] py-2 px-4"
-                style={{ backgroundColor: '#002c1e', border: '2px solid #00ffaa', color: '#00ffaa' }}
+                onClick={() => openScreen('MENU')}
+                className="retro-btn text-[8px] py-1 px-2.5"
+                style={{ backgroundColor: '#1a1a2e', border: '2px solid #ffaa00', color: '#ffaa00' }}
               >
-                ▶ СИМУЛИРОВАТЬ 22:00 МСК — ЗАПУСТИТЬ ГОНКУ ВТОРНИКА!
+                ← В МЕНЮ КОМНАТЫ
               </button>
             )}
-
-            {tuesdayResults && (
-              <div className="p-2.5 bg-[#081520] border border-[#00aa88] space-y-1">
-                <div className="text-[8px] text-[#00ffaa] font-bold">🏁 ФИНИШ ГОРОДСКОГО ДРЭГА:</div>
-                {tuesdayResults.map((r) => (
-                  <div
-                    key={r.carId}
-                    className="flex justify-between text-[8px] py-0.5"
-                    style={{ color: r.carId === tuesdayCarId ? '#ffdd00' : '#aaa' }}
-                  >
-                    <span>
-                      #{r.position} {r.carName} {r.carId === tuesdayCarId ? ' (ВЫ)' : ''}
-                    </span>
-                    <span>
-                      {r.time.toFixed(2)} сек · +${r.earnings.toLocaleString()} · +{r.points} очк.
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex justify-between">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="retro-btn text-[8px] py-1.5 px-3"
-              style={{ backgroundColor: '#1a1a2e', border: '2px solid #666', color: '#ccc' }}
-            >
-              ← ШАГ 2
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playEffect('menu');
-                setStep(3);
-              }}
-              className="retro-btn text-[9px] py-2 px-5"
-              style={{ backgroundColor: '#00331c', border: '2px solid #00ff88', color: '#00ff88' }}
-            >
-              ДАЛЕЕ: СРЕДА–ЧЕТВЕРГ (ДОЖДЬ И ШИНЫ) →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════════════════════════
-          ШАГ 3: СРЕДА И ЧЕТВЕРГ — ОСАДКИ 25%, ТАБЛИЦА ШИН И НАЦИОНАЛЬНЫЕ ГОНКИ
-         ════════════════════════════════════════════════════════════════════ */}
-      {step === 3 && (
-        <div className="space-y-3">
-          <div className="pixel-card p-3.5 space-y-2.5 border-[#33bbff]" style={{ borderWidth: '2px' }}>
-            <h3 className="text-[10px] text-[#55ccff]">
-              🌧️ ШАГ 4 ИЗ 8 — ЧЕТВЕРГ: НАЦИОНАЛЬНЫЕ ГОНКИ + ОСАДКИ (ШАНС ДОЖДЯ 25%)
-            </h3>
-            <p className="text-[#ccc] leading-relaxed">
-              В Четверг призы и очки выше, и сюда <b>уже допускаются машины «Автоспорт»</b>. Но с вероятностью <b>25%</b> идёт дождь!
-              Посмотри на полную таблицу поведения шин в дождь — на тяжёлых покрытиях машина на <b>Сликах (`С`) вообще НЕ СТАРТУЕТ</b>:
-            </p>
-
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-[7px]">
-                <thead>
-                  <tr className="bg-[#11182c] text-[#99bbff]">
-                    <th className="border border-[#2a3555] p-1.5 text-left">Покрытие в дождь</th>
-                    <th className="border border-[#2a3555] p-1.5">Универс. (У)</th>
-                    <th className="border border-[#2a3555] p-1.5">Гоночные (Г)</th>
-                    <th className="border border-[#2a3555] p-1.5">Внедор. (В)</th>
-                    <th className="border border-[#2a3555] p-1.5">Слики (С)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="border border-[#222] p-1.5">Песок / Болото</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff8888]">−10П −10У +0.5с</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff5555]">−15П −20У +1с</td>
-                    <td className="border border-[#222] p-1.5 text-[#44ff44] font-bold">без штрафа</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff3344] font-bold">⛔ НЕ ЕДЕТ</td>
-                  </tr>
-                  <tr>
-                    <td className="border border-[#222] p-1.5">Снег / Лёд / Полигон</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff8888]">−15П −20У +1с</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff5555]">−20П −25У +1.5с</td>
-                    <td className="border border-[#222] p-1.5 text-[#44ff44] font-bold">без штрафа</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff3344] font-bold">⛔ НЕ ЕДЕТ</td>
-                  </tr>
-                  <tr className="bg-[#1b1506]">
-                    <td className="border border-[#222] p-1.5 font-bold text-[#ffdd55]">▶ Грунтовка / Мотокросс</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff8888]">−10П −5У</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff5555]">−15П −10У</td>
-                    <td className="border border-[#222] p-1.5 text-[#44ff44] font-bold">без штрафа</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff3344] font-bold">⛔ НЕ ЕДЕТ</td>
-                  </tr>
-                  <tr>
-                    <td className="border border-[#222] p-1.5">Сельская дорога / Лес</td>
-                    <td className="border border-[#222] p-1.5 text-[#ffaa66]">−5П</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff5555]">−15У −5П +0.5с</td>
-                    <td className="border border-[#222] p-1.5 text-[#ffdd55]">−5У</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff4444]">−30У −10П +1.5с</td>
-                  </tr>
-                  <tr>
-                    <td className="border border-[#222] p-1.5">Асфальт (остальные)</td>
-                    <td className="border border-[#222] p-1.5 text-[#44ff44] font-bold">без штрафа</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff8888]">−20У</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff8888]">−15У +1с</td>
-                    <td className="border border-[#222] p-1.5 text-[#ff4444]">−30У +1с</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            {/* Живой эксперимент с шинами в дождь */}
-            {(() => {
-              const rallyCar = cars.find((c) => c.id === 'tut-car-rally')!;
-              const tirePart = rallyCar.installedParts.find((p) => p.slot === 'tires');
-              const hasSlicks = tirePart?.name.toLowerCase().includes('слик') || rallyCar.roadType === 'С';
-              return (
-                <div className="p-3 bg-[#0a1022] border border-[#336699] space-y-2">
-                  <div className="text-[9px] text-white font-bold">
-                    🧪 ЭКСПЕРИМЕНТ: Трасса «{THURSDAY_RAIN_TRACK.name}» · Погода: <span className="text-[#55ccff]">🌧️ ДОЖДЬ</span>
-                  </div>
-                  <div className="text-[8px] text-[#ccc]">
-                    Машина: <b>{rallyCar.name}</b> · Сейчас установлены:{' '}
-                    <b style={{ color: hasSlicks ? '#ff5566' : '#00ff88' }}>
-                      {hasSlicks ? '🛞 СЛИКИ (С) — ОПАСНО!' : '🛞 ВНЕДОРОЖНЫЕ ШИНЫ (В) — ИДЕАЛЬНО!'}
-                    </b>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playEffect('buy-part');
-                        setThursdayResults(null);
-                        setCars((prev) =>
-                          prev.map((c) =>
-                            c.id === 'tut-car-rally'
-                              ? {
-                                  ...c,
-                                  roadType: hasSlicks ? 'В' : 'С',
-                                  installedParts: [
-                                    hasSlicks
-                                      ? TUTORIAL_SHOPS[1].parts[0]
-                                      : {
-                                          id: 'tut-pre-slicks',
-                                          name: 'Шины Слики 1',
-                                          slot: 'tires',
-                                          price: 900,
-                                          icon: '🛞',
-                                          boosts: { handling: 18, accelerationPct: 5, offroad: -25 },
-                                        },
-                                  ],
-                                }
-                              : c,
-                          ),
-                        );
-                      }}
-                      className="retro-btn text-[8px] py-1.5 px-3"
-                      style={{ backgroundColor: '#1a2238', border: '2px solid #66aaff', color: '#99ccff' }}
-                    >
-                      {hasSlicks ? '🔧 ПЕРЕОБУТЬ НА ВНЕДОРОЖНЫЕ ШИНЫ (В)' : '🔧 ВЕРНУТЬ СЛИКИ (ДЛЯ ТЕСТА ПРОВАЛА)'}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playEffect('race-entry');
-                        const res = simulateRace([rallyCar], THURSDAY_RAIN_TRACK, 'RAIN', true, [
-                          { place: 1, money: 7000, points: 8, prizes: 0 },
-                          { place: 2, money: 4500, points: 5, prizes: 0 },
-                          { place: 3, money: 2500, points: 3, prizes: 0 },
-                        ]);
-                        setThursdayResults(res);
-                        const mine = res.find((r) => r.carId === rallyCar.id);
-                        if (mine && !mine.didNotStart) {
-                          setMoney((m) => m + mine.earnings);
-                          setPoints((p) => p + mine.points);
-                        }
-                      }}
-                      className="retro-btn text-[8px] py-1.5 px-4"
-                      style={{ backgroundColor: '#002c1e', border: '2px solid #00ffaa', color: '#00ffaa' }}
-                    >
-                      ▶ ЗАПУСТИТЬ ДОЖДЕВУЮ ГОНКУ!
-                    </button>
-                  </div>
-
-                  {thursdayResults && (
-                    <div className="p-2.5 bg-[#070d18] border border-[#2a4466] space-y-1">
-                      {thursdayResults.map((r) => (
-                        <div
-                          key={r.carId}
-                          className="flex justify-between text-[8px] py-0.5"
-                          style={{
-                            color: r.didNotStart ? '#ff4455' : r.carId === rallyCar.id ? '#00ff88' : '#aaa',
-                          }}
-                        >
-                          <span>
-                            #{r.position} {r.carName} {r.carId === rallyCar.id ? ' (ВЫ)' : ''} [шины {r.tireType}]
-                            {r.rainAffected ? ' 🌧️ штраф' : ''}
-                          </span>
-                          <span>
-                            {r.didNotStart
-                              ? '⛔ НЕ СТАРТОВАЛ (Слики в дождь на грунте — $0 / 0 очк.)'
-                              : `${Math.floor(r.time / 60)}м ${Math.round(r.time % 60)}с · +$${r.earnings.toLocaleString()} · +${r.points} очк.`}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-          </div>
-
-          <div className="flex justify-between">
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="retro-btn text-[8px] py-1.5 px-3"
-              style={{ backgroundColor: '#1a1a2e', border: '2px solid #666', color: '#ccc' }}
-            >
-              ← ШАГ 3
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playEffect('menu');
-                setStep(4);
-              }}
-              className="retro-btn text-[9px] py-2 px-5"
-              style={{ backgroundColor: '#00331c', border: '2px solid #00ff88', color: '#00ff88' }}
-            >
-              ДАЛЕЕ: СУББОТА (МИРОВАЯ СЕРИЯ) →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════════════════════════
-          ШАГ 4: СУББОТА — МИРОВАЯ СЕРИЯ (3 ЗАЕЗДА ПО ОЧЕРЕДИ + КАТЕГОРИИ I..VII)
-         ════════════════════════════════════════════════════════════════════ */}
-      {step === 4 && (
-        <div className="space-y-3">
-          <div className="pixel-card p-3.5 space-y-2.5 border-[#ff4444]" style={{ borderWidth: '2px' }}>
-            <h3 className="text-[10px] text-[#ff6666]">
-              🌍 ШАГ 5 ИЗ 8 — СУББОТА: МИРОВАЯ СЕРИЯ (ГЛАВНЫЙ ДЕНЬ НЕДЕЛИ!)
-            </h3>
-            <p className="text-[#ccc] leading-relaxed">
-              Супер-особенность Субботы: заезды Мировой Серии проходят <b>НЕ одновременно, а по очереди</b> — поэтому{' '}
-              <b className="text-[#00ff88]">одну и ту же лучшую машину можно заявить сразу на все 3 заезда</b>!
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[8px] leading-relaxed">
-              <div className="p-2.5 bg-[#1a1505] border border-[#ffdd00] space-y-1.5">
-                <div className="text-[#ffdd00] font-bold">1) 💰 ПЛАТНАЯ ГОНКА (ВЗНОС $1,000)</div>
-                <p className="text-[#ccc]">
-                  Очки чемпионата тут <b>не дают</b>, зато за 1-е место можно сорвать до <b>$11,000</b>! Но занявший{' '}
-                  <b>последнее место не получает ничего ($0)</b> — всегда проверяй гаражи конкурентов во вкладке «СОПЕРНИКИ».
-                </p>
-                <label className="flex items-center gap-1.5 text-[#ffdd88] cursor-pointer pt-1">
-                  <input
-                    type="checkbox"
-                    checked={joinPaidRace}
-                    onChange={(e) => setJoinPaidRace(e.target.checked)}
-                  />
-                  <span>Участвовать (взнос $1,000)</span>
-                </label>
-              </div>
-
-              <div className="p-2.5 bg-[#1a0926] border border-[#aa44ff] space-y-1.5">
-                <div className="text-[#cc88ff] font-bold">2) 🎁 БОНУСНАЯ (ПРИЗОВАЯ) ГОНКА</div>
-                <p className="text-[#ccc]">
-                  Даёт деньги + <b>уникальные призы на Склад</b>: редкие запчасти на уровень выше открытых магазинов или купон{' '}
-                  <b>скидки −15% в Автосалон</b> (купоны одного салона суммируются!).
-                </p>
-                <label className="flex items-center gap-1.5 text-[#ddaaee] cursor-pointer pt-1">
-                  <input
-                    type="checkbox"
-                    checked={joinBonusRace}
-                    onChange={(e) => setJoinBonusRace(e.target.checked)}
-                  />
-                  <span>Заявить лучшую машину</span>
-                </label>
-              </div>
-
-              <div className="p-2.5 bg-[#22090d] border border-[#ff4455] space-y-1.5">
-                <div className="text-[#ff7788] font-bold">3) 🏆 ГЛАВНАЯ ГОНКА (ПО КАТЕГОРИЯМ I–VII)</div>
-                <p className="text-[#ccc]">
-                  Гонка делится на 7 лиг мощности ({POWER_CATEGORIES.map((c, i) => `${POWER_CATEGORY_ROMAN[i]}: ${c.label}`).join(' · ')}).
-                  Если подходят несколько твоих машин из <b>РАЗНЫХ категорий</b> — заявляй все! Главное с понедельника развести их по разным категориям, чтобы они не отбирали призы друг у друга.
-                </p>
-              </div>
-            </div>
-
-            {/* Показываем распределение машин игрока по категориям */}
-            <div className="p-2.5 bg-[#0a0d1c] border border-[#2a3355] space-y-1">
-              <div className="text-[8px] text-[#00ddff] font-bold">ВАШИ МАШИНЫ ДЛЯ ГЛАВНОЙ ГОНКИ СУББОТЫ:</div>
-              {activeCars.map((c) => {
-                const eff = getEffectiveStats(c);
-                const catIdx = getPowerCategoryIndex(eff.power);
-                return (
-                  <div key={c.id} className="text-[8px] text-[#ddd]">
-                    • <b>{c.name}</b> → Категория <b className="text-[#ffdd00]">{POWER_CATEGORY_ROMAN[catIdx]}</b> ({POWER_CATEGORIES[catIdx].label}, сейчас {eff.power} лс)
-                  </div>
-                );
-              })}
-            </div>
-
-            {!saturdayDone ? (
-              <button
-                type="button"
-                onClick={() => {
-                  playEffect('race-entry');
-                  const bestCar = activeCars[0] || cars[0];
-                  const res = simulateRace([bestCar], SATURDAY_MAIN_TRACK, 'SUNNY', true);
-                  const place = res.find((r) => r.carId === bestCar.id)?.position || 1;
-                  const paidNet = joinPaidRace ? 8000 - 1000 : 0;
-                  const bonusMoney = joinBonusRace ? 6000 : 0;
-                  const mainMoney = 9000;
-                  const mainPts = place === 1 ? 10 : 7;
-                  const tournMoney = tournamentJoined ? 10000 : 0;
-                  const tournPts = tournamentJoined ? 8 : 0;
-
-                  setMoney((m) => m + paidNet + bonusMoney + mainMoney + tournMoney);
-                  setPoints((p) => p + mainPts + tournPts);
-                  setHasDiscountCoupon(true);
-                  setHasPrizePart(true);
-                  setSaturdayDone(true);
-                  // Возвращаем машину с турнира вечером субботы!
-                  setCars((prev) => prev.map((c) => ({ ...c, lockedForTournament: false })));
-                  setFeedback({
-                    type: 'ok',
-                    text: `🎉 Суббота завершена! Вы получили призовые за заезды, на Склад упали купон «Скидка −15% — АЛЬФА» и призовая деталь Tier-2${tournamentJoined ? ', а ваша машина Автоспорт вернулась с Турнира с призом +$10,000 и +8 очк.' : ''}!`,
-                  });
-                }}
-                className="retro-btn text-[8px] py-2 px-4"
-                style={{ backgroundColor: '#002c1e', border: '2px solid #00ffaa', color: '#00ffaa' }}
-              >
-                ▶ ПРОЕХАТЬ МИРОВУЮ СЕРИЮ (22:00 СУББОТЫ)!
-              </button>
-            ) : (
-              <div className="p-2.5 bg-[#082416] border border-[#00ff88] text-[#66ffbb] space-y-1">
-                <div className="font-bold">✔ ИТОГИ СУББОТЫ НАЧИСЛЕНЫ:</div>
-                <div>• 📦 На Складе теперь лежат: <b>🏷️ Скидка 15% — АЛЬФА</b> и <b>🔧 Призовая деталь (со Склада ставится бесплатно в Гараже или продаётся игрокам в Торговле)</b>.</div>
-                <div>• 🕙 В 22:00 субботы завершился игровой год — открылись воскресные Автосалоны!</div>
-              </div>
-            )}
-          </div>
-
-          <div className="flex justify-between">
-            <button
-              type="button"
-              onClick={() => setStep(3)}
-              className="retro-btn text-[8px] py-1.5 px-3"
-              style={{ backgroundColor: '#1a1a2e', border: '2px solid #666', color: '#ccc' }}
-            >
-              ← ШАГ 4
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playEffect('menu');
-                setStep(5);
-              }}
-              className="retro-btn text-[9px] py-2 px-5"
-              style={{ backgroundColor: '#00331c', border: '2px solid #00ff88', color: '#00ff88' }}
-            >
-              ДАЛЕЕ: ВОСКРЕСЕНЬЕ (АВТОСАЛОНЫ) →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════════════════════════
-          ШАГ 5: ВОСКРЕСЕНЬЕ — ПОДДЕРЖКА ОТСТАЮЩИХ, АВТОСАЛОНЫ И ЦЕНЫ Б/У АВТО
-         ════════════════════════════════════════════════════════════════════ */}
-      {step === 5 && (
-        <div className="space-y-3">
-          {/* Поддержка отстающих */}
-          <div className="pixel-card p-3.5 space-y-2 border-[#00ffaa]" style={{ borderWidth: '2px' }}>
-            <h3 className="text-[10px] text-[#00ffaa]">🤝 ПОДДЕРЖКА ОТСТАЮЩИХ (СРАБАТЫВАЕТ В НАЧАЛЕ ЭТАПА)</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[8px] leading-relaxed">
-              <div className="p-2 bg-[#0a1a14] border border-[#1f553f] text-[#ccc]">
-                1️⃣ Игрок на <b>последнем месте</b> в турнирной таблице автоматически получает утешительные{' '}
-                <b className="text-[#00ff88]">+$10,000</b> от спонсоров.
-              </div>
-              <div className="p-2 bg-[#0a1a14] border border-[#1f553f] text-[#ccc]">
-                2️⃣ Если один и тот же лидер держит <b>1-е место 2 и более этапов подряд</b>, он выплачивает благотворительность:{' '}
-                <b className="text-[#00ff88]">$4,000</b> последнему игроку и <b className="text-[#00ff88]">$2,500</b> предпоследнему!
-              </div>
-            </div>
-            {!catchupClaimed && (
-              <button
-                type="button"
-                onClick={() => {
-                  playEffect('buy-car');
-                  setCatchupClaimed(true);
-                  setMoney((m) => m + 10000);
-                  setFeedback({ type: 'ok', text: '🤝 Начислена учебная спонсорская помощь +$10,000 для закупки в Автосалоне!' });
-                }}
-                className="retro-btn text-[7px] py-1 px-3"
-                style={{ backgroundColor: '#072b18', border: '1px solid #00ff88', color: '#55ffaa' }}
-              >
-                💰 ПРОТЕСТИРОВАТЬ СПОНСОРСКУЮ ВЫПЛАТУ (+$10,000)
-              </button>
-            )}
-          </div>
-
-          {/* Автосалоны */}
-          <div className="pixel-card p-3.5 space-y-2.5 border-[#4488ff]" style={{ borderWidth: '2px' }}>
-            <h3 className="text-[10px] text-[#66aaff]">
-              🏪 ШАГ 6 ИЗ 8 — ВОСКРЕСЕНЬЕ (22:00 СБ – 22:00 ВС): АВТОСАЛОНЫ И Б/У ЦЕНЫ
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[8px] leading-relaxed">
-              <div className="p-2 bg-[#0b1024] border border-[#2a3866]">
-                <b className="text-[#ffdd00]">📊 ДОСТУП ПО РЕЙТИНГУ:</b>
-                <p className="text-[#ccc] mt-0.5">
-                  <b>1-е место</b> в таблице может зайти только в <b>1 салон</b> из 4 (АЛЬФА/БЕТА/ГАММА/ДЕЛЬТА). Середина — в <b>2–3 салона</b>. Последние места — во <b>все 4 салона</b>! *(Среди недели купить авто в салоне нельзя).*
-                </p>
-              </div>
-              <div className="p-2 bg-[#0b1024] border border-[#2a3866]">
-                <b className="text-[#ff8844]">🔥 РЕДКОСТЬ И ДЕФИЦИТ:</b>
-                <p className="text-[#ccc] mt-0.5">
-                  Запас моделей общий на всю комнату! Редкость <b>1★ = 5 шт.</b>, <b>2★ = 4 шт.</b>, <b>3★ = 3 шт.</b>,{' '}
-                  <b>4★ = 2 шт.</b>, а <b>5★ = всего 1 шт.!</b> Продать машину в банк в день покупки <b>запрещено</b> (защита от искусственного дефицита).
-                </p>
-              </div>
-              <div className="p-2 bg-[#0b1024] border border-[#2a3866]">
-                <b className="text-[#44ff88]">📈 ЦЕНЫ Б/У АВТО (КАЖДЫЕ 2 ГОДА):</b>
-                <p className="text-[#ccc] mt-0.5">
-                  <b>Р1:</b> −$600 (до 50% цены) · <b>Р2:</b> −$300 (до 50%) · <b>Р3:</b> без изменений ·{' '}
-                  <b>Р4:</b> <span className="text-[#44ff44]">+$500</span> · <b>Р5:</b> <span className="text-[#44ff44]">+$1,000</span>! Редкие авто растут в цене, но старые эпохи ещё понадобятся на будущих трассах!
-                </p>
-              </div>
-            </div>
-
-            {/* Покупка авто в учебном салоне со скидкой 15% */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-              {sundayDealerCars.map((car) => {
-                const discounted = hasDiscountCoupon ? Math.round(car.price * 0.85) : car.price;
-                const bought = boughtSundayCarId === car.id;
-                return (
-                  <div key={car.id} className="p-2.5 bg-[#090c1a] border border-[#2a3555] space-y-2">
-                    <div className="w-full aspect-[2/1] bg-black overflow-hidden border border-[#222]">
-                      <CarImage car={car} className="w-full h-full object-cover" />
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-white font-bold">{car.name}</span>
-                      <span className="text-[7px] text-[#ffaa00]">
-                        Редкость {car.rarity}★ (наличие {bought ? car.quantity - 1 : car.quantity})
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        {hasDiscountCoupon ? (
-                          <>
-                            <span className="line-through text-[#777] mr-1">${car.price.toLocaleString()}</span>
-                            <span className="text-[#00ff88] font-bold">${discounted.toLocaleString()} (−15%)</span>
-                          </>
-                        ) : (
-                          <span className="text-[#00ff88] font-bold">${car.price.toLocaleString()}</span>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        disabled={bought || money < discounted}
-                        onClick={() => {
-                          playEffect('buy-car');
-                          setBoughtSundayCarId(car.id);
-                          setMoney((m) => m - discounted);
-                          setHasDiscountCoupon(false);
-                          setCars((prev) => [...prev, { ...car, purchaseDay: 10 }]);
-                          setFeedback({
-                            type: 'ok',
-                            text: `🚗 Куплена ${car.name} за $${discounted.toLocaleString()}! В этот же день сдать её в банк нельзя — только со следующего дня.`,
-                          });
-                        }}
-                        className="retro-btn text-[7px] py-1 px-2.5"
-                        style={{
-                          backgroundColor: bought ? '#1a2e1a' : '#002b18',
-                          border: `1px solid ${bought ? '#44aa44' : '#00ff88'}`,
-                          color: bought ? '#77cc77' : '#00ff88',
-                        }}
-                      >
-                        {bought ? '✔ В ГАРАЖЕ' : 'КУПИТЬ'}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex justify-between">
-            <button
-              type="button"
-              onClick={() => setStep(4)}
-              className="retro-btn text-[8px] py-1.5 px-3"
-              style={{ backgroundColor: '#1a1a2e', border: '2px solid #666', color: '#ccc' }}
-            >
-              ← ШАГ 5
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playEffect('menu');
-                setStep(6);
-              }}
-              className="retro-btn text-[9px] py-2 px-5"
-              style={{ backgroundColor: '#00331c', border: '2px solid #00ff88', color: '#00ff88' }}
-            >
-              ДАЛЕЕ: ТОРГОВЛЯ И 11 ДОСТИЖЕНИЙ →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════════════════════════
-          ШАГ 6: ТОРГОВЛЯ МЕЖДУ ИГРОКАМИ И 11 ДОСТИЖЕНИЙ (+$10,000 ПЕРВОМУ)
-         ════════════════════════════════════════════════════════════════════ */}
-      {step === 6 && (
-        <div className="space-y-3">
-          {/* Торговля */}
-          <div className="pixel-card p-3.5 space-y-2 border-[#ffbb33]" style={{ borderWidth: '2px' }}>
-            <h3 className="text-[10px] text-[#ffdd55]">🤝 ШАГ 7 ИЗ 8 — ТОРГОВЛЯ МЕЖДУ ИГРОКАМИ</h3>
-            <p className="text-[#ccc] leading-relaxed">
-              Во вкладке <b>«🤝 ТОРГОВЛЯ»</b> можно выбрать любую свою машину (кроме уехавшей на Турнир) или призовую деталь со Склада, назначить свою цену и выставить на продажу (или снять с продажи в любой момент).
-              У всех соперников сразу загорается мигающая кнопка <b>ТОРГОВЛЯ</b> с вариантами: <b>Купить</b>, <b>Отказаться</b> или <b>Пока не интересно</b>.
-            </p>
-            {!tradeDemoSold ? (
-              <button
-                type="button"
-                onClick={() => {
-                  playEffect('buy-car');
-                  setTradeDemoSold(true);
-                  setHasPrizePart(false);
-                  setMoney((m) => m + 3500);
-                  setFeedback({
-                    type: 'ok',
-                    text: '🤝 Соперник купил вашу призовую деталь со Склада за $3,500! Деньги мгновенно зачислены на баланс, а деталь ушла на склад покупателю.',
-                  });
-                }}
-                className="retro-btn text-[8px] py-1.5 px-3"
-                style={{ backgroundColor: '#2a1f06', border: '2px solid #ffdd44', color: '#ffee88' }}
-              >
-                🤝 ПРОТЕСТИРОВАТЬ ПРОДАЖУ ПРИЗОВОЙ ДЕТАЛИ СОПЕРНИКУ (+$3,500)
-              </button>
-            ) : (
-              <div className="text-[#66ffbb] font-bold">
-                ✔ Сделка проведена (+$3,500)! {hasPrizePart ? '' : 'Деталь передана покупателю.'}
-              </div>
-            )}
-          </div>
-
-          {/* 11 Достижений */}
-          <div className="pixel-card p-3.5 space-y-2.5 border-[#ff5577]" style={{ borderWidth: '2px' }}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[10px] text-[#ff88aa]">
-                🏆 11 ДОСТИЖЕНИЙ — НАГРАДА +${ACHIEVEMENT_REWARD.toLocaleString()} ТОЛЬКО ПЕРВОМУ!
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAllAchievements((v) => !v)}
-                className="retro-btn text-[7px] py-1 px-2.5"
-                style={{ backgroundColor: '#1a1428', border: '1px solid #ff77aa', color: '#ffaacc' }}
-              >
-                {showAllAchievements ? 'СКРЫТЬ ПОЛНЫЙ СПИСОК' : '📋 ПОКАЗАТЬ ВСЕ 11 ДОСТИЖЕНИЙ'}
-              </button>
-            </div>
-            <p className="text-[#ccc] leading-relaxed">
-              Каждое достижение даёт <b>+${ACHIEVEMENT_REWARD.toLocaleString()}</b> строго <b>ОДНОМУ игроку</b> — первому, кто выполнит минимальное условие!
-              Оповещение всплывает у всех в комнате (даже если кто-то зашёл позже), а в «Правилах → Достижения» оно навсегда становится <b className="text-[#ff5555]">КРАСНЫМ</b> — остальным стараться ради него уже не нужно (даже если победитель потом продаст эти машины, приз у него остаётся).
-            </p>
-
-            {!achievementDemoClaimed ? (
-              <button
-                type="button"
-                onClick={() => {
-                  playEffect('buy-car');
-                  setAchievementDemoClaimed(true);
-                  setMoney((m) => m + ACHIEVEMENT_REWARD);
-                  setFeedback({
-                    type: 'ok',
-                    text: `🏆 ВЫ ПЕРВЫМ ВЫПОЛНИЛИ ДОСТИЖЕНИЕ «Французский Щекотальщик» (2 Diamant + 2 Traxion)! +$${ACHIEVEMENT_REWARD.toLocaleString()} начислено, достижение стало КРАСНЫМ для остальных игроков!`,
-                  });
-                }}
-                className="retro-btn text-[8px] py-1.5 px-3"
-                style={{ backgroundColor: '#072b18', border: '2px solid #00ff88', color: '#55ffaa' }}
-              >
-                🏆 СИМУЛИРОВАТЬ ПОЛУЧЕНИЕ ДОСТИЖЕНИЯ (+$10,000)
-              </button>
-            ) : (
-              <div className="p-2 bg-[#2a0b0b] border-2 border-[#ff4444] flex items-center justify-between">
-                <span className="text-[#ff7777] font-bold">🥖 1. Французский Щекотальщик — 2 Diamant и 2 Traxion</span>
-                <span className="px-2 py-0.5 text-[7px] bg-[#3a0d0d] border border-[#ff4444] text-[#ff9999] font-bold">
-                  🔴 ПОЛУЧЕНО ПЕРВЫМ (ЗАКРЫТО ДЛЯ ДРУГИХ)
-                </span>
-              </div>
-            )}
-
-            {showAllAchievements && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 pt-1">
-                {ACHIEVEMENTS.map((ach) => {
-                  const isRed = achievementDemoClaimed && ach.id === 'french_tickler';
-                  return (
-                    <div
-                      key={ach.id}
-                      className="p-2 border text-[7px]"
-                      style={{
-                        backgroundColor: isRed ? '#2a0b0b' : '#0b0d1e',
-                        borderColor: isRed ? '#ff4444' : '#262b4a',
-                      }}
-                    >
-                      <div className="font-bold" style={{ color: isRed ? '#ff7777' : '#ffdd55' }}>
-                        {ach.icon} {ach.num}. {ach.title} {isRed ? '🔴 (ЗАНЯТО)' : '· +$10,000'}
-                      </div>
-                      <div className="text-[#bbb] mt-0.5">{ach.description}</div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className="flex justify-between">
-            <button
-              type="button"
-              onClick={() => setStep(5)}
-              className="retro-btn text-[8px] py-1.5 px-3"
-              style={{ backgroundColor: '#1a1a2e', border: '2px solid #666', color: '#ccc' }}
-            >
-              ← ШАГ 6
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playEffect('menu');
-                setStep(7);
-              }}
-              className="retro-btn text-[9px] py-2 px-5"
-              style={{ backgroundColor: '#00331c', border: '2px solid #00ff88', color: '#00ff88' }}
-            >
-              ДАЛЕЕ: ФИНАЛ ОБУЧЕНИЯ →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════════════════════════════════
-          ШАГ 7: ФИНАЛ ЧЕМПИОНАТА (ПОСЛЕДНИЙ ЗАЕЗД 14 ТРАСС) И ШПАРГАЛКА
-         ════════════════════════════════════════════════════════════════════ */}
-      {step === 7 && (
-        <div className="pixel-card p-4 space-y-3 border-[#00ff88]" style={{ borderWidth: '2px' }}>
-          <h3 className="text-[11px] text-[#00ff88]">
-            🏁 ОБУЧЕНИЕ ПРОЙДЕНО! КАК ЗАКАНЧИВАЕТСЯ ИГРА («ПОСЛЕДНИЙ ЗАЕЗД»)
-          </h3>
-
-          <div className="p-3 bg-[#1c0a12] border border-[#ff4466] text-[8px] leading-relaxed text-[#eee]">
-            <b className="text-[#ff6688]">🔥 ФИНАЛ ПОСЛЕ СЕЗОНА 2022 — «ПОСЛЕДНИЙ ЗАЕЗД» (14 ГОНОК):</b>
-            <p className="mt-1">
-              В конце карьеры наступает особый двухдневный финал: в <b>Воскресенье</b> — финальная закупка запчастей, а в <b>Понедельник</b> — сразу <b>14 финальных трасс</b> с разнообразными требованиями по эпохам, классам и меткам (вот почему выгодно беречь редкие авто старых эпох в гараже!).
-              В финале начисляются только большие победные баллы, после чего проходит церемония награждения и победителю вручается <b>Кубок Чемпиона 🏆</b>!
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[8px] leading-relaxed">
-            <div className="p-2.5 bg-[#0a0e1f] border border-[#2a3555]">
-              <div className="text-[#ffdd00] font-bold mb-1">📌 ГЛАВНАЯ ШПАРГАЛКА НА КАЖДЫЙ ДЕНЬ:</div>
-              <ul className="space-y-1 text-[#ccc]">
-                <li>• <b>До 22:00 МСК</b> успей прокачать машины (Пн/Ср/Пт) или расставить их на гонки (Вт/Чт/Сб).</li>
-                <li>• <b>1 машина = 1 магазин</b> за один день тюнинга; Турбина/Компрессор требуют <b>Интеркулер</b>.</li>
-                <li>• <b>Вторник:</b> ⛔ без метки «Автоспорт», но там же до 22:00 запись «Автоспорта» на <b>Турнир</b>!</li>
-                <li>• <b>Дождь (25%):</b> проверяй погоду — на Сликах по грунту/снегу/песку машина не стартует!</li>
-              </ul>
-            </div>
-            <div className="p-2.5 bg-[#0a0e1f] border border-[#2a3555]">
-              <div className="text-[#00ddff] font-bold mb-1">📌 СУББОТА, ВОСКРЕСЕНЬЕ И ЭКОНОМИКА:</div>
-              <ul className="space-y-1 text-[#ccc]">
-                <li>• <b>Суббота:</b> 1 авто можно на все 3 заезда; в Главной гонке разводи свои авто по разным категориям <b>I–VII</b>.</li>
-                <li>• <b>Воскресенье:</b> единственные сутки для покупки авто в салонах (лидеру — 1 салон, отстающим — до 4).</li>
-                <li>• Редкие авто <b>4★–5★</b> дорожают каждые 2 года, а отстающим помогают спонсоры (<b>+$10,000</b>) и лидер.</li>
-                <li>• Первым закрывай <b>Достижения (+$10,000)</b> и торгуйся с живыми соперниками во вкладке <b>ТОРГОВЛЯ</b>!</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <button
-              type="button"
-              onClick={resetSandbox}
-              className="retro-btn text-[8px] py-1.5 px-3"
-              style={{ backgroundColor: '#221a08', border: '2px solid #ffaa00', color: '#ffcc55' }}
-            >
-              ↺ ПРОЙТИ НЕДЕЛЮ ЗАНОВО
-            </button>
             <button
               type="button"
               onClick={onBack}
-              className="retro-btn text-[9px] py-2 px-6"
-              style={{ backgroundColor: '#00331c', border: '2px solid #00ff88', color: '#00ff88' }}
+              className="retro-btn text-[8px] py-1 px-2.5"
+              style={{ backgroundColor: '#261224', border: '2px solid #ff6688', color: '#ffaacc' }}
             >
-              🏁 ОТЛИЧНО, ВЕРНУТЬСЯ В ИГРУ!
+              ✕ ВЫЙТИ ИЗ ОБУЧЕНИЯ
             </button>
+          </div>
+        </div>
+
+        {/* Быстрая шкала дней недели (ПН..ВС) */}
+        <div className="flex flex-wrap items-center gap-1 mt-1.5">
+          {DAY_PILLS.map((d) => {
+            const active = d.day === currentDay;
+            const done = d.day < currentDay;
+            return (
+              <button
+                key={d.day}
+                type="button"
+                onClick={() => enterDay(d.day)}
+                title={`${d.title} (нажмите, чтобы перейти)`}
+                className="px-2 py-0.5 text-[7px] border cursor-pointer transition-all"
+                style={{
+                  backgroundColor: active ? '#1b2855' : done ? '#0b2618' : '#111325',
+                  borderColor: active ? '#00eeff' : done ? '#00aa55' : '#2c3050',
+                  color: active ? '#ffffff' : done ? '#66ffaa' : '#8890b5',
+                }}
+              >
+                {done ? '✔ ' : ''}
+                {d.short}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={resetTutorial}
+            className="ml-auto px-2 py-0.5 text-[7px] border border-[#444] text-[#aaa] hover:text-white"
+            title="Начать учебную неделю сначала"
+          >
+            ↺ СНАЧАЛА
+          </button>
+        </div>
+      </div>
+
+      {/* 2. Компактная живая плашка интерактивного наставника (скрыта только во время анимации гонки) */}
+      {screen !== 'RACE_RESULTS' && (
+        <div className="max-w-4xl mx-auto px-2.5 pt-2.5">
+          <div
+            className="pixel-card p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+            style={{
+              backgroundColor: '#10182c',
+              borderColor: '#00ddff',
+              borderWidth: '2px',
+              boxShadow: '0 0 16px rgba(0, 221, 255, 0.2)',
+            }}
+          >
+            <div className="space-y-1">
+              <div className="text-[8px] text-[#00eeff] font-bold">🎯 {coach.badge}</div>
+              <div className="text-[8px] sm:text-[9px] text-[#eef6ff] leading-relaxed">{coach.text}</div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 flex-shrink-0">
+              <button
+                type="button"
+                onClick={coach.ctaAction}
+                className="retro-btn text-[8px] py-2 px-3 animate-pulse"
+                style={{
+                  backgroundColor: '#003622',
+                  border: '2px solid #00ff88',
+                  color: '#00ffaa',
+                  boxShadow: '0 0 12px rgba(0, 255, 136, 0.5)',
+                }}
+              >
+                {coach.ctaLabel}
+              </button>
+              {coach.canAdvance && currentDay < 10 && phase !== 'RACE_SETUP' && coach.targetScreen !== 'MENU' && (
+                <button
+                  type="button"
+                  onClick={() => enterDay(currentDay + 1)}
+                  className="retro-btn text-[7px] py-2 px-2.5"
+                  style={{ backgroundColor: '#2b1d00', border: '2px solid #ffaa00', color: '#ffcc44' }}
+                >
+                  ⏩ СЛЕД. ДЕНЬ
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3. БОЕВЫЕ ЭКРАНЫ ИГРЫ */}
+      {screen === 'MENU' && (
+        <div className="p-3 max-w-2xl mx-auto space-y-3 text-[9px]">
+          <div className="pixel-card p-3 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-[#aaa]">
+                  Учебная комната: <b className="text-white">TUTOR</b>
+                </div>
+                <div className="text-[#666]">Игроков: 4/8 (1 неделя = 2 игровых года · карьера 60 лет)</div>
+              </div>
+              <span className="text-[8px] px-2 py-1 bg-[#141833] border border-[#334477] text-[#99ccff]">
+                {dayMeta.title}
+              </span>
+            </div>
+
+            {/* Таблица игроков комнаты */}
+            <div className="pixel-card p-2 bg-[#0f0f1f]">
+              <div className="text-[#aaa] mb-1">Игроки комнаты:</div>
+              {[...allPlayers]
+                .sort((a, b) => b.points - a.points)
+                .map((p) => (
+                  <div
+                    key={p.id}
+                    className={`flex items-center justify-between gap-2 py-0.5 ${
+                      p.id === ME_ID ? 'text-[#00ffaa] font-bold' : 'text-[#ddd]'
+                    }`}
+                  >
+                    <span>
+                      {p.username} {p.is_host ? '👑' : ''}
+                    </span>
+                    <span className="text-[#888]">
+                      💰 {p.money.toLocaleString()} | 🏆 {p.points}
+                    </span>
+                  </div>
+                ))}
+            </div>
+
+            {/* Инфо-карточка текущего дня */}
+            <div className="pixel-card p-2.5 bg-[#101026] space-y-1">
+              <div>
+                Сегодня: <b className="text-[#ffdd00]">{schedule.label}</b> ({schedule.activity})
+              </div>
+              {currentDay === 7 && (
+                <div className="text-[#66ccff]">
+                  🌧 Прогноз осадков (шанс 25%): <b>ДОЖДЬ на трассе «Грунтовка 1»</b>!
+                </div>
+              )}
+              <div className="text-[8px] text-[#aaa]">
+                В реальной игре смена дня и автостарт гонок — ровно в <b>22:00 МСК</b> (если был оффлайн, повтор покажется сразу при входе).
+              </div>
+            </div>
+
+            {/* Боевая сетка кнопок меню (как в реальной комнате!) */}
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+              <button
+                className="retro-btn"
+                style={coach.targetScreen === 'GARAGE' ? highlightBtnStyle : undefined}
+                onClick={() => openScreen('GARAGE')}
+              >
+                ГАРАЖ {storage.length > 0 ? `(📦${storage.length})` : ''}
+              </button>
+
+              {phase === 'TUNING' && (
+                <button
+                  className="retro-btn"
+                  style={coach.targetScreen === 'SHOP' ? highlightBtnStyle : undefined}
+                  onClick={() => openScreen('SHOP')}
+                >
+                  МАГАЗИН
+                </button>
+              )}
+
+              {phase === 'DEALER' && (
+                <button
+                  className="retro-btn"
+                  style={coach.targetScreen === 'DEALER' ? highlightBtnStyle : undefined}
+                  onClick={() => openScreen('DEALER')}
+                >
+                  АВТОСАЛОН
+                </button>
+              )}
+
+              <button
+                className="retro-btn"
+                style={{ borderColor: '#44ffaa', color: '#44ffaa' }}
+                onClick={() => openScreen('PLAYERS')}
+              >
+                СОПЕРНИКИ
+              </button>
+
+              <button
+                className={`retro-btn ${incomingTradeCount > 0 ? 'animate-pulse' : ''}`}
+                style={
+                  incomingTradeCount > 0
+                    ? {
+                        backgroundColor: '#2c2200',
+                        border: '2px solid #ffdd00',
+                        color: '#ffdd00',
+                        boxShadow: '0 0 12px rgba(255, 221, 0, 0.75)',
+                      }
+                    : { borderColor: '#ffaa44', color: '#ffcc77' }
+                }
+                onClick={() => openScreen('TRADE')}
+              >
+                {incomingTradeCount > 0 ? `🤝 ТОРГОВЛЯ (${incomingTradeCount}) 🔥` : '🤝 ТОРГОВЛЯ'}
+              </button>
+
+              <button
+                className="retro-btn"
+                disabled={phase === 'DEALER'}
+                title={phase === 'DEALER' ? 'В Воскресенье трассы новой недели ещё скрыты до 22:00' : undefined}
+                style={coach.targetScreen === 'WORKLIST' ? highlightBtnStyle : undefined}
+                onClick={() => {
+                  if (phase !== 'DEALER') openScreen('WORKLIST');
+                }}
+              >
+                ГОНОЧНЫЙ ЦЕНТР
+              </button>
+
+              {phase !== 'DEALER' && (
+                <button
+                  className="retro-btn"
+                  style={coach.targetScreen === 'SCHEDULE' ? highlightBtnStyle : undefined}
+                  onClick={() => openScreen('SCHEDULE')}
+                >
+                  РАСПИСАНИЕ
+                </button>
+              )}
+
+              <button className="retro-btn" onClick={() => openScreen('RULES')}>
+                ПРАВИЛА
+              </button>
+
+              {currentDay < 10 && (
+                <button
+                  className="retro-btn text-[#ffaa00]"
+                  style={{
+                    backgroundColor: '#261800',
+                    border: '2px solid #ffaa00',
+                    ...(coach.targetScreen === 'MENU' ? highlightBtnStyle : {}),
+                  }}
+                  onClick={() => {
+                    if (phase === 'RACE_SETUP') runRaceDaySimulation();
+                    else enterDay(currentDay + 1);
+                  }}
+                >
+                  {phase === 'RACE_SETUP' ? '▶ ЗАПУСТИТЬ ГОНКИ (22:00)' : '⏩ СЛЕДУЮЩИЙ ДЕНЬ (22:00)'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {screen === 'GARAGE' && (
+        <Garage
+          cars={cars}
+          storage={storage as Part[]}
+          gameStage={1}
+          currentDay={currentDay}
+          onBack={() => openScreen('MENU')}
+          onRemovePart={(carId, idx) => handleJamshutRemove(carId, idx)}
+          onRemovePartToStorage={handleRemovePartToStorage}
+          onInstallFromStorage={handleInstallFromStorage}
+          onSellCar={handleSellCar}
+        />
+      )}
+
+      {screen === 'SHOP' && (
+        <Marketplace
+          money={money}
+          gameYear={GAME_YEAR}
+          cars={cars}
+          shopVisits={shopVisits}
+          onBuyPart={handleBuyPart}
+          onRemovePart={handleJamshutRemove}
+          onBack={() => openScreen('MENU')}
+        />
+      )}
+
+      {screen === 'DEALER' && (
+        <Dealer
+          money={money}
+          gameYear={GAME_YEAR}
+          purchaseCounts={purchaseCounts}
+          ownedCars={cars}
+          onBuyCar={handleBuyCar}
+          onBack={() => openScreen('MENU')}
+          roomId={ROOM_ID}
+          playerId={ME_ID}
+          shopVisits={shopVisits}
+          playerStorage={storage}
+          onUseDiscount={handleUseDiscount}
+          mockPlayers={allPlayers}
+        />
+      )}
+
+      {screen === 'SCHEDULE' && <RaceSchedule gameYear={GAME_YEAR} onBack={() => openScreen('MENU')} />}
+
+      {screen === 'PLAYERS' && (
+        <Players roomId={ROOM_ID} mockPlayers={allPlayers} onBack={() => openScreen('MENU')} />
+      )}
+
+      {screen === 'RULES' && (
+        <Rules onBack={() => openScreen('MENU')} claimedAchievements={claimedAchievements} />
+      )}
+
+      {screen === 'TRADE' && (
+        <Trade
+          roomId={ROOM_ID}
+          playerId={ME_ID}
+          username="Вы"
+          money={money}
+          cars={cars}
+          storage={storage}
+          offers={tradeOffers}
+          onRefreshOffers={async () => {}}
+          onRefreshPlayer={async () => {}}
+          onBack={() => openScreen('MENU')}
+          sandbox={{
+            onCreateOffer: ({ itemType, car, part, price }) => {
+              const created: TradeOffer = {
+                id: `tut-my-offer-${Date.now()}`,
+                roomId: ROOM_ID,
+                sellerId: ME_ID,
+                sellerName: 'Вы',
+                itemType,
+                car,
+                part,
+                price,
+                declinedBy: [],
+                createdAt: new Date().toISOString(),
+              };
+              setTradeOffers((prev) => [...prev, created]);
+              return {};
+            },
+            onCancelOffer: (offer) => {
+              setTradeOffers((prev) => prev.filter((o) => o.id !== offer.id));
+              return {};
+            },
+            onDeclineOffer: (offer) => {
+              setTradeOffers((prev) =>
+                prev.map((o) => (o.id === offer.id ? { ...o, declinedBy: [...o.declinedBy, ME_ID] } : o)),
+              );
+              return {};
+            },
+            onBuyOffer: (offer) => {
+              if (money < offer.price) return { error: 'Недостаточно средств' };
+              setMoney((m) => m - offer.price);
+              if (offer.itemType === 'car' && offer.car) {
+                setCars((prev) => [...prev, { ...offer.car!, id: `tut-tr-car-${Date.now()}` }]);
+              } else if (offer.itemType === 'part' && offer.part) {
+                setStorage((prev) => [...prev, { ...offer.part!, id: `tut-tr-part-${Date.now()}` }]);
+              }
+              setTradeOffers((prev) => prev.filter((o) => o.id !== offer.id));
+              setBoughtTradeFri(true);
+              return {};
+            },
+          }}
+        />
+      )}
+
+      {screen === 'WORKLIST' && (
+        <div>
+          {phase === 'RACE_SETUP' && (
+            <div className="max-w-6xl mx-auto px-3 pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={runRaceDaySimulation}
+                className="retro-btn text-[8px] sm:text-[9px] py-2 px-4"
+                style={{
+                  backgroundColor: '#002c1e',
+                  border: '2px solid #00ffaa',
+                  color: '#00ffaa',
+                  boxShadow: '0 0 12px rgba(0, 255, 170, 0.5)',
+                }}
+              >
+                ▶ ЗАПУСТИТЬ ГОНКИ 22:00 ({myTodayEntries.length} заявок)
+              </button>
+            </div>
+          )}
+          <RaceCenter
+            phase={phase === 'RACE_SETUP' ? 'RACE_DAY' : 'PREPARATION'}
+            epochRevealed={true}
+            cars={cars}
+            gameYear={GAME_YEAR}
+            roomId={ROOM_ID}
+            playerId={ME_ID}
+            currentDay={currentDay}
+            raceWeather={raceWeather}
+            tournamentState={tournamentState}
+            playerMoney={money}
+            onMoneyChange={(delta) => setMoney((m) => m + delta)}
+            onRaceComplete={() => {}}
+            onBack={() => openScreen('MENU')}
+            sandbox={{
+              entries: dayEntries,
+              players: allPlayers,
+              onSubmitEntry: (raceId, carId) => {
+                setMyEntries((prev) => {
+                  const withoutSameRace = prev.filter(
+                    (e) => !(e.day === currentDay && e.player_id === ME_ID && e.race_id === raceId),
+                  );
+                  return [
+                    ...withoutSameRace,
+                    {
+                      id: `me-e-${currentDay}-${raceId}`,
+                      room_id: ROOM_ID,
+                      player_id: ME_ID,
+                      race_id: raceId,
+                      car_id: carId,
+                      day: currentDay,
+                    },
+                  ];
+                });
+              },
+              onCancelEntry: (raceId) => {
+                setMyEntries((prev) =>
+                  prev.filter((e) => !(e.day === currentDay && e.player_id === ME_ID && e.race_id === raceId)),
+                );
+              },
+              onJoinTournament: (carId) => {
+                const chosen = cars.find((c) => c.id === carId);
+                if (!chosen) return { error: 'Машина не найдена' };
+                if (!chosen.tags?.some((t) => t.toLowerCase() === 'автоспорт')) {
+                  return { error: 'Для турнира нужна машина с меткой АВТОСПОРТ' };
+                }
+                setCars((prev) => prev.map((c) => (c.id === carId ? { ...c, lockedForTournament: true } : c)));
+                setTournamentState((prev) => ({
+                  ...prev,
+                  entries: [
+                    ...prev.entries.filter((e) => e.playerId !== ME_ID),
+                    { playerId: ME_ID, carId, sectionTimes: [0, 0, 0], totalTime: 0 },
+                  ],
+                }));
+                return {};
+              },
+            }}
+          />
+        </div>
+      )}
+
+      {screen === 'RACE_RESULTS' && activeRaceResults && (
+        <RaceResults
+          roomId={ROOM_ID}
+          currentDay={raceResultsDay}
+          gameYear={GAME_YEAR}
+          playerId={ME_ID}
+          mockResults={activeRaceResults}
+          onBack={() => {
+            const targetNext = pendingNextDayAfterRace;
+            setActiveRaceResults(null);
+            setPendingNextDayAfterRace(null);
+            if (targetNext) enterDay(targetNext);
+            else openScreen('MENU');
+          }}
+        />
+      )}
+
+      {/* Финальное окно завершения учебной недели */}
+      {weekCompletedModal && screen !== 'RACE_RESULTS' && (
+        <div
+          className="fixed inset-0 bg-black/85 flex items-center justify-center p-4"
+          style={{ zIndex: 165 }}
+          onClick={() => setWeekCompletedModal(false)}
+        >
+          <div
+            className="pixel-card p-5 max-w-lg w-full space-y-3 text-[8px] sm:text-[9px]"
+            style={{
+              backgroundColor: '#0e1226',
+              borderColor: '#00ff88',
+              borderWidth: '3px',
+              boxShadow: '0 0 28px rgba(0, 255, 136, 0.35)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-center space-y-1">
+              <div className="text-2xl">🏆</div>
+              <h3 className="text-xs sm:text-sm retro-title" style={{ color: '#00ff88' }}>
+                УЧЕБНАЯ НЕДЕЛЯ ПРОЙДЕНА!
+              </h3>
+            </div>
+
+            <div className="bg-[#141834] border border-[#2d3666] p-3 space-y-1.5 text-[#ddd] leading-relaxed">
+              <div>✔ Ты вживую прошёл тюнинг, веса трасс 0..8, вторник без Автоспорта и отправку на Турнир.</div>
+              <div>✔ Переобул машину под 🌧 дождь (и увидел сход Сликов на старте), поторговал с игроком и поставил деталь со Склада.</div>
+              <div>✔ Откатал все 3 гонки Мировой Серии одной машиной и купил авто в Автосалоне со скидкой −15%!</div>
+            </div>
+
+            <div className="bg-[#1b1605] border border-[#aa8822] p-2.5 space-y-1 text-[8px] text-[#ffe599] leading-relaxed">
+              <div>• <b>Старт новой партии (Квалификация):</b> даёт только деньги (0 очков), а в первом Автосалоне 1960 всем открыты все 4 зала.</div>
+              <div>• <b>Цены машин в Гараже:</b> в день покупки продать авто в банк нельзя; со временем Р1/Р2 дешевеют, а редкие Р4/Р5 дорожают (+50% от цены купленных деталей).</div>
+              <div>• <b>Финал карьеры (после 2020 г.):</b> «Последний заезд» из 14 трасс по всем меткам и эпохам (все веса = 1, до 1 авто на трассу).</div>
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setWeekCompletedModal(false)}
+                className="retro-btn text-[8px] py-2 px-3"
+                style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}
+              >
+                ОСТАТЬСЯ В ПЕСОЧНИЦЕ
+              </button>
+              <button
+                type="button"
+                onClick={resetTutorial}
+                className="retro-btn text-[8px] py-2 px-3"
+                style={{ backgroundColor: '#261c00', border: '2px solid #ffaa00', color: '#ffcc44' }}
+              >
+                ↺ ПРОЙТИ ЗАНОВО
+              </button>
+              <button
+                type="button"
+                onClick={onBack}
+                className="retro-btn text-[8px] py-2 px-4"
+                style={{ backgroundColor: '#003622', border: '2px solid #00ff88', color: '#00ffaa' }}
+              >
+                ✔ ВЕРНУТЬСЯ В ИГРУ
+              </button>
+            </div>
           </div>
         </div>
       )}

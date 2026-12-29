@@ -22,6 +22,7 @@ function getCarClass(car) {
 interface PlayersProps {
   roomId: string;
   onBack: () => void;
+  mockPlayers?: RoomPlayer[];
 }
 
 const STAT_HEADERS = ['Мощность', 'Крут.момент', 'Скорость', 'Разгон', 'Управляемость', 'Проходимость'];
@@ -41,15 +42,19 @@ function coeffColor(v: number) {
   return '#888';
 }
 
-const Players: React.FC<PlayersProps> = ({ roomId, onBack }) => {
+const Players: React.FC<PlayersProps> = ({ roomId, onBack, mockPlayers }) => {
   const [players, setPlayers] = useState<RoomPlayer[]>([]);
   const [expandedPlayer, setExpandedPlayer] = useState<string | null>(null);
 
   useEffect(() => {
+    if (mockPlayers) {
+      setPlayers([...mockPlayers].sort((a, b) => b.points - a.points));
+      return;
+    }
     fetchPlayers(roomId).then(list =>
       setPlayers([...list].sort((a, b) => b.points - a.points))
     );
-  }, [roomId]);
+  }, [roomId, mockPlayers]);
 
   return (
     <div className="p-3 max-w-6xl mx-auto">

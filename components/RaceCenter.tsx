@@ -8,6 +8,14 @@ import { playEffect } from '../services/sound';
 import ConfirmModal from './ConfirmModal';
 import { supabase } from '../services/supabase';
 
+export interface RaceCenterSandbox {
+  entries: RaceEntry[];
+  players: any[];
+  onSubmitEntry: (raceId: string, carId: string, isPaidRace?: boolean) => Promise<void> | void;
+  onCancelEntry: (raceId: string) => Promise<void> | void;
+  onJoinTournament: (carId: string) => Promise<{ error?: string } | void> | { error?: string } | void;
+}
+
 interface RaceCenterProps {
   phase: string;
   epochRevealed?: boolean;
@@ -22,6 +30,7 @@ interface RaceCenterProps {
   onMoneyChange?: (delta: number) => void;
   onRaceComplete: (results: RaceResult[]) => void;
   tournamentState?: any;
+  sandbox?: RaceCenterSandbox;
 }
 
 const STAT_HEADERS = ['Мощность', 'Крут.момент', 'Скорость', 'Разгон', 'Управляемость', 'Проходимость'];
@@ -208,7 +217,7 @@ function weightColor(v: number) {
 const RaceCenter: React.FC<RaceCenterProps> = ({
   phase, epochRevealed = false, cars, gameYear,
   roomId, playerId, currentDay = 0, raceWeather,
-  onBack, onRaceComplete, playerMoney = 0, onMoneyChange, tournamentState,
+  onBack, onRaceComplete, playerMoney = 0, onMoneyChange, tournamentState, sandbox,
 }) => {
   const [entries, setEntries] = useState<RaceEntry[]>([]);
   const [pickingRaceId, setPickingRaceId] = useState<string | null>(null);
@@ -242,18 +251,25 @@ const RaceCenter: React.FC<RaceCenterProps> = ({
   const specials = RACES_DATA.specials || [];
   const qualification = specials.find((s: any) => s.name === 'квалификация');
 
+  useEffect(() => {
+    if (sandbox) {
+      setEntries(sandbox.entries);
+      setAllPlayers(sandbox.players);
+    }
+  }, [sandbox]);
+
   // Загружаем заявки текущего дня
   const loadEntries = useCallback(async () => {
-    if (!roomId || !currentDay) return;
+    if (sandbox || !roomId || !currentDay) return;
     const data = await fetchRaceEntries(roomId, currentDay);
     setEntries(data);
-  }, [roomId, currentDay]);
+  }, [roomId, currentDay, sandbox]);
 
   useEffect(() => { loadEntries(); }, [loadEntries]);
 
   // Загружаем список игроков и подписываемся на изменения (при выходе игрока пересчитываем призы)
   useEffect(() => {
-    if (!roomId) return;
+    if (sandbox || !roomId) return;
     const refresh = () => { fetchPlayers(roomId).then(setAllPlayers); };
     refresh();
     const ch = supabase
@@ -336,6 +352,17 @@ const RaceCenter: React.FC<RaceCenterProps> = ({
 
     setSubmitting(true);
     try {
+      if (sandbox) {
+        if (carId) {
+          await sandbox.onSubmitEntry(raceId, carId, isPaidRace);
+          playEffect('race-entry');
+          if (isPaidRace && onMoneyChange) await onMoneyChange(-1000);
+        } else {
+          await sandbox.onCancelEntry(raceId);
+        }
+        setPickingRaceId(null);
+        return;
+      }
       if (carId) {
         await submitRaceEntry(roomId, playerId, raceId, carId, currentDay);
         playEffect('race-entry');
@@ -420,6 +447,10 @@ const RaceCenter: React.FC<RaceCenterProps> = ({
                       <div className="flex items-center gap-1">
                         <span className="text-[7px] text-[#00ff00]">✔ {catCar.name}</span>
                         <button onClick={async () => {
+                          if (sandbox) {
+                            await sandbox.onCancelEntry(catRaceId);
+                            return;
+                          }
                           await supabase.from('race_entries').delete().eq('room_id', roomId).eq('player_id', playerId).eq('race_id', catRaceId).eq('day', currentDay);
                           loadEntries();
                         }} className="text-[7px] text-[#ff4444]">✕</button>
@@ -774,6 +805,12 @@ if (!targetRace) {
             const target = pendingRaceConfirm;
             setPendingRaceConfirm(null);
             if (target.kind === 'tournament') {
+              if (sandbox) {
+                const res = await sandbox.onJoinTournament(target.car.id);
+                if (res && res.error) { alert(res.error); return; }
+                playEffect('race-entry');
+                return;
+              }
               if (!roomId || !playerId) return;
               const { data: roomData } = await supabase.from('rooms').select('*').eq('id', roomId).single();
               if (!roomData) return;
@@ -785,6 +822,12 @@ if (!targetRace) {
               return;
             }
             if (target.raceId.startsWith('main-cat-')) {
+              if (sandbox) {
+                await sandbox.onSubmitEntry(target.raceId, target.car.id, false);
+                playEffect('race-entry');
+                setMainRaceCategory(null);
+                return;
+              }
               if (!roomId || !playerId) return;
               await submitRaceEntry(roomId, playerId, target.raceId, target.car.id, currentDay);
               playEffect('race-entry');

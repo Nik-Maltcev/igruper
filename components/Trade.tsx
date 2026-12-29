@@ -11,6 +11,18 @@ import { playEffect } from '../services/sound';
 import CarImage from './CarImage';
 import AnimatedMoney from './AnimatedMoney';
 
+export interface TradeSandboxHandlers {
+  onCreateOffer: (args: {
+    itemType: 'car' | 'part';
+    car?: Car;
+    part?: Part;
+    price: number;
+  }) => Promise<{ error?: string }> | { error?: string };
+  onCancelOffer: (offer: TradeOffer) => Promise<{ error?: string }> | { error?: string };
+  onDeclineOffer: (offer: TradeOffer) => Promise<{ error?: string }> | { error?: string };
+  onBuyOffer: (offer: TradeOffer) => Promise<{ error?: string }> | { error?: string };
+}
+
 interface TradeProps {
   roomId: string;
   playerId: string;
@@ -22,6 +34,7 @@ interface TradeProps {
   onRefreshOffers: () => Promise<void>;
   onRefreshPlayer: () => Promise<void>;
   onBack: () => void;
+  sandbox?: TradeSandboxHandlers;
 }
 
 function formatPartBoosts(part: Part): string {
@@ -50,6 +63,7 @@ const Trade: React.FC<TradeProps> = ({
   onRefreshOffers,
   onRefreshPlayer,
   onBack,
+  sandbox,
 }) => {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerTab, setPickerTab] = useState<'car' | 'part'>('car');
@@ -87,15 +101,22 @@ const Trade: React.FC<TradeProps> = ({
 
     setBusy(true);
     try {
-      const res = await createTradeOffer({
-        roomId,
-        sellerId: playerId,
-        sellerName: username,
-        itemType: selectedCar ? 'car' : 'part',
-        car: selectedCar || undefined,
-        part: selectedPart || undefined,
-        price: parsed,
-      });
+      const res = sandbox
+        ? await sandbox.onCreateOffer({
+            itemType: selectedCar ? 'car' : 'part',
+            car: selectedCar || undefined,
+            part: selectedPart || undefined,
+            price: parsed,
+          })
+        : await createTradeOffer({
+            roomId,
+            sellerId: playerId,
+            sellerName: username,
+            itemType: selectedCar ? 'car' : 'part',
+            car: selectedCar || undefined,
+            part: selectedPart || undefined,
+            price: parsed,
+          });
       if (res.error) {
         playEffect('buy-fail');
         setFeedback({ type: 'err', text: res.error });
@@ -117,7 +138,7 @@ const Trade: React.FC<TradeProps> = ({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await cancelTradeOffer(offer);
+      const res = sandbox ? await sandbox.onCancelOffer(offer) : await cancelTradeOffer(offer);
       if (res.error) {
         setFeedback({ type: 'err', text: res.error });
       } else {
@@ -134,7 +155,7 @@ const Trade: React.FC<TradeProps> = ({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await declineTradeOffer(offer, playerId);
+      const res = sandbox ? await sandbox.onDeclineOffer(offer) : await declineTradeOffer(offer, playerId);
       if (res.error) {
         setFeedback({ type: 'err', text: res.error });
       } else {
@@ -151,7 +172,7 @@ const Trade: React.FC<TradeProps> = ({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await buyTradeOffer(offer, playerId);
+      const res = sandbox ? await sandbox.onBuyOffer(offer) : await buyTradeOffer(offer, playerId);
       if (res.error) {
         playEffect('buy-fail');
         setFeedback({ type: 'err', text: res.error });
