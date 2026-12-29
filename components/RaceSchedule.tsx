@@ -145,7 +145,12 @@ const RaceSchedule: React.FC<RaceScheduleProps> = ({ gameYear, onBack }) => {
                   <tr>
                     <td colSpan={8} className="text-[9px] px-3 py-1.5"
                       style={{backgroundColor: dayInfo.bgColor, color: dayInfo.color, borderTop: '2px solid #333'}}>
-                      {dayInfo.label}
+                      <span>{dayInfo.label}</span>
+                      {round.round === 1 && (
+                        <span className="ml-3 text-[8px] px-1.5 py-0.5 bg-[#330000] border border-[#ff4444] text-[#ff6666] font-bold">
+                          ⛔ не допускается автоспорт
+                        </span>
+                      )}
                       {round.requirement && (
                         <span className="ml-3 text-[8px] text-[#ff4444]">⚠ {round.requirement}</span>
                       )}

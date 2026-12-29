@@ -592,6 +592,11 @@ if (!targetRace) {
       {/* Карточки гонок дня. order: 1 — визуально НИЖЕ турнирного блока (он в конце
           JSX, но запись на турнир важнее и не должна теряться внизу экрана) */}
       <div className="flex flex-col gap-4 pb-20" style={{ order: 1 }}>
+        {isCityRace && (
+          <div className="bg-[#2a0808] px-3 py-2 border border-[#ff4444] text-[8px] sm:text-[9px] text-[#ff7777] font-bold">
+            ⛔ ВТОРНИК (ГОРОДСКИЕ СОРЕВНОВАНИЯ) — не допускается автоспорт
+          </div>
+        )}
         {targetRace.rounds.map((round: any, ri: number) => (
           <div key={ri}>
             {round.requirement && (

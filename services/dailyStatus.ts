@@ -170,6 +170,7 @@ export function computeDailyActionStatus({
   if (room.phase === 'RACE_SETUP') {
     const isLastRace = gameYear >= LAST_RACE_YEAR;
     const cycleDay = currentDay <= 3 ? currentDay : ((currentDay - 4) % 7) + 4;
+    const isCityRace = !isLastRace && cycleDay >= 4 && cycleDay <= 5;
     const isWorldSeries = !isLastRace && cycleDay >= 8 && cycleDay <= 9;
 
     const epochs = RACES_DATA.epochs || [];
@@ -240,6 +241,7 @@ export function computeDailyActionStatus({
           cars.some(
             (c) =>
               !usedCarIds.has(c.id) &&
+              !(isCityRace && c.tags?.some((t) => t.toLowerCase() === 'автоспорт')) &&
               checkRequirement(c, race.requirement || roundReq),
           );
         if (hasEligible) actionableMissingNames.push(isPaidWorld ? `${race.name} ($1000)` : race.name);
