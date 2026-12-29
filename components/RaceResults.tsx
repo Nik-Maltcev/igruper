@@ -3,7 +3,7 @@ import type { User } from '@supabase/supabase-js';
 import { supabase } from '../services/supabase';
 import { fetchRaceDayResults, fetchPlayers, POWER_CATEGORIES, getScheduleDay, isFinalRaceDay, buildFinalStandings } from '../services/multiplayer';
 import { RACES_DATA, TOURNAMENTS_DATA, LAST_RACE_TRACKS } from '../constants';
-import { playEffect, stopLoop } from '../services/sound';
+import { playEffect, stopLoop, setMusicSceneMute } from '../services/sound';
 import { Car, FinalStanding, RaceDayResult } from '../types';
 import FinaleAward from './FinaleAward';
 
@@ -61,6 +61,26 @@ function weightColor(v: number) {
     if (v >= 2) return '#ffdd00';
     if (v >= 1) return '#ccc';
     return '#333';
+}
+
+function getDnsShortBadge(r: any): string {
+    if (r?.dnsReason === 'handling') return '🚫 не едет: управляемость < 0 в дождь';
+    if (r?.dnsReason === 'offroad') return '🚫 не едет: проходимость < 0 в дождь';
+    if (r?.dnsReason === 'both') return '🚫 не едет: упр. и прох. < 0 в дождь';
+    return '🚫 не едет: слики + дождь';
+}
+
+function getDnsNoticeText(r: any): string {
+    if (r?.dnsReason === 'handling') {
+        return 'Машина не едет. Неподходящие шины опустили управляемость ниже нуля при дожде на данной трассе. Смотри вкладку ВЛИЯНИЕ ОСАДКОВ в Правилах.';
+    }
+    if (r?.dnsReason === 'offroad') {
+        return 'Машина не едет. Неподходящие шины опустили проходимость ниже нуля при дожде на данной трассе. Смотри вкладку ВЛИЯНИЕ ОСАДКОВ в Правилах.';
+    }
+    if (r?.dnsReason === 'both') {
+        return 'Машина не едет. Неподходящие шины опустили управляемость и проходимость ниже нуля при дожде на данной трассе. Смотри вкладку ВЛИЯНИЕ ОСАДКОВ в Правилах.';
+    }
+    return 'Машина не едет. На сликах в дождь нельзя стартовать на тяжёлом покрытии. Смотри вкладку ВЛИЯНИЕ ОСАДКОВ в Правилах.';
 }
 
 // Порядок показа заездов субботы (Мировая серия) и «Последнего заезда»
@@ -165,7 +185,17 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
         return [...currentRace.results].sort((a, b) => (a.playerName || '').localeCompare(b.playerName || ''));
     }, [currentIdx, results]);
 
-    // Звуки экрана результатов (фоновая музыка тут стоит на паузе — см. App):
+    // Гарантированно ставим фоновую музыку на паузу на всём экране результатов/визуализации гонок
+    // (в том числе при запуске из интерактивного обучения или повтора)
+    useEffect(() => {
+        setMusicSceneMute('race-results', true);
+        return () => {
+            stopLoop();
+            setMusicSceneMute('race-results', false);
+        };
+    }, []);
+
+    // Звуки экрана результатов (фоновая музыка тут стоит на паузе):
     // решётка → звук решётки, анимация → гул гонки (+ звук «не едет» при сликах в дождь),
     // награды → фанфары, экран поддержки отстающих → свой звук.
     useEffect(() => {
@@ -437,6 +467,27 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
             </div>
 
             <div className="pixel-card p-4 bg-[#0a0a14] border-[#333]">
+                {currentRace.results.some((r: any) => r.didNotStart) && (
+                    <div
+                        className="mb-4 p-3 border-2 space-y-1.5 text-[9px] leading-relaxed"
+                        style={{
+                            backgroundColor: '#2a0c0c',
+                            borderColor: '#ff5555',
+                            boxShadow: '0 0 14px rgba(255, 85, 85, 0.25)',
+                        }}
+                    >
+                        {currentRace.results
+                            .filter((r: any) => r.didNotStart)
+                            .map((r: any) => (
+                                <div key={`dns-note-${r.carId}`} className="text-[#ffd2d2]">
+                                    <span className="text-[#ff7777] font-bold">
+                                        🚫 {r.playerName ? `${r.playerName} (${r.carName})` : r.carName}:{' '}
+                                    </span>
+                                    <span>{getDnsNoticeText(r)}</span>
+                                </div>
+                            ))}
+                    </div>
+                )}
 
                 {viewStep === 'GRID' && (
                     <div>
@@ -483,7 +534,7 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
                                                 {r.playerName && <span className="text-[#44ff44] font-bold">{r.playerName}</span>}
                                                 {r.playerName && <span className="text-[#555] mx-1">—</span>}
                                                 <span className="text-[#aaa]">{r.carName}</span>
-                                                {(r as any).didNotStart && <span className="text-[#ff6666] ml-1">🚫 не едет в дождь (слики)</span>}
+                                                {(r as any).didNotStart && <span className="text-[#ff6666] ml-1">{getDnsShortBadge(r)}</span>}
                                                 {(r as any).rainAffected && !(r as any).didNotStart && <span className="text-[#88bbff] ml-1">⛈ Влияние осадков</span>}
                                             </td>
                                             <td className="p-2 text-center text-[#fff]">{(r as any).carStats?.power || '—'}</td>
@@ -612,7 +663,7 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
                                             </div>
                                         )}
                                         {(r as any).didNotStart ? (
-                                            <div className="text-[8px] text-[#ff6666]">🚫 не едет: слики + дождь</div>
+                                            <div className="text-[8px] text-[#ff6666]">{getDnsShortBadge(r)}</div>
                                         ) : (r as any).pointsBased ? (
                                             <div className="text-[8px] text-[#aaa]">🎯 {formatScore(r.time)}</div>
                                         ) : (

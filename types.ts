@@ -86,7 +86,8 @@ export interface RaceResult {
   playerName?: string;
   tireType?: string;        // эффективный тип шин в заезде (У/Г/В/С)
   rainAffected?: boolean;   // дождь влияет из-за шин — тучка над машинкой
-  didNotStart?: boolean;    // слики + дождь + тяжёлое покрытие: не едет, без наград
+  didNotStart?: boolean;    // слики на тяжёлом покрытии или упр./прох. ниже нуля в дождь: не едет, без наград
+  dnsReason?: 'slicks' | 'handling' | 'offroad' | 'both'; // причина схода в дождь
   pointsBased?: boolean;    // слалом/дрифт: в time лежат баллы (больше = лучше), а не секунды
 }
 

@@ -243,18 +243,39 @@ export const simulateRace = (
     // Ячейка таблицы «Влияние осадков» для этого покрытия и типа шин
     const rainCell: RainCell = isWet ? (RAIN_TABLE[roadCategory]?.[tireType] ?? 'none') : 'none';
 
-    // «Не едет»: слики + дождь + песок/болото, снег/лёд/полигон или грунтовка/мотокросс
-    const didNotStart = rainCell === 'dns';
+    // Штрафы применяются к эффективным статам по таблице (для шторма — вдвое).
+    // Если из-за дождя и неподходящих шин управляемость или проходимость уходит НИЖЕ НУЛЯ (< 0),
+    // машина также не выходит на старт (didNotStart = true) с указанием точной причины.
+    const mult = weather === 'STORM' ? 2 : 1;
+    const cell =
+      isWet && rainCell !== 'none' && rainCell !== 'dns'
+        ? (rainCell as Exclude<RainCell, 'dns' | 'none'>)
+        : null;
+
+    const rawHandling = cell ? s.handling - (cell.handling || 0) * mult : s.handling;
+    const rawOffroad = cell ? s.offroad - (cell.offroad || 0) * mult : s.offroad;
+    const handlingBelowZero = !!(cell && (cell.handling || 0) > 0 && rawHandling < 0);
+    const offroadBelowZero = !!(cell && (cell.offroad || 0) > 0 && rawOffroad < 0);
+
+    let dnsReason: RaceResult['dnsReason'] | undefined;
+    if (rainCell === 'dns') {
+      dnsReason = 'slicks';
+    } else if (handlingBelowZero && offroadBelowZero) {
+      dnsReason = 'both';
+    } else if (handlingBelowZero) {
+      dnsReason = 'handling';
+    } else if (offroadBelowZero) {
+      dnsReason = 'offroad';
+    }
+
+    const didNotStart = !!dnsReason;
 
     // Тучка: осадки влияют из-за неподходящих шин (по таблице есть штраф).
     // Нет тучки: внедорожные на песке/снеге/грунтовке, универсальные на асфальте.
-    const rainAffected = isWet && rainCell !== 'none' && rainCell !== 'dns';
+    const rainAffected = isWet && rainCell !== 'none' && !didNotStart;
 
-    // Штрафы применяются к эффективным статам по таблице (для шторма — вдвое).
-    const mult = weather === 'STORM' ? 2 : 1;
-    const cell = rainAffected ? (rainCell as Exclude<RainCell, 'dns' | 'none'>) : null;
-    const effHandling = cell ? Math.max(0, s.handling - (cell.handling || 0) * mult) : s.handling;
-    const effOffroad = cell ? Math.max(0, s.offroad - (cell.offroad || 0) * mult) : s.offroad;
+    const effHandling = Math.max(0, rawHandling);
+    const effOffroad = Math.max(0, rawOffroad);
     const effAccel = cell ? s.acceleration + (cell.accelSec || 0) * mult : s.acceleration;
 
     // Предварительный результат каждой характеристики (нормализация к общему масштабу)
@@ -267,7 +288,7 @@ export const simulateRace = (
       (normalizeStat('handling', effHandling) * track.weights.handling) +
       (normalizeStat('offroad', effOffroad) * track.weights.offroad);
 
-    return { baseSpeed: averageSpeed, tireType, didNotStart, rainAffected };
+    return { baseSpeed: averageSpeed, tireType, didNotStart, dnsReason, rainAffected };
   });
 
   // Один бросок случайности на уникальную базовую скорость: машины с
@@ -276,7 +297,7 @@ export const simulateRace = (
 
   const results: RaceResult[] = allRacers.map((car, i) => {
     const info = perCar[i];
-    const base = {
+    const base: RaceResult = {
       carId: car.id,
       carName: car.name,
       position: 0,
@@ -286,6 +307,7 @@ export const simulateRace = (
       tireType: info.tireType,
       rainAffected: info.rainAffected,
       didNotStart: info.didNotStart,
+      ...(info.dnsReason ? { dnsReason: info.dnsReason } : {}),
       pointsBased: pointsRace,
     };
 

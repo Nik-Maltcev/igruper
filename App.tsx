@@ -14,7 +14,7 @@ import { isSoundEnabled, setSoundEnabled, startMusic, pauseMusic, playEffect } f
 import { fetchTradeOffers } from './services/trade';
 import { checkAndClaimPlayerAchievements, fetchClaimedAchievements } from './services/achievements';
 import type { User } from '@supabase/supabase-js';
-import Garage from './components/Garage';
+import Garage, { dayToStage } from './components/Garage';
 import Dealer from './components/Dealer';
 import Marketplace from './components/Marketplace';
 import RaceCenter from './components/RaceCenter';
@@ -547,7 +547,7 @@ const App = () => {
   const handleSellCar = async (carId: string, price: number) => { if (!player) return; const ng = player.garage.filter((c: Car) => c.id !== carId); await supabase.from('room_players').update({ garage: ng, money: player.money + price }).eq('id', playerId); await refreshPlayer(); };
 
   const gameYear = room?.current_year || 1960;
-  const gameStage = Math.floor((room?.current_day || 0) / 10);
+  const gameStage = dayToStage(room?.current_day || 0);
   const cars = player?.garage || [];
   const storage = player?.storage || [];
   const money = player?.money || 0;

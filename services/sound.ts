@@ -1,7 +1,7 @@
 // Звуковой менеджер игры.
 // Фоновая музыка: музыка 1 → по окончании музыка 2 → по окончании снова музыка 1
-// (замкнутый круг). На экранах стартовой решётки, визуализации гонки и наград
-// музыка ставится на паузу — там звучат свои эффекты.
+// (замкнутый круг). На экранах стартовой решётки, визуализации гонки, наград
+// и во время звука перехода на другой день (midnight) музыка ставится на паузу.
 // Эффекты — короткие звуки по событиям (покупки, меню, старт гонки и т.д.).
 // Браузеры блокируют автоплей до первого жеста пользователя: startMusic()
 // вызывается повторно на первый клик/нажатие клавиши (см. App.tsx).
@@ -44,6 +44,11 @@ let tracks: HTMLAudioElement[] | null = null;
 let musicIdx = 0;
 let loopEffect: HTMLAudioElement | null = null;
 
+// Активные сцены, во время которых фоновая музыка должна молчать
+// ('race-results' — визуализация гонок, 'midnight' — переход на следующий день)
+const activeMutes = new Set<string>();
+let midnightTimer: ReturnType<typeof setTimeout> | null = null;
+
 export function isSoundEnabled(): boolean {
   return enabled;
 }
@@ -54,6 +59,8 @@ export function setSoundEnabled(v: boolean): void {
   if (!v) {
     pauseMusic();
     stopLoop();
+  } else if (activeMutes.size === 0) {
+    startMusic();
   }
 }
 
@@ -66,13 +73,20 @@ function getTracks(): HTMLAudioElement[] {
       return a;
     });
     // Замкнутый круг: музыка 1 → музыка 2 → музыка 1 → ...
-    tracks[0].addEventListener('ended', () => playTrack(1));
-    tracks[1].addEventListener('ended', () => playTrack(0));
+    tracks[0].addEventListener('ended', () => {
+      if (enabled && activeMutes.size === 0) playTrack(1);
+      else musicIdx = 1;
+    });
+    tracks[1].addEventListener('ended', () => {
+      if (enabled && activeMutes.size === 0) playTrack(0);
+      else musicIdx = 0;
+    });
   }
   return tracks;
 }
 
 function playTrack(i: number): void {
+  if (!enabled || activeMutes.size > 0) return;
   musicIdx = i;
   const list = getTracks();
   list.forEach((t, j) => { if (j !== i) t.pause(); });
@@ -80,17 +94,30 @@ function playTrack(i: number): void {
   if (p) p.catch(() => { /* автоплей заблокирован до жеста — начнём на следующем startMusic */ });
 }
 
-// Возобновить/начать фоновую музыку (если включена). Повторные вызовы безопасны.
+// Возобновить/начать фоновую музыку (если включена и не заглушена гонкой / сменой дня).
 export function startMusic(): void {
-  if (!enabled) return;
+  if (!enabled || activeMutes.size > 0) return;
   const list = getTracks();
   if (!list[musicIdx].paused) return;
   playTrack(musicIdx);
 }
 
-// Пауза фоновой музыки с сохранением позиции (экраны решётки/гонки/наград)
+// Пауза фоновой музыки с сохранением позиции (экраны решётки/гонки/наград и смена дня)
 export function pauseMusic(): void {
   if (tracks) tracks.forEach(t => t.pause());
+}
+
+// Включить/выключить заглушение фоновой музыки для конкретной сцены ('race-results' | 'midnight')
+export function setMusicSceneMute(scene: string, muted: boolean): void {
+  if (muted) {
+    activeMutes.add(scene);
+    pauseMusic();
+  } else {
+    activeMutes.delete(scene);
+    if (activeMutes.size === 0 && enabled) {
+      startMusic();
+    }
+  }
 }
 
 // Короткий эффект; с { loop: true } — фоновый звук анимации гонки
@@ -105,6 +132,35 @@ export function playEffect(name: Sfx, opts?: { loop?: boolean }): void {
     loopEffect = a;
     return;
   }
+
+  // Во время перехода на другой день ('midnight') выключаем фоновую музыку,
+  // чтобы она не играла поверх звука смены дня, и возвращаем после завершения.
+  if (name === 'midnight') {
+    setMusicSceneMute('midnight', true);
+    if (midnightTimer) {
+      clearTimeout(midnightTimer);
+      midnightTimer = null;
+    }
+    const a = new Audio(SFX_SRC[name]);
+    a.volume = EFFECT_VOLUME;
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      if (midnightTimer) {
+        clearTimeout(midnightTimer);
+        midnightTimer = null;
+      }
+      setMusicSceneMute('midnight', false);
+    };
+    a.addEventListener('ended', release, { once: true });
+    a.addEventListener('error', release, { once: true });
+    midnightTimer = setTimeout(release, 7000);
+    const p = a.play();
+    if (p) p.catch(release);
+    return;
+  }
+
   const a = new Audio(SFX_SRC[name]);
   a.volume = EFFECT_VOLUME;
   a.play().catch(() => { /* до первого жеста эффекты не играют */ });

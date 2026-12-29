@@ -12,11 +12,16 @@ import { Car, Part } from '../types';
 // From Garage.tsx / Marketplace.tsx
 const CLASS_PART_LIMITS: Record<string, number> = { A: 16, B: 14, C: 12, D: 10, E: 8, R: 6, S: 4 };
 
-// From Garage.tsx — getCurrentPrice
+// From Garage.tsx — dayToStage & getCurrentPrice
+function dayToStage(day: number): number {
+  if (!day || day < 10) return 0;
+  return 1 + Math.floor((day - 10) / 7);
+}
+
 function getCurrentPrice(car: { price: number; rarity?: number; purchaseDay?: number }, currentStage: number): number {
   const base = car.price;
   const rarity = car.rarity ?? 3;
-  const purchaseStage = car.purchaseDay !== undefined ? Math.floor(car.purchaseDay / 10) : currentStage;
+  const purchaseStage = car.purchaseDay !== undefined ? dayToStage(car.purchaseDay) : currentStage;
   const stagesOwned = Math.max(0, currentStage - purchaseStage);
   let price = base;
   if (rarity === 1) {
@@ -276,10 +281,10 @@ describe('getCurrentPrice', () => {
   });
 
   it('только что купленная машина стоит как в автосалоне', () => {
-    // Редкость 5, куплена на 150-й день (этап 15) — раньше показывала +15000
-    expect(getCurrentPrice({ price: 10000, rarity: 5, purchaseDay: 150 }, 15)).toBe(10000);
-    expect(getCurrentPrice({ price: 10000, rarity: 4, purchaseDay: 150 }, 15)).toBe(10000);
-    expect(getCurrentPrice({ price: 10000, rarity: 1, purchaseDay: 105 }, 10)).toBe(10000);
+    // Редкость 5, куплена в воскресенье 15-го этапа (день 10 + 14*7 = 108)
+    expect(getCurrentPrice({ price: 10000, rarity: 5, purchaseDay: 108 }, dayToStage(108))).toBe(10000);
+    expect(getCurrentPrice({ price: 10000, rarity: 4, purchaseDay: 108 }, dayToStage(108))).toBe(10000);
+    expect(getCurrentPrice({ price: 10000, rarity: 1, purchaseDay: 73 }, dayToStage(73))).toBe(10000);
   });
 
   it('rarity 1 — −600 за каждый этап в гараже, минимум 50%', () => {
@@ -312,11 +317,12 @@ describe('getCurrentPrice', () => {
     expect(getCurrentPrice({ price: 10000, rarity: 5, purchaseDay: 1 }, 10)).toBe(20000);
   });
 
-  it('цена меняется только после смены игрового года (граница этапа)', () => {
-    // Куплена в день 12 (этап 1), сейчас день 19 (этап 1) — лет в гараже ноль
-    expect(getCurrentPrice({ price: 10000, rarity: 5, purchaseDay: 12 }, 1)).toBe(10000);
-    // Наступил день 20+ (этап 2) — один год в гараже
-    expect(getCurrentPrice({ price: 10000, rarity: 5, purchaseDay: 12 }, 2)).toBe(11000);
+  it('цена меняется строго каждое воскресенье при переходе +2 игровых года (напр. 1968 -> 1970)', () => {
+    // Куплена в воскресенье 1968 года (день 31, этап 4), в субботу 1968 (день 37, этап 4) цена прежняя
+    expect(getCurrentPrice({ price: 10000, rarity: 5, purchaseDay: 31 }, dayToStage(37))).toBe(10000);
+    // Наступило воскресенье 1970 года (день 38, этап 5) — Р5 +$1000, Р4 +$500
+    expect(getCurrentPrice({ price: 10000, rarity: 5, purchaseDay: 31 }, dayToStage(38))).toBe(11000);
+    expect(getCurrentPrice({ price: 10000, rarity: 4, purchaseDay: 31 }, dayToStage(38))).toBe(10500);
   });
 
   it('без purchaseDay (старые сейвы) цена не меняется', () => {

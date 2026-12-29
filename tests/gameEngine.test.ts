@@ -556,7 +556,7 @@ describe('simulateRace', () => {
     weatherModifier: 0,
   };
   const powerCar = (id: string, power: number, overrides: Partial<Car> = {}) =>
-    makeCar({ id, name: id, stats: { power, torque: 0, topSpeed: 0, acceleration: 0, handling: 0, offroad: 0 }, ...overrides });
+    makeCar({ id, name: id, stats: { power, torque: 0, topSpeed: 0, acceleration: 0, handling: 50, offroad: 30 }, ...overrides });
 
   it('categorizes road type by track name (строки таблицы «Влияние осадков»)', () => {
     expect(getRoadCategory('Песок')).toBe('sand');
@@ -710,6 +710,64 @@ describe('simulateRace', () => {
     const sunny = simulateRace([sunnyCar], RALLY_TRACK, 'SUNNY', false);
     const rain = simulateRace([rainyCar], RALLY_TRACK, 'RAIN', false);
     expect(rain[0].time).toBe(sunny[0].time);
+  });
+
+  it('DNS when rain penalty drops handling below zero (e.g. offroad tires with handling 8 on asphalt: 8 - 15 < 0)', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const k10 = makeCar({
+      id: 'k10',
+      roadType: 'В',
+      stats: { power: 305, torque: 481, topSpeed: 145, acceleration: 16.9, handling: 8, offroad: 140 },
+    });
+    const finisher = makeCar({
+      id: 'ok',
+      roadType: 'У',
+      stats: { power: 100, torque: 120, topSpeed: 150, acceleration: 12, handling: 25, offroad: 20 },
+    });
+    const res = simulateRace([k10, finisher], DRAG_TRACK, 'RAIN', false, [
+      { place: 1, money: 5000, points: 5, prizes: 0 },
+      { place: 2, money: 2500, points: 3, prizes: 0 },
+    ]);
+    const k10Res = res.find(r => r.carId === 'k10')!;
+    expect(k10Res.didNotStart).toBe(true);
+    expect(k10Res.dnsReason).toBe('handling');
+    expect(k10Res.earnings).toBe(0);
+    expect(k10Res.points).toBe(0);
+    expect(k10Res.position).toBe(2);
+  });
+
+  it('DNS when rain penalty drops offroad below zero (slicks on country road or racing tires on dirt)', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const slickLowOffroad = makeCar({
+      id: 'slick-low',
+      roadType: 'С', // на Сельской дороге в дождь: -30У -10П +1.5с
+      stats: { power: 250, torque: 300, topSpeed: 220, acceleration: 6, handling: 80, offroad: 5 },
+    });
+    const racingLowOffroad = makeCar({
+      id: 'racing-low',
+      roadType: 'Г', // на Грунтовке в дождь: -15П -10У
+      stats: { power: 250, torque: 300, topSpeed: 220, acceleration: 6, handling: 80, offroad: 10 },
+    });
+    const resCountry = simulateRace([slickLowOffroad], COUNTRY_TRACK, 'RAIN', false);
+    expect(resCountry[0].didNotStart).toBe(true);
+    expect(resCountry[0].dnsReason).toBe('offroad');
+
+    const DIRT_TRACK: Track = { ...RALLY_TRACK, name: 'Грунтовка 1' };
+    const resDirt = simulateRace([racingLowOffroad], DIRT_TRACK, 'RAIN', false);
+    expect(resDirt[0].didNotStart).toBe(true);
+    expect(resDirt[0].dnsReason).toBe('offroad');
+  });
+
+  it('car still drives when rain penalty brings handling or offroad to exactly 0 (not below 0)', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const exactZeroHandling = makeCar({
+      id: 'exact-zero',
+      roadType: 'В', // асфальт в дождь: -15У → 15 - 15 = 0
+      stats: { power: 200, torque: 200, topSpeed: 200, acceleration: 8, handling: 15, offroad: 50 },
+    });
+    const res = simulateRace([exactZeroHandling], DRAG_TRACK, 'RAIN', false);
+    expect(res[0].didNotStart).toBe(false);
+    expect(res[0].dnsReason).toBeUndefined();
   });
 });
 

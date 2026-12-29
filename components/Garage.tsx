@@ -38,15 +38,22 @@ const STAT_KEYS = ['power', 'torque', 'topSpeed', 'acceleration', 'handling', 'o
 const STAT_UNITS = ['лс', 'Нм', '', 'с', '', ''];
 const CLASS_PART_LIMITS: Record<string, number> = { A: 16, B: 14, C: 12, D: 10, E: 8, R: 6, S: 4 };
 
-// Task 11: Расчёт цены продажи в гараже. По правилам цена меняется только
-// по прошествии игрового года (этапа), поэтому считаем этапы, проведённые
-// машиной в гараже: от этапа покупки (purchaseDay) до текущего.
+// Номер этапа (2-летнего цикла) по номеру игрового дня:
+// дни 1..3 — квалификация (1960, этап 0), дни 4..9 — первая неделя (1960, этап 0),
+// далее каждое воскресенье (день 10, 17, 24, 31, 38...) при переходе +2 игровых года этап растёт на +1.
+export function dayToStage(day: number): number {
+  if (!day || day < 10) return 0;
+  return 1 + Math.floor((day - 10) / 7);
+}
+
+// Task 11: Расчёт цены продажи в гараже. По правилам цена меняется каждое воскресенье
+// (каждые 2 игровых года), вне зависимости от установленных деталей.
 // Машина, только что поступившая из автосалона, стоит как в салоне.
 // Без purchaseDay (старые сейвы) цену считаем неизменной.
-function getCurrentPrice(car: Car, currentStage: number): number {
+export function getCurrentPrice(car: Car, currentStage: number): number {
   const base = car.price;
   const rarity = car.rarity ?? 3;
-  const purchaseStage = car.purchaseDay !== undefined ? Math.floor(car.purchaseDay / 10) : currentStage;
+  const purchaseStage = car.purchaseDay !== undefined ? dayToStage(car.purchaseDay) : currentStage;
   const stagesOwned = Math.max(0, currentStage - purchaseStage);
   let price = base;
   if (rarity === 1) {
