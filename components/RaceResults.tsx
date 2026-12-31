@@ -106,6 +106,7 @@ function orderDayResults(races: any[], currentDay: number, gameYear: number): an
         if (rid.startsWith('main-cat-')) return 2 + (parseInt(rid.slice('main-cat-'.length), 10) || 0);
         if (rid.startsWith('tournament-section-')) return 100 + (parseInt(rid.slice('tournament-section-'.length), 10) || 0);
         if (rid === 'tournament-final') return 200;
+        if (rid === 'first-week-bonus') return 250;
         return 300;
     };
     return [...races].sort((a, b) => orderKey(a) - orderKey(b));
@@ -201,6 +202,7 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
     useEffect(() => {
         if (!currentRace) return;
         if ((currentRace.race_id || '') === 'catchup-support') { playEffect('catchup'); return; }
+        if ((currentRace.race_id || '') === 'first-week-bonus') { playEffect('rewards'); return; }
         if (viewStep === 'GRID') {
             playEffect('grid');
         } else if (viewStep === 'ANIMATION') {
@@ -240,7 +242,7 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
             return parts.length > 0 ? parts.join(' + ') : null;
         }
         if (raceId.startsWith('tournament-section-')) return 'АВТОСПОРТ';
-        if (raceId === 'tournament-final') return null;
+        if (raceId === 'tournament-final' || raceId === 'first-week-bonus') return null;
 
         if (schedule.raceType === 'QUALIFICATION') {
             const qual = (RACES_DATA.specials || []).find((s: any) => s.name === 'квалификация');
@@ -276,7 +278,7 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
             WEIGHT_STAT_KEYS.forEach(k => { out[k] = Math.round((sec.weights as any)[k] * 15); });
             return out;
         }
-        if (rid === 'tournament-final') return null; // суммы участков — собственных весов нет
+        if (rid === 'tournament-final' || rid === 'first-week-bonus') return null; // суммы участков — собственных весов нет
 
         if (schedule.raceType === 'QUALIFICATION') {
             const qual = (RACES_DATA.specials || []).find((s: any) => s.name === 'квалификация');
@@ -414,6 +416,86 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
         await supabase.from('room_players').update(updates).eq('id', playerId);
     };
 
+    if ((currentRace.race_id || '') === 'first-week-bonus') {
+        const d: any = currentRace.results?.[0] || {};
+        const bonusAmount: number = d.bonus || 10000;
+        const bonusPlayers: { id?: string; username: string; raceEarnings?: number }[] = Array.isArray(d.players) ? d.players : [];
+        const finishBonusScreen = async () => {
+            stopLoop();
+            await claimPendingRewards();
+            if (finaleStandings) {
+                setShowFinale(true);
+            } else {
+                onBack();
+            }
+        };
+        return (
+            <div className="p-4 max-w-2xl mx-auto text-white">
+                <div
+                    className="pixel-card p-5 space-y-4 text-center"
+                    style={{
+                        backgroundColor: '#101a14',
+                        borderColor: '#00ff88',
+                        borderWidth: '3px',
+                        boxShadow: '0 0 28px rgba(0, 255, 136, 0.35)',
+                    }}
+                >
+                    <div className="text-3xl">🎁</div>
+                    <h2 className="text-sm sm:text-base retro-title leading-relaxed" style={{ color: '#00ff88' }}>
+                        Вознаграждение за первую игровую неделю  +{bonusAmount}
+                    </h2>
+                    <div className="text-[9px] text-[#cfe8d8] leading-relaxed">
+                        Единоразовый бонус начислен всем игрокам комнаты перед открытием Автосалона!
+                    </div>
+
+                    {bonusPlayers.length > 0 && (
+                        <div className="pixel-card p-0 bg-[#0a0f12] border-[#264d36] text-left">
+                            <table className="w-full text-[10px]" style={{ borderCollapse: 'collapse' }}>
+                                <thead>
+                                    <tr className="border-b border-[#264d36] text-[#88bba0]">
+                                        <th className="p-2 text-left font-normal">Игрок</th>
+                                        <th className="p-2 text-right font-normal">Бонус первой недели</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {bonusPlayers.map((pl, idx) => (
+                                        <tr
+                                            key={pl.id || idx}
+                                            className={`border-b border-[#182c20] ${pl.id && pl.id === playerId ? 'bg-[#0e2e1d]' : ''}`}
+                                        >
+                                            <td className="p-2 text-white">
+                                                {pl.username}
+                                                {pl.id && pl.id === playerId && (
+                                                    <span className="ml-1.5 text-[8px] text-[#00ffaa]">(Вы)</span>
+                                                )}
+                                            </td>
+                                            <td className="p-2 text-right font-bold text-[#00ff88]">
+                                                +${bonusAmount.toLocaleString()}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+
+                    <button
+                        type="button"
+                        onClick={finishBonusScreen}
+                        className="mt-2 w-full retro-btn py-3 text-[12px] sm:text-[14px]"
+                        style={{
+                            backgroundColor: '#003820',
+                            border: '2px solid #00ff88',
+                            color: '#00ffaa',
+                        }}
+                    >
+                        ЗАБРАТЬ +${bonusAmount.toLocaleString()} ▶
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
     const handleNext = async () => {
         if (viewStep === 'GRID') {
             setViewStep('ANIMATION');
@@ -435,6 +517,14 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
 
     const handleSkip = async () => {
         stopLoop();
+        // Если в конце субботы первой недели есть экран «Вознаграждение за первую игровую неделю +10000»,
+        // при нажатии «ПРОПУСТИТЬ» во время заездов перекидываем сразу на него, чтобы игрок видел начисление!
+        const bonusIdx = results.findIndex(r => r.race_id === 'first-week-bonus');
+        if (bonusIdx !== -1 && currentIdx < bonusIdx) {
+            setCurrentIdx(bonusIdx);
+            setViewStep('WINNERS');
+            return;
+        }
         await claimPendingRewards();
         if (finaleStandings) {
             setShowFinale(true);
@@ -690,7 +780,11 @@ export default function RaceResults({ roomId, currentDay, gameYear = 1960, playe
                         )}
 
                         <button onClick={handleNext} className="mt-6 w-full retro-btn py-3 text-[14px]">
-                            {isLastRace ? (finaleStandings ? 'К НАГРАЖДЕНИЮ 🏆' : 'ЗАВЕРШИТЬ ДЕНЬ 🏁') : 'СЛЕДУЮЩАЯ ГОНКА ▶'}
+                            {isLastRace
+                                ? (finaleStandings ? 'К НАГРАЖДЕНИЮ 🏆' : 'ЗАВЕРШИТЬ ДЕНЬ 🏁')
+                                : results[currentIdx + 1]?.race_id === 'first-week-bonus'
+                                    ? 'ДАЛЕЕ: ВОЗНАГРАЖДЕНИЕ НЕДЕЛИ 🎁'
+                                    : 'СЛЕДУЮЩАЯ ГОНКА ▶'}
                         </button>
                     </div>
                 )}

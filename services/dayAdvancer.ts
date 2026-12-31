@@ -27,6 +27,9 @@ import {
 import { generatePrizesForRace } from './prizeService';
 import { recordLastPlaceAndCheckLatecomer } from './achievements';
 
+const FIRST_WEEK_SATURDAY_DAY = 9;
+const FIRST_WEEK_BONUS_AMOUNT = 10000;
+
 // Единая защита от одновременного запуска в одной вкладке (ручной клик + таймер 22:00)
 const inFlightRooms = new Set<string>();
 
@@ -433,6 +436,38 @@ export async function advanceRoomDay(room: Room): Promise<boolean> {
       }
 
       const pendPlayers = await fetchPlayers(room.id);
+
+      // Единоразовый бонус ВСЕМ игрокам комнаты строго после подсчёта субботних гонок первой игровой недели (день 9 -> перед автосалоном дня 10)
+      if (room.current_day === FIRST_WEEK_SATURDAY_DAY && pendPlayers.length > 0) {
+        for (const p of pendPlayers) {
+          moneyAccum[p.id] = (moneyAccum[p.id] || 0) + FIRST_WEEK_BONUS_AMOUNT;
+          if (!notesAccum[p.id]) notesAccum[p.id] = [];
+          notesAccum[p.id].push(`🎁 Вознаграждение за первую игровую неделю  +${FIRST_WEEK_BONUS_AMOUNT}`);
+        }
+        await saveRaceDayResults(
+          room.id,
+          room.current_day,
+          'first-week-bonus',
+          'Вознаграждение за первую игровую неделю  +10000',
+          [
+            {
+              bonus: FIRST_WEEK_BONUS_AMOUNT,
+              title: 'Вознаграждение за первую игровую неделю  +10000',
+              players: pendPlayers.map((p) => ({
+                id: p.id,
+                username: p.username,
+                raceEarnings: (moneyAccum[p.id] || 0) - FIRST_WEEK_BONUS_AMOUNT,
+              })),
+            } as any,
+          ],
+          'SUNNY',
+        );
+        await sendSystemMessage(
+          room.id,
+          `🎁 Вознаграждение за первую игровую неделю  +${FIRST_WEEK_BONUS_AMOUNT} начислено всем игрокам!`,
+        );
+      }
+
       for (const p of pendPlayers) {
         const money = moneyAccum[p.id] || 0;
         const points = pointsAccum[p.id] || 0;

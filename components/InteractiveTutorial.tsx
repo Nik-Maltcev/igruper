@@ -749,6 +749,27 @@ const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({ onBack }) => 
       }
     }
 
+    // После подсчёта субботних гонок первой игровой недели (день 9) — единоразовый бонус +10000 всем игрокам
+    if (currentDay === 9) {
+      myEarnedMoney += 10000;
+      setRivals((prev) => prev.map((r) => ({ ...r, money: r.money + 10000 })));
+      dayRows.push({
+        id: 'res-9-first-week-bonus',
+        room_id: ROOM_ID,
+        day: 9,
+        race_id: 'first-week-bonus',
+        race_name: 'Вознаграждение за первую игровую неделю  +10000',
+        results: [
+          {
+            bonus: 10000,
+            title: 'Вознаграждение за первую игровую неделю  +10000',
+            players: allPlayers.map((p) => ({ id: p.id, username: p.username })),
+          } as any,
+        ],
+        weather: 'SUNNY',
+      });
+    }
+
     // Применяем заработанные деньги, очки и призы
     if (myEarnedMoney > 0) setMoney((m) => m + myEarnedMoney);
     if (myEarnedPoints > 0) setPoints((p) => p + myEarnedPoints);

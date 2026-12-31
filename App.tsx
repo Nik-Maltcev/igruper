@@ -488,7 +488,39 @@ const App = () => {
     handleRoomLeft();
   };
   const handleLogout = async () => { await signOut(); handleRoomLeft(); setAuthUser(null); };
-  const navigate = (view: View) => { if (view !== 'RACE_RESULTS') playEffect('menu'); setCurrentView(view); };
+  const claimMyPendingRewards = useCallback(async () => {
+    if (!playerId) return;
+    const { data: p } = await supabase
+      .from('room_players')
+      .select('money, points, storage, pending_rewards')
+      .eq('id', playerId)
+      .single();
+    const pend: any = p?.pending_rewards;
+    if (!p || !pend) return;
+    const updates: any = {
+      money: (p.money || 0) + (pend.money || 0),
+      points: (p.points || 0) + (pend.points || 0),
+      pending_rewards: null,
+    };
+    if (pend.prizes?.length) {
+      updates.storage = [...(p.storage || []), ...pend.prizes];
+    }
+    await supabase.from('room_players').update(updates).eq('id', playerId);
+    await refreshPlayer();
+  }, [playerId, refreshPlayer]);
+
+  const navigate = (view: View) => {
+    if (view !== 'RACE_RESULTS') playEffect('menu');
+    // Если игрок уходит с экрана результатов гонок через верхнюю кнопку «← НАЗАД В МЕНЮ»
+    // или сразу заходит в Автосалон, гарантированно зачисляем отложенные награды (вкл. +10000 за первую неделю)
+    if ((currentView === 'RACE_RESULTS' || view === 'DEALER') && player?.pending_rewards) {
+      if (room && playerId && player.pending_rewards.day) {
+        markRaceDaySeen(room.id, playerId, player.pending_rewards.day);
+      }
+      claimMyPendingRewards();
+    }
+    setCurrentView(view);
+  };
 
   // Списание скидок после покупки: применили N скидок — все N уходят со склада.
   // Читаем свежие данные игрока из БД: снапшот в интерфейсе может отстать,
