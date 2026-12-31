@@ -12,6 +12,7 @@ import { signIn, signUp, resetPassword, getUserName, getUserTrophies, getRemaini
 import type { User } from '@supabase/supabase-js';
 import Chat from './Chat';
 import DailyActionStatus from './DailyActionStatus';
+import { NewYearMenuHeader } from './NewYearTheme';
 import { DailyStatusSummary } from '../services/dailyStatus';
 
 interface MultiplayerProps {
@@ -24,6 +25,7 @@ interface MultiplayerProps {
   unseenRaceDay?: number | null;
   recentReplayDay?: number | null;
   dailyStatus?: DailyStatusSummary | null;
+  showNewYearBanner?: boolean;
   onOpenRaceResults?: (day?: number) => void;
   onSelectSession?: (session: ActiveRoomSession) => void;
   onSwitchRoom?: () => void;
@@ -39,7 +41,7 @@ type Step = 'AUTH' | 'LOBBY_SELECT' | 'ROOM' | 'GAME';
 
 const Multiplayer: React.FC<MultiplayerProps> = ({
   room, player, playerId, authUser, activeSessions = [], incomingTradeCount = 0,
-  unseenRaceDay = null, recentReplayDay = null, dailyStatus = null, onOpenRaceResults, onSelectSession, onSwitchRoom,
+  unseenRaceDay = null, recentReplayDay = null, dailyStatus = null, showNewYearBanner = false, onOpenRaceResults, onSelectSession, onSwitchRoom,
   onRoomJoined, onRoomLeft, onLogout, onAuthSuccess, onNavigate, onBack,
 }) => {
   const [email, setEmail] = useState('');
@@ -313,6 +315,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
   const remainingRoomCreations = getRemainingRoomCreations(authUser);
   return (
     <div className="p-3 max-w-4xl mx-auto text-[8px]">
+      {showNewYearBanner && <NewYearMenuHeader />}
       <div className="pixel-card p-4 mb-3">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-[10px] text-[#00aaff]">МУЛЬТИПЛЕЕР</h2>

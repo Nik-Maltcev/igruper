@@ -33,7 +33,12 @@ import FirstWeekHint, { areFirstWeekHintsEnabled, setFirstWeekHintsEnabled } fro
 import AnimatedMoney from './components/AnimatedMoney';
 import InteractiveTutorial from './components/InteractiveTutorial';
 import NewYearTheme from './components/NewYearTheme';
-import { isNewYearDecorEnabled, isNewYearEventActiveForUser, setNewYearDecorEnabled } from './services/newYear';
+import {
+  isNewYearDecorEnabled,
+  isNewYearThemeVisible,
+  isSantaEventActiveForUser,
+  setNewYearDecorEnabled,
+} from './services/newYear';
 import { computeDailyActionStatus } from './services/dailyStatus';
 
 const App = () => {
@@ -140,13 +145,14 @@ const App = () => {
 
   // Значок кубка чемпиона в аккаунте (виден сбоку всегда, в т.ч. в других комнатах и новых играх)
   const trophies = getUserTrophies(authUser);
-  const showNewYear = isNewYearEventActiveForUser(authUser);
+  const showNewYearTheme = isNewYearThemeVisible(authUser);
+  const showSantaEvent = isSantaEventActiveForUser(authUser);
   const topRightControls = (
     <div
       className="flex items-center gap-1.5"
       style={{ position: 'fixed', top: 6, right: 8, zIndex: 50 }}
     >
-      {showNewYear && (
+      {showNewYearTheme && (
         <button
           type="button"
           onClick={handleToggleNewYearDecor}
@@ -640,7 +646,7 @@ const App = () => {
 
   return (
     <div className="min-h-screen bg-[#0a0a1a] text-[#e0e0e0] flex flex-col">
-      {showNewYear && nyDecorOn && currentView !== 'RACE_RESULTS' && <NewYearTheme />}
+      {showNewYearTheme && nyDecorOn && currentView !== 'RACE_RESULTS' && <NewYearTheme />}
       {topRightControls}
       {catchupNotice && room && currentView !== 'RACE_RESULTS' && (
         <CatchupSupportNotice
@@ -750,7 +756,7 @@ const App = () => {
         {currentView === 'TUTORIAL' && isAdminUser(authUser) && (
           <InteractiveTutorial onBack={() => navigate('MULTIPLAYER')} />
         )}
-        {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} activeSessions={activeSessions} incomingTradeCount={incomingTradeCount} unseenRaceDay={unseenRaceDay} recentReplayDay={recentReplayDay} dailyStatus={dailyStatus} onOpenRaceResults={openRaceResults} onSelectSession={openSessionRoom} onSwitchRoom={handleSwitchRoom} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
+        {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} activeSessions={activeSessions} incomingTradeCount={incomingTradeCount} unseenRaceDay={unseenRaceDay} recentReplayDay={recentReplayDay} dailyStatus={dailyStatus} showNewYearBanner={showNewYearTheme && nyDecorOn} onOpenRaceResults={openRaceResults} onSelectSession={openSessionRoom} onSwitchRoom={handleSwitchRoom} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
         {currentView === 'TRADE' && room && player && (
           <Trade
             roomId={room.id}
@@ -777,7 +783,7 @@ const App = () => {
             onInstallFromStorage={handleInstallFromStorage}
             onSellCar={handleSellCar}
             santaConfig={
-              showNewYear && room && player
+              showSantaEvent && room && player
                 ? {
                     roomId: room.id,
                     playerId,

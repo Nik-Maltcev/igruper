@@ -3,17 +3,25 @@ import { supabase } from './supabase';
 import { isAdminUser } from './auth';
 import { sendSystemMessage } from './multiplayer';
 
-// Флаг публичного релиза новогоднего ивента:
-// false — пока включено ТОЛЬКО для админов (проверка темы и упряжки Деда Мороза без изменения баланса живых комнат),
-// true  — включено для всех игроков с реальным однократным начислением +$500 в комнате.
-export const NEW_YEAR_PUBLIC_LIVE = false;
+// 1. Новогодняя тема (ёлочки, шарики, гирлянда, снежок) — включена СРАЗУ ДЛЯ ВСЕХ!
+export const NEW_YEAR_THEME_PUBLIC = true;
+
+// 2. Мини-игра «Поймай Деда Мороза (+$500)» в Гараже:
+// false — пока включено только для админов («Но ты сначала сам проверь в режиме админа»),
+// true  — включено для всех игроков с реальным однократным начислением +$500 в БД.
+export const SANTA_PUBLIC_LIVE = false;
 
 export const SANTA_BONUS_AMOUNT = 500;
 const SANTA_DAY_SENTINEL = -4;
 const THEME_TOGGLE_KEY = 'igruper_ny_theme_enabled';
 
-export function isNewYearEventActiveForUser(user: User | null): boolean {
-  if (NEW_YEAR_PUBLIC_LIVE) return true;
+export function isNewYearThemeVisible(user: User | null): boolean {
+  if (NEW_YEAR_THEME_PUBLIC) return true;
+  return isAdminUser(user);
+}
+
+export function isSantaEventActiveForUser(user: User | null): boolean {
+  if (SANTA_PUBLIC_LIVE) return true;
   return isAdminUser(user);
 }
 
@@ -71,7 +79,7 @@ export function resetAdminSantaPreview(roomId: string, playerId: string): void {
 }
 
 export async function hasCaughtSanta(roomId: string, playerId: string): Promise<boolean> {
-  if (!NEW_YEAR_PUBLIC_LIVE) {
+  if (!SANTA_PUBLIC_LIVE) {
     try {
       return localStorage.getItem(adminPreviewCaughtKey(roomId, playerId)) === '1';
     } catch {
@@ -94,8 +102,7 @@ export async function claimSantaCatch(
   playerId: string,
   username: string,
 ): Promise<{ awarded: boolean; testMode: boolean }> {
-  // В режиме предварительной админ-проверки не трогаем реальный баланс в боевых комнатах
-  if (!NEW_YEAR_PUBLIC_LIVE || roomId === 'tutorial-room') {
+  if (!SANTA_PUBLIC_LIVE || roomId === 'tutorial-room') {
     try {
       localStorage.setItem(adminPreviewCaughtKey(roomId, playerId), '1');
     } catch {
@@ -106,7 +113,6 @@ export async function claimSantaCatch(
 
   if (!roomId || !playerId) return { awarded: false, testMode: false };
 
-  // Проверяем, не получал ли уже этот игрок новогодний бонус в этой комнате
   const already = await hasCaughtSanta(roomId, playerId);
   if (already) return { awarded: false, testMode: false };
 
