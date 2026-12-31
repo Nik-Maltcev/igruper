@@ -1486,6 +1486,13 @@ const InteractiveTutorial: React.FC<InteractiveTutorialProps> = ({ onBack }) => 
           onRemovePartToStorage={handleRemovePartToStorage}
           onInstallFromStorage={handleInstallFromStorage}
           onSellCar={handleSellCar}
+          santaConfig={{
+            roomId: ROOM_ID,
+            playerId: ME_ID,
+            username: 'Вы',
+            isAdmin: true,
+            onBonusClaimed: (amt) => setMoney((m) => m + amt),
+          }}
         />
       )}
 

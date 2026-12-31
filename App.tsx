@@ -32,6 +32,8 @@ import OnboardingTour from './components/OnboardingTour';
 import FirstWeekHint, { areFirstWeekHintsEnabled, setFirstWeekHintsEnabled } from './components/FirstWeekHint';
 import AnimatedMoney from './components/AnimatedMoney';
 import InteractiveTutorial from './components/InteractiveTutorial';
+import NewYearTheme from './components/NewYearTheme';
+import { isNewYearDecorEnabled, isNewYearEventActiveForUser, setNewYearDecorEnabled } from './services/newYear';
 import { computeDailyActionStatus } from './services/dailyStatus';
 
 const App = () => {
@@ -62,6 +64,7 @@ const App = () => {
   const bootstrappedUidRef = useRef<string | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(true);
   const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
+  const [nyDecorOn, setNyDecorOn] = useState<boolean>(() => isNewYearDecorEnabled());
   // Минимальное время показа загрузочного экрана, чтобы не мигал
   const [minBootDone, setMinBootDone] = useState(false);
   useEffect(() => {
@@ -127,13 +130,37 @@ const App = () => {
     if (next && currentViewRef.current !== 'RACE_RESULTS') startMusic();
   };
 
+  const handleToggleNewYearDecor = () => {
+    setNyDecorOn((prev) => {
+      const next = !prev;
+      setNewYearDecorEnabled(next);
+      return next;
+    });
+  };
+
   // Значок кубка чемпиона в аккаунте (виден сбоку всегда, в т.ч. в других комнатах и новых играх)
   const trophies = getUserTrophies(authUser);
+  const showNewYear = isNewYearEventActiveForUser(authUser);
   const topRightControls = (
     <div
       className="flex items-center gap-1.5"
       style={{ position: 'fixed', top: 6, right: 8, zIndex: 50 }}
     >
+      {showNewYear && (
+        <button
+          type="button"
+          onClick={handleToggleNewYearDecor}
+          className="retro-btn text-[8px] py-1 px-2"
+          style={{
+            backgroundColor: nyDecorOn ? '#0c2618' : '#1a1a2e',
+            border: `2px solid ${nyDecorOn ? '#00dd88' : '#555'}`,
+            color: nyDecorOn ? '#66ffbb' : '#888',
+          }}
+          title="Новогодняя тема (ёлочки и шарики) вкл/выкл"
+        >
+          <span>🎄</span>
+        </button>
+      )}
       {authUser && trophies > 0 && (
         <div
           className="retro-btn text-[8px] py-1 px-2 flex items-center gap-1 select-none"
@@ -613,6 +640,7 @@ const App = () => {
 
   return (
     <div className="min-h-screen bg-[#0a0a1a] text-[#e0e0e0] flex flex-col">
+      {showNewYear && nyDecorOn && currentView !== 'RACE_RESULTS' && <NewYearTheme />}
       {topRightControls}
       {catchupNotice && room && currentView !== 'RACE_RESULTS' && (
         <CatchupSupportNotice
@@ -737,7 +765,32 @@ const App = () => {
             onBack={() => navigate('MULTIPLAYER')}
           />
         )}
-        {currentView === 'GARAGE' && (<Garage cars={cars} storage={storage} gameStage={gameStage} currentDay={room?.current_day || 0} onBack={() => navigate('MULTIPLAYER')} onRemovePart={handleRemovePart} onRemovePartToStorage={handleRemovePartToStorage} onInstallFromStorage={handleInstallFromStorage} onSellCar={handleSellCar} />)}
+        {currentView === 'GARAGE' && (
+          <Garage
+            cars={cars}
+            storage={storage}
+            gameStage={gameStage}
+            currentDay={room?.current_day || 0}
+            onBack={() => navigate('MULTIPLAYER')}
+            onRemovePart={handleRemovePart}
+            onRemovePartToStorage={handleRemovePartToStorage}
+            onInstallFromStorage={handleInstallFromStorage}
+            onSellCar={handleSellCar}
+            santaConfig={
+              showNewYear && room && player
+                ? {
+                    roomId: room.id,
+                    playerId,
+                    username: player.username,
+                    isAdmin: isAdminUser(authUser),
+                    onBonusClaimed: async (_amt, testMode) => {
+                      if (!testMode) await refreshPlayer();
+                    },
+                  }
+                : undefined
+            }
+          />
+        )}
         {currentView === 'DEALER' && (<Dealer money={money} gameYear={gameYear} purchaseCounts={purchaseCounts} ownedCars={cars} onBuyCar={handleBuyCar} onBack={() => navigate('MULTIPLAYER')} roomId={room?.id || ''} playerId={playerId} shopVisits={shopVisits} playerStorage={storage} onUseDiscount={handleUseDiscount} />)}
         {currentView === 'SHOP' && (<Marketplace money={money} gameYear={gameYear} cars={cars} shopVisits={shopVisits} onBuyPart={handleBuyPart} onRemovePart={handleJamshutRemove} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'WORKLIST' && (<RaceCenter phase={room?.phase === 'RACE_SETUP' ? 'RACE_DAY' : 'PREPARATION'} epochRevealed={room?.current_day !== undefined && room.current_day > 3} cars={cars} gameYear={gameYear} roomId={room?.id} playerId={playerId} currentDay={room?.current_day} raceWeather={room?.race_weather} tournamentState={room?.tournament_state} onBack={() => navigate('MULTIPLAYER')} onRaceComplete={handleRaceComplete} playerMoney={money} onMoneyChange={handleMoneyChange} />)}

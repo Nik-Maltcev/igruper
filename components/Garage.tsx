@@ -7,6 +7,7 @@ import PowerBadge from './PowerBadge';
 import CarTags from './CarTags';
 import CarImage from './CarImage';
 import ConfirmModal from './ConfirmModal';
+import SantaFlyby from './SantaFlyby';
 
 
 function getCarClass(car) {
@@ -20,6 +21,14 @@ function getCarClass(car) {
   if (byName?.carClass) return byName.carClass;
   return 'A';
 }
+export interface GarageSantaConfig {
+  roomId: string;
+  playerId: string;
+  username: string;
+  isAdmin: boolean;
+  onBonusClaimed?: (amount: number, testMode: boolean) => void;
+}
+
 interface GarageProps {
   cars: Car[];
   storage: Part[];
@@ -30,6 +39,7 @@ interface GarageProps {
   onInstallFromStorage: (carId: string, storageIndex: number) => void;
   onSellCar: (carId: string, price: number) => void;
   currentDay?: number;
+  santaConfig?: GarageSantaConfig;
 }
 
 const STAT_HEADERS = ['Мощность', 'Крут.момент', 'Скорость', 'Разгон', 'Управляемость', 'Проходимость'];
@@ -95,7 +105,7 @@ const boostBadges = (part: Part) => {
   return items;
 };
 
-const Garage: React.FC<GarageProps> = ({ cars, storage, gameStage = 0, onBack, onRemovePart, onRemovePartToStorage, onInstallFromStorage, onSellCar, currentDay = 0 }) => {
+const Garage: React.FC<GarageProps> = ({ cars, storage, gameStage = 0, onBack, onRemovePart, onRemovePartToStorage, onInstallFromStorage, onSellCar, currentDay = 0, santaConfig }) => {
   const [tab, setTab] = useState<GarageTab>('cars');
   const [installCarId, setInstallCarId] = useState<string | null>(null);
   const [pendingStorageInstall, setPendingStorageInstall] = useState<{ car: Car; part: Part; storageIdx: number } | null>(null);
@@ -106,11 +116,22 @@ const Garage: React.FC<GarageProps> = ({ cars, storage, gameStage = 0, onBack, o
   return (
     <div className="p-3 max-w-6xl mx-auto">
       <div className="flex justify-between items-center mb-3">
-        <h2 className="text-lg retro-title">🏎️ МОЙ ГАРАЖ</h2>
+        <h2 className="text-lg retro-title">{santaConfig ? '🎄 МОЙ ГАРАЖ' : '🏎️ МОЙ ГАРАЖ'}</h2>
         <button onClick={onBack} className="retro-btn text-[8px] py-1.5 px-3" style={{ backgroundColor: '#1a1a2e', border: '2px solid #88aaff', color: '#bbddff' }}>
           ← НАЗАД
         </button>
       </div>
+
+      {santaConfig && (
+        <SantaFlyby
+          roomId={santaConfig.roomId}
+          playerId={santaConfig.playerId}
+          username={santaConfig.username}
+          currentDay={currentDay}
+          isAdmin={santaConfig.isAdmin}
+          onBonusClaimed={santaConfig.onBonusClaimed}
+        />
+      )}
 
       {/* Вкладки */}
       <div className="flex gap-2 mb-3">
