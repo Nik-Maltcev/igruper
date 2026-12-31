@@ -20,7 +20,7 @@ interface SantaFlybyProps {
   onBonusClaimed?: (amount: number, testMode: boolean) => void;
 }
 
-const FLIGHT_DURATION_MS = 6800; // ~6.8 секунд
+const FLIGHT_DURATION_MS = 6200; // ~6.2 секунды («секунд пять-семь помельтешил по экрану»)
 
 // Пиксельная упряжка Деда Мороза: олень с красным носом + сани с Дедом Морозом и мешком подарков
 const PixelSantaSleigh: React.FC<{ facingLeft: boolean }> = ({ facingLeft }) => (
@@ -153,11 +153,10 @@ const SantaFlyby: React.FC<SantaFlybyProps> = ({
     setFacingLeft(targetX < curX);
 
     const pickNewWaypoint = (now: number) => {
-      // Небольшая пауза 180 мс на развороте — как раз удобное окно для клика!
-      pauseUntil = now + 180;
-      const nextX = 8 + Math.random() * 62;
-      const nextY = 18 + Math.random() * 52;
-      targetX = Math.abs(nextX - curX) < 16 ? (curX < 38 ? 56 : 14) : nextX;
+      pauseUntil = now + 25;
+      const nextX = 5 + Math.random() * 68;
+      const nextY = 15 + Math.random() * 58;
+      targetX = Math.abs(nextX - curX) < 24 ? (curX < 40 ? Math.min(73, curX + 28 + Math.random() * 20) : Math.max(5, curX - 28 - Math.random() * 20)) : nextX;
       targetY = nextY;
       setFacingLeft(targetX < curX);
     };
@@ -182,13 +181,13 @@ const SantaFlyby: React.FC<SantaFlybyProps> = ({
         const dx = targetX - curX;
         const dy = targetY - curY;
         const dist = Math.hypot(dx, dy);
-        const speed = 26; // % экрана в секунду — бодро порхает, но комфортно ловится!
-        if (dist <= 2.2) {
+        const speed = 88; // Прежняя реактивная скорость «как муха» (~36% экрана за 0.41с), но с честным покадровым хитбоксом!
+        if (dist <= 3.5) {
           pickNewWaypoint(now);
         } else {
           const step = Math.min(dist, speed * dt);
           curX += (dx / dist) * step;
-          curY += (dy / dist) * step + Math.sin(elapsed / 140) * 0.16; // лёгкое покачивание саней
+          curY += (dy / dist) * step + Math.sin(elapsed / 90) * 0.25;
           setPos({ x: curX, y: curY });
         }
       }
