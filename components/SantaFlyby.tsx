@@ -19,13 +19,13 @@ interface SantaFlybyProps {
   onBonusClaimed?: (amount: number, testMode: boolean) => void;
 }
 
-const FLIGHT_DURATION_MS = 6200; // 6.2 секунды («секунд пять-семь помельтешил по экрану»)
+const FLIGHT_DURATION_MS = 6800; // ~6.8 секунд
 
 // Пиксельная упряжка Деда Мороза: олень с красным носом + сани с Дедом Морозом и мешком подарков
 const PixelSantaSleigh: React.FC<{ facingLeft: boolean }> = ({ facingLeft }) => (
   <svg
-    width="124"
-    height="54"
+    width="132"
+    height="58"
     viewBox="0 0 62 27"
     shapeRendering="crispEdges"
     style={{
@@ -71,24 +71,19 @@ const PixelSantaSleigh: React.FC<{ facingLeft: boolean }> = ({ facingLeft }) => 
     <rect x="27" y="15" width="14" height="1" fill="#ffdd55" />
 
     {/* Олень (бегущий в прыжке) */}
-    {/* Туловище и ноги */}
     <rect x="41" y="13" width="12" height="5" fill="#9c6234" />
     <rect x="42" y="14" width="9" height="2" fill="#b87844" />
     <rect x="38" y="18" width="3" height="2" fill="#7c4b24" />
     <rect x="36" y="20" width="2" height="2" fill="#5c3618" />
     <rect x="51" y="18" width="3" height="2" fill="#7c4b24" />
     <rect x="54" y="19" width="3" height="2" fill="#5c3618" />
-    {/* Хвостик */}
     <rect x="39" y="12" width="2" height="2" fill="#f5e6d3" />
-    {/* Шея и голова */}
     <rect x="51" y="9" width="4" height="5" fill="#9c6234" />
     <rect x="53" y="8" width="6" height="4" fill="#b87844" />
-    {/* Ветвистые рога */}
     <rect x="52" y="4" width="1" height="4" fill="#e8cfa6" />
     <rect x="50" y="3" width="2" height="2" fill="#e8cfa6" />
     <rect x="54" y="3" width="2" height="3" fill="#e8cfa6" />
     <rect x="56" y="2" width="1" height="2" fill="#e8cfa6" />
-    {/* Глаз и светящийся красный нос Рудольфа */}
     <rect x="56" y="9" width="1" height="1" fill="#111111" />
     <rect x="59" y="9" width="2" height="2" fill="#ff2233" />
   </svg>
@@ -103,16 +98,15 @@ const SantaFlyby: React.FC<SantaFlybyProps> = ({
   onBonusClaimed,
 }) => {
   const [phase, setPhase] = useState<'IDLE' | 'FLYING' | 'CAUGHT' | 'MISSED'>('IDLE');
-  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 12, y: 28 });
+  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 12, y: 32 });
   const [facingLeft, setFacingLeft] = useState(false);
   const [progressPct, setProgressPct] = useState(100);
   const [caughtNote, setCaughtNote] = useState<string>('');
   const [runNonce, setRunNonce] = useState(0);
 
   const claimingRef = useRef(false);
-  const prevXRef = useRef(12);
 
-  // Проверяем при входе в Гараж: если игрок ещё НЕ ловил однократного Деда Мороза (и не упустил его сегодня), запускаем вылет!
+  // Проверяем при входе в Гараж: если игрок ещё НЕ ловил однократного Деда Мороза (и не упустил его сегодня), запускаем вылет
   useEffect(() => {
     let cancelled = false;
     claimingRef.current = false;
@@ -120,26 +114,20 @@ const SantaFlyby: React.FC<SantaFlybyProps> = ({
     (async () => {
       const alreadyCaught = await hasCaughtSanta(roomId, playerId);
       if (cancelled) return;
-      if (alreadyCaught) {
+      if (alreadyCaught || wasSantaMissedOnDay(roomId, playerId, currentDay)) {
         setPhase('IDLE');
         return;
       }
-      if (wasSantaMissedOnDay(roomId, playerId, currentDay)) {
-        setPhase('IDLE');
-        return;
-      }
-      // Небольшая пауза 350 мс после открытия Гаража, чтобы игрок увидел экран и тут же вылетел Дед Мороз!
       setTimeout(() => {
         if (!cancelled) {
-          const startX = Math.random() < 0.5 ? 6 : 70;
-          const startY = 18 + Math.random() * 54;
-          prevXRef.current = startX;
+          const startX = Math.random() < 0.5 ? 10 : 66;
+          const startY = 22 + Math.random() * 44;
           setPos({ x: startX, y: startY });
-          setFacingLeft(startX > 50);
+          setFacingLeft(startX > 40);
           setProgressPct(100);
           setPhase('FLYING');
         }
-      }, 350);
+      }, 300);
     })();
 
     return () => {
@@ -147,56 +135,73 @@ const SantaFlyby: React.FC<SantaFlybyProps> = ({
     };
   }, [roomId, playerId, currentDay, runNonce]);
 
-  // Хаотичное быстрое движение «как муха» в течение ~6.2 секунд
+  // Плавный и честный полёт через requestAnimationFrame (хитбокс на 100% совпадает с картинкой в каждый кадр,
+  // умеренная скорость ~22% экрана/сек с короткими зависаниями-виражами, чтобы реально ловилось и мышкой, и с телефона!)
   useEffect(() => {
     if (phase !== 'FLYING') return;
 
-    const startedAt = Date.now();
+    const startedAt = performance.now();
+    let lastTs = startedAt;
+    let curX = pos.x;
+    let curY = pos.y;
+    let targetX = curX < 40 ? 55 + Math.random() * 16 : 10 + Math.random() * 20;
+    let targetY = 18 + Math.random() * 52;
+    let pauseUntil = 0;
+    let rafId = 0;
 
-    const pickNextHop = () => {
-      // Мечется зигзагами по всему экрану (в пределах 5%..72% ширины и 15%..75% высоты)
-      setPos((prev) => {
-        let nx = 5 + Math.random() * 67;
-        // Гарантируем ощутимый рывок в сторону, как у мухи
-        if (Math.abs(nx - prev.x) < 20) {
-          nx = prev.x < 40 ? Math.min(72, prev.x + 25 + Math.random() * 22) : Math.max(5, prev.x - 25 - Math.random() * 22);
-        }
-        const ny = 15 + Math.random() * 60;
-        setFacingLeft(nx < prevXRef.current);
-        prevXRef.current = nx;
-        return { x: nx, y: ny };
-      });
+    setFacingLeft(targetX < curX);
+
+    const pickNewWaypoint = (now: number) => {
+      // Небольшая пауза 180 мс на развороте — как раз удобное окно для клика!
+      pauseUntil = now + 180;
+      const nextX = 8 + Math.random() * 62;
+      const nextY = 18 + Math.random() * 52;
+      targetX = Math.abs(nextX - curX) < 16 ? (curX < 38 ? 56 : 14) : nextX;
+      targetY = nextY;
+      setFacingLeft(targetX < curX);
     };
 
-    // Первый рывок сразу через 60 мс
-    const firstHop = setTimeout(pickNextHop, 60);
-    // Каждые 430 мс меняет траекторию
-    const hopInterval = setInterval(pickNextHop, 430);
+    const tick = (now: number) => {
+      if (claimingRef.current) return;
+      const elapsed = now - startedAt;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
 
-    const progressTimer = setInterval(() => {
-      const elapsed = Date.now() - startedAt;
-      const left = Math.max(0, 100 - (elapsed / FLIGHT_DURATION_MS) * 100);
-      setProgressPct(left);
+      const leftPct = Math.max(0, 100 - (elapsed / FLIGHT_DURATION_MS) * 100);
+      setProgressPct(leftPct);
+
       if (elapsed >= FLIGHT_DURATION_MS) {
-        clearInterval(progressTimer);
-        clearInterval(hopInterval);
-        if (!claimingRef.current) {
-          markSantaMissedOnDay(roomId, playerId, currentDay);
-          setPhase('MISSED');
-          setTimeout(() => setPhase('IDLE'), 2200);
+        markSantaMissedOnDay(roomId, playerId, currentDay);
+        setPhase('MISSED');
+        setTimeout(() => setPhase('IDLE'), 2200);
+        return;
+      }
+
+      if (now >= pauseUntil) {
+        const dx = targetX - curX;
+        const dy = targetY - curY;
+        const dist = Math.hypot(dx, dy);
+        const speed = 26; // % экрана в секунду — бодро порхает, но комфортно ловится!
+        if (dist <= 2.2) {
+          pickNewWaypoint(now);
+        } else {
+          const step = Math.min(dist, speed * dt);
+          curX += (dx / dist) * step;
+          curY += (dy / dist) * step + Math.sin(elapsed / 140) * 0.16; // лёгкое покачивание саней
+          setPos({ x: curX, y: curY });
         }
       }
-    }, 60);
 
-    return () => {
-      clearTimeout(firstHop);
-      clearInterval(hopInterval);
-      clearInterval(progressTimer);
+      rafId = requestAnimationFrame(tick);
     };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, roomId, playerId, currentDay]);
 
   const handleCatch = useCallback(
-    async (e: React.MouseEvent | React.TouchEvent) => {
+    async (e: React.SyntheticEvent) => {
       e.stopPropagation();
       e.preventDefault();
       if (phase !== 'FLYING' || claimingRef.current) return;
@@ -227,7 +232,6 @@ const SantaFlyby: React.FC<SantaFlybyProps> = ({
 
   return (
     <>
-      {/* Админ-кнопка для повторной проверки вылета Деда Мороза прямо в Гараже */}
       {isAdmin && (
         <div className="mb-2 flex justify-end">
           <button
@@ -253,7 +257,6 @@ const SantaFlyby: React.FC<SantaFlybyProps> = ({
             className="fixed inset-0 pointer-events-none select-none overflow-hidden"
             style={{ zIndex: 170 }}
           >
-            {/* Плашка сверху «ПОЙМАЙ ДЕДА МОРОЗА!» */}
             {phase === 'FLYING' && (
               <div className="flex justify-center pt-10 sm:pt-12 px-3">
                 <div
@@ -270,7 +273,7 @@ const SantaFlyby: React.FC<SantaFlybyProps> = ({
                   </div>
                   <div className="w-48 sm:w-64 h-1.5 bg-[#12060a] border border-[#663322] mx-auto overflow-hidden">
                     <div
-                      className="h-full bg-[#00ff88] transition-all duration-75"
+                      className="h-full bg-[#00ff88]"
                       style={{ width: `${progressPct}%` }}
                     />
                   </div>
@@ -278,28 +281,26 @@ const SantaFlyby: React.FC<SantaFlybyProps> = ({
               </div>
             )}
 
-            {/* Сама летающая упряжка Санта-Клауса («как муха») */}
             {phase === 'FLYING' && (
               <button
                 type="button"
+                onPointerDown={handleCatch}
                 onMouseDown={handleCatch}
                 onTouchStart={handleCatch}
                 onClick={handleCatch}
-                className="pointer-events-auto cursor-pointer p-2 bg-transparent border-0 focus:outline-none active:scale-90"
+                className="pointer-events-auto cursor-pointer p-3 bg-transparent border-0 focus:outline-none active:scale-95"
                 style={{
                   position: 'absolute',
                   left: `${pos.x}%`,
                   top: `${pos.y}%`,
-                  transition: 'left 410ms cubic-bezier(0.35, 0.85, 0.45, 1.05), top 410ms cubic-bezier(0.35, 0.85, 0.45, 1.05)',
                   touchAction: 'manipulation',
                 }}
-                title="Жми скорее! +$500"
+                title="Жми! +$500"
               >
                 <PixelSantaSleigh facingLeft={facingLeft} />
               </button>
             )}
 
-            {/* Победный салют при поимке */}
             {phase === 'CAUGHT' && (
               <div className="flex justify-center pt-14 px-4">
                 <div
@@ -317,7 +318,6 @@ const SantaFlyby: React.FC<SantaFlybyProps> = ({
               </div>
             )}
 
-            {/* Если не успел поймать за 6 секунд */}
             {phase === 'MISSED' && (
               <div className="flex justify-center pt-14 px-4">
                 <div
