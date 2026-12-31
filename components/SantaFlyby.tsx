@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { playEffect } from '../services/sound';
 import {
   SANTA_BONUS_AMOUNT,
+  SANTA_PUBLIC_LIVE,
   claimSantaCatch,
   hasCaughtSanta,
   markSantaMissedOnDay,
@@ -232,7 +233,7 @@ const SantaFlyby: React.FC<SantaFlybyProps> = ({
 
   return (
     <>
-      {isAdmin && (
+      {isAdmin && (!SANTA_PUBLIC_LIVE || roomId === 'tutorial-room') && (
         <div className="mb-2 flex justify-end">
           <button
             type="button"

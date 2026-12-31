@@ -6,10 +6,8 @@ import { sendSystemMessage } from './multiplayer';
 // 1. Новогодняя тема (ёлочки, шарики, гирлянда, снежок) — включена СРАЗУ ДЛЯ ВСЕХ!
 export const NEW_YEAR_THEME_PUBLIC = true;
 
-// 2. Мини-игра «Поймай Деда Мороза (+$500)» в Гараже:
-// false — пока включено только для админов («Но ты сначала сам проверь в режиме админа»),
-// true  — включено для всех игроков с реальным однократным начислением +$500 в БД.
-export const SANTA_PUBLIC_LIVE = false;
+// 2. Мини-игра «Поймай Деда Мороза (+$500)» в Гараже — включено ДЛЯ ВСЕХ ИГРОКОВ (однократно на комнату)!
+export const SANTA_PUBLIC_LIVE = true;
 
 export const SANTA_BONUS_AMOUNT = 500;
 const SANTA_DAY_SENTINEL = -4;
@@ -50,7 +48,7 @@ function adminPreviewCaughtKey(roomId: string, playerId: string): string {
 }
 
 function missedDayKey(roomId: string, playerId: string): string {
-  return `ny_santa_missed_day_${roomId || 'local'}_${playerId || 'me'}`;
+  return `ny_santa_live_missed_${roomId || 'local'}_${playerId || 'me'}`;
 }
 
 export function wasSantaMissedOnDay(roomId: string, playerId: string, currentDay: number): boolean {
