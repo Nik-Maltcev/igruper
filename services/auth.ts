@@ -88,11 +88,21 @@ export const ADMIN_EMAILS = new Set([
   'nikmaltcev98@gmail.com',
 ]);
 
+export const ADMIN_USERNAMES = new Set([
+  'ne_kit_kat',
+  'kupava',
+]);
+
 export const ADMIN_BASE_ROOM_LIMIT = 10;
 
-export function isAdminUser(user: User | null | undefined): boolean {
+export function isAdminUser(user: User | null | undefined, playerUsername?: string | null): boolean {
+  if (!user && !playerUsername) return false;
   const email = (user?.email || '').trim().toLowerCase();
-  return email.length > 0 && ADMIN_EMAILS.has(email);
+  if (email.length > 0 && ADMIN_EMAILS.has(email)) return true;
+  const metaName = (user?.user_metadata?.username || '').trim().toLowerCase();
+  if (metaName.length > 0 && ADMIN_USERNAMES.has(metaName)) return true;
+  const pName = (playerUsername || '').trim().toLowerCase();
+  return pName.length > 0 && ADMIN_USERNAMES.has(pName);
 }
 
 // Обычным игрокам: 1 базовая возможность создать комнату + 1 за каждый кубок 🏆.

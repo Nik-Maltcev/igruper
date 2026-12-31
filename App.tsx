@@ -145,8 +145,9 @@ const App = () => {
 
   // Значок кубка чемпиона в аккаунте (виден сбоку всегда, в т.ч. в других комнатах и новых играх)
   const trophies = getUserTrophies(authUser);
+  const isAdmin = isAdminUser(authUser, player?.username);
   const showNewYearTheme = isNewYearThemeVisible(authUser);
-  const showSantaEvent = isSantaEventActiveForUser(authUser);
+  const showSantaEvent = isSantaEventActiveForUser(authUser, player?.username);
   const topRightControls = (
     <div
       className="flex items-center gap-1.5"
@@ -753,7 +754,7 @@ const App = () => {
             onDisable={() => handleToggleFirstWeekHints(false)}
           />
         )}
-        {currentView === 'TUTORIAL' && isAdminUser(authUser) && (
+        {currentView === 'TUTORIAL' && isAdmin && (
           <InteractiveTutorial onBack={() => navigate('MULTIPLAYER')} />
         )}
         {currentView === 'MULTIPLAYER' && (<Multiplayer room={room} player={player} playerId={playerId} authUser={authUser} activeSessions={activeSessions} incomingTradeCount={incomingTradeCount} unseenRaceDay={unseenRaceDay} recentReplayDay={recentReplayDay} dailyStatus={dailyStatus} showNewYearBanner={showNewYearTheme && nyDecorOn} onOpenRaceResults={openRaceResults} onSelectSession={openSessionRoom} onSwitchRoom={handleSwitchRoom} onRoomJoined={handleRoomJoined} onRoomLeft={handleRoomLeft} onLogout={handleLogout} onAuthSuccess={handleAuthSuccess} onNavigate={navigate} onBack={() => {}} />)}
@@ -788,7 +789,7 @@ const App = () => {
                     roomId: room.id,
                     playerId,
                     username: player.username,
-                    isAdmin: isAdminUser(authUser),
+                    isAdmin,
                     onBonusClaimed: async (_amt, testMode) => {
                       if (!testMode) await refreshPlayer();
                     },
@@ -800,7 +801,7 @@ const App = () => {
         {currentView === 'DEALER' && (<Dealer money={money} gameYear={gameYear} purchaseCounts={purchaseCounts} ownedCars={cars} onBuyCar={handleBuyCar} onBack={() => navigate('MULTIPLAYER')} roomId={room?.id || ''} playerId={playerId} shopVisits={shopVisits} playerStorage={storage} onUseDiscount={handleUseDiscount} />)}
         {currentView === 'SHOP' && (<Marketplace money={money} gameYear={gameYear} cars={cars} shopVisits={shopVisits} onBuyPart={handleBuyPart} onRemovePart={handleJamshutRemove} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'WORKLIST' && (<RaceCenter phase={room?.phase === 'RACE_SETUP' ? 'RACE_DAY' : 'PREPARATION'} epochRevealed={room?.current_day !== undefined && room.current_day > 3} cars={cars} gameYear={gameYear} roomId={room?.id} playerId={playerId} currentDay={room?.current_day} raceWeather={room?.race_weather} tournamentState={room?.tournament_state} onBack={() => navigate('MULTIPLAYER')} onRaceComplete={handleRaceComplete} playerMoney={money} onMoneyChange={handleMoneyChange} />)}
-        {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} claimedAchievements={claimedAchievements} onStartOnboarding={() => setShowOnboarding(true)} onStartInteractiveTutorial={isAdminUser(authUser) ? () => navigate('TUTORIAL') : undefined} hintsEnabled={firstWeekHintsOn} onToggleHints={() => handleToggleFirstWeekHints()} />}
+        {currentView === 'RULES' && <Rules onBack={() => navigate('MULTIPLAYER')} claimedAchievements={claimedAchievements} onStartOnboarding={() => setShowOnboarding(true)} onStartInteractiveTutorial={isAdmin ? () => navigate('TUTORIAL') : undefined} hintsEnabled={firstWeekHintsOn} onToggleHints={() => handleToggleFirstWeekHints()} />}
         {currentView === 'SCHEDULE' && (<RaceSchedule gameYear={gameYear} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'PLAYERS' && room && (<Players roomId={room.id} onBack={() => navigate('MULTIPLAYER')} />)}
         {currentView === 'RACE_RESULTS' && room && (() => {

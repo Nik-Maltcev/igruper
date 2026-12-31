@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getUserName, formatAuthError } from '../services/auth';
+import { getUserName, formatAuthError, isAdminUser } from '../services/auth';
 import type { User } from '@supabase/supabase-js';
 
 // ═══════════════════════════════════════════════════════
@@ -71,5 +71,14 @@ describe('formatAuthError', () => {
     expect(formatAuthError('User already registered')).toContain('уже зарегистрирован');
     expect(formatAuthError('Password should be at least 6 characters')).toContain('минимум 6 символов');
     expect(formatAuthError('Email rate limit exceeded')).toContain('Слишком много попыток');
+  });
+});
+
+describe('isAdminUser', () => {
+  it('recognizes admin emails and admin usernames (ne_kit_kat, kupava)', () => {
+    expect(isAdminUser({ email: 'nikmaltcev98@gmail.com', user_metadata: {} } as unknown as User)).toBe(true);
+    expect(isAdminUser({ email: 'other@mail.ru', user_metadata: { username: 'ne_kit_kat' } } as unknown as User)).toBe(true);
+    expect(isAdminUser({ email: 'other@mail.ru', user_metadata: {} } as unknown as User, 'ne_kit_kat')).toBe(true);
+    expect(isAdminUser({ email: 'player@mail.ru', user_metadata: { username: 'ZIL' } } as unknown as User)).toBe(false);
   });
 });

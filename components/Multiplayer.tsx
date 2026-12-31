@@ -310,6 +310,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
   const currentSchedule = room ? getScheduleDay(room.current_day, room.current_year) : null;
   const isFinaleResults = !!(room && room.phase === 'RESULTS' && isFinalRaceDay(room.current_day, room.current_year));
   const me = player;
+  const isAdmin = isAdminUser(authUser, me?.username);
   const displayName = authUser ? getUserName(authUser) : '';
   const userTrophies = getUserTrophies(authUser);
   const remainingRoomCreations = getRemainingRoomCreations(authUser);
@@ -518,7 +519,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                 {joiningRoom ? 'ВХОД...' : 'ВОЙТИ'}
               </button>
             </div>
-            {isAdminUser(authUser) && (
+            {isAdmin && (
               <div className="pt-1">
                 <button
                   type="button"
@@ -599,7 +600,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                   {currentSchedule && <div>Сегодня: <b>{currentSchedule.label}</b> ({currentSchedule.activity})</div>}
                   <div className="flex items-center gap-2">
                     До 22:00 МСК: <b>{timeLeft || '—'}</b>
-                    {me?.is_host && isAdminUser(authUser) && !isFinaleResults && (
+                    {me?.is_host && isAdmin && !isFinaleResults && (
                       <button onClick={advanceDay} className="text-[8px] px-2 py-0.5 retro-btn" style={{ backgroundColor: '#663300', border: '1px solid #ffaa00', color: '#ffaa00' }}>
                         +12 ЧАСОВ ⏩
                       </button>
@@ -653,7 +654,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                     <button className="retro-btn" onClick={() => onNavigate('SCHEDULE')}>РАСПИСАНИЕ</button>
                   )}
                   <button className="retro-btn" onClick={() => onNavigate('RULES')}>ПРАВИЛА</button>
-                  {isAdminUser(authUser) && (
+                  {isAdmin && (
                     <button
                       className="retro-btn"
                       style={{
@@ -702,7 +703,7 @@ const Multiplayer: React.FC<MultiplayerProps> = ({
                     </button>
                   ) : null}
                   {/* Кнопка ручной перемотки дня — только для админов-хостов (с двойным подтверждением) */}
-                  {me?.is_host && isAdminUser(authUser) && !isFinaleResults && (
+                  {me?.is_host && isAdmin && !isFinaleResults && (
                     <button className="retro-btn text-[#ffaa00]" style={{ border: '2px solid #ffaa00' }} onClick={advanceDay}>
                       {room.phase === 'RACE_SETUP' ? '▶ ЗАПУСТИТЬ ГОНКИ' : '⏩ СЛЕДУЮЩИЙ ДЕНЬ'}
                     </button>

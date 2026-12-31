@@ -20,9 +20,9 @@ export function isNewYearThemeVisible(user: User | null): boolean {
   return isAdminUser(user);
 }
 
-export function isSantaEventActiveForUser(user: User | null): boolean {
+export function isSantaEventActiveForUser(user: User | null, playerUsername?: string | null): boolean {
   if (SANTA_PUBLIC_LIVE) return true;
-  return isAdminUser(user);
+  return isAdminUser(user, playerUsername);
 }
 
 export function isNewYearDecorEnabled(): boolean {
